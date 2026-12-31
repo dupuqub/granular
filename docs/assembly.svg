@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" stroke="#202929" stroke-width="1.6" stroke-linejoin="round">
+  <defs>
+    <g id="unit">
+      <path fill="#faf9f2" d="M0 0 52 -30 104 0 52 30Z"/>
+      <path fill="#dce0d9" d="M0 0 52 30V90L0 60Z"/>
+      <path fill="#899794" d="M52 30 104 0V60L52 90Z"/>
+    </g>
+    <g id="base">
+      <use href="#unit" x="0" y="0"/>
+      <use href="#unit" x="-60" y="35"/>
+      <use href="#unit" x="60" y="35"/>
+      <use href="#unit" x="-120" y="70"/>
+      <use href="#unit" x="0" y="70"/>
+      <use href="#unit" x="120" y="70"/>
+      <use href="#unit" x="-60" y="105"/>
+      <use href="#unit" x="60" y="105"/>
+    </g>
+    <g id="layer">
+      <use href="#base"/>
+      <use href="#unit" y="140"/>
+    </g>
+    <path id="cross" d="M-6 0H6M0 -6V6"/>
+  </defs>
+  <g stroke="#77827f" stroke-width="1">
+    <use href="#cross" x="26" y="26"/><use href="#cross" x="494" y="26"/>
+    <use href="#cross" x="26" y="494"/><use href="#cross" x="494" y="494"/>
+    <path fill="none" stroke-dasharray="5 5" d="m26 313 468 270M26 583 494 313M88 415V67M432 415V67M26 210 362 16M494 210 158 16"/>
+  </g>
+  <g transform="translate(208 238)">
+    <use href="#layer"/>
+    <use href="#layer" y="-72"/>
+    <use href="#base" y="-144"/>
+    <path fill="none" stroke="#c84418" stroke-dasharray="4 4" d="M0 -73V-4M104 -73V-4M52 -43V26"/>
+    <g transform="translate(0 -133)">
+      <path fill="#ff8853" d="M0 0 52 -30 104 0 52 30Z"/>
+      <path fill="#ff5926" d="M0 0 52 30V90L0 60Z"/>
+      <path fill="#d84219" d="M52 30 104 0V60L52 90Z"/>
+    </g>
+  </g>
+</svg>
