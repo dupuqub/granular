@@ -61,7 +61,7 @@ The scripts are deferred classic scripts. Load lobby.js first because workspace.
 
 1. Run `git diff --check`, and `node --check` on each script in docs/.
 2. Follow the steps above and the [lobby walkthrough](design/lobby.md#walkthrough) at desktop and phone widths.
-3. For a UI release, raise the patch version in the footer and in every `?v=` in index.html and lobby.js. Documentation-only changes leave it alone. Use relative asset paths.
-4. After Pages deploys, check the footer version on the live site.
+3. For a UI release, raise the patch version in the header and in every `?v=` in index.html and lobby.js. Documentation-only changes leave it alone. Use relative asset paths.
+4. After Pages deploys, check the header version on the live site.
 
 Not yet checked: browsers other than Chrome, and a real phone.

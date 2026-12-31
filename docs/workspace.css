@@ -69,7 +69,6 @@
   .split, #workspace > * > h2, .stage-head h2, #workspace:not([data-zone=project]) #project,
   #workspace:not([data-zone=vision]) #vision, #workspace:not([data-zone=stage]) #stage { display: none; }
   #workspace > aside, #stage { flex: 1; }
-  #count { display: none; }
   /* The header is hidden here, so the toggle sits at the right of the tabs. */
   #stage { position: relative; }
   .stage-head { border: 0; }

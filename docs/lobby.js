@@ -38,7 +38,7 @@ const modal = find('#study')
 const views = find('.views')
 
 function showExample(example) {
-  modal.querySelector('img').src = example.image + '?v=0.0.12'
+  modal.querySelector('img').src = example.image + '?v=0.0.13'
   find('#topic').textContent = example.title
   modal.querySelector('article p').textContent = example.setup
   const cases = modal.querySelector('article dl')
@@ -59,7 +59,7 @@ for (const example of examples) {
   card.className = 'card'
   card.setAttribute('aria-haspopup', 'dialog')
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.12">
+    <img alt="" src="${example.image}?v=0.0.13">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => showExample(example)
@@ -71,7 +71,6 @@ function selectSection(recent) {
   find('#examples').setAttribute('aria-pressed', !recent)
   find('#empty').hidden = !recent
   cards.hidden = views.hidden = recent
-  find("#count").textContent = recent ? "0 recent projects" : examples.length + " examples"
 }
 
 find('#examples').onclick = () => selectSection(false)

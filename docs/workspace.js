@@ -188,7 +188,6 @@ function activate(item) {
   active = item
   find('#lobby').hidden = !!item
   find('#tabs').hidden = find('#editor').hidden = !item
-  find('#count').hidden = !!item
   for (const entry of opened) {
     pieces.get(entry).tab.classList.toggle('active', entry === item)
     pieces.get(entry).tab.firstChild.setAttribute('aria-pressed', entry === item)

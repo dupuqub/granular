@@ -6,7 +6,7 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 
 - Stage shows the lobby whenever no tabs are open, including after the last one closes. The lobby never enters the tab list.
 - The header is compact, with a text wordmark and File, View and Help menus. Their commands are disabled proposals. The ASCII mark `[ . ]` is also a proposal.
-- The footer reports the loaded version, the project and the size of the current collection.
+- The header shows the loaded version. There is no footer, so the work areas get its height.
 - The diagrams show positions and timing with simple geometry. Their coordinates and arrows do not prescribe a physics system.
 
 ## What the placement is testing
@@ -27,12 +27,12 @@ Examples come first because a new visitor has no project history. The empty rece
 
 ## Walkthrough
 
-1. Open the lobby. Check that project actions are visibly unfinished, no tab strip shows, and the welcome message and footer version do.
+1. Open the lobby. Check that project actions are visibly unfinished, no tab strip shows, and the welcome message and the version in the header do.
 2. Open each example. Read both cases, then use Escape or Close to return to the same card.
 3. Switch between grid and list. Check that the same examples remain available.
 4. Open Recent projects, then return using Browse examples.
 5. Check File, View and Help with the keyboard. In the lobby, press 1 or 2 to switch collections, V to switch the example layout, and ? for keyboard help.
-6. On a narrow display, check keyboard focus and horizontal overflow. Scroll and confirm the header and footer stay visible.
+6. On a narrow display, check keyboard focus and horizontal overflow. Scroll and confirm the header stays visible.
 
 ## Open
 
