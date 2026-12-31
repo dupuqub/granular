@@ -41,9 +41,10 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 **Gallery, for references**
 
-1. Select Plane B. Vision separates its own position, z and size from the color, which comes from the main Plane.
-2. Choose the From Plane heading. Vision shows the main Plane's initial values. A small mint mark sits on each value that references share, and hovering it says how many change. The Gallery card has the same mark with the number of references.
-3. Change Color and return to Planes. All four planes change color and keep their own values.
+1. Select Plane B. Vision lists all its values. A dot marks each one that is different from the main Plane. Position has no dot because the main Plane has none.
+2. Change its Color. Only Plane B changes, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
+3. Choose the Plane heading in Vision to see the main Plane in the Gallery. Change its Color. Every plane without a dot on Color changes.
+4. Resize Plane B with a square. Width or Height gets a dot when it differs from the main Plane.
 
 ## Project folder
 
@@ -52,7 +53,7 @@ The sample is [docs/projects/planes](docs/projects/planes). The format is a firs
 ```
 project.json         name, format version, first scene, and the list of files
 actors/plane.json    a main object: its name and initial values
-scenes/planes.json   placed references: which main object, and only their own values
+scenes/planes.json   placed references: which main object, position, and only what differs from it
 ```
 
 - A main object's id is its file name.
@@ -68,7 +69,7 @@ scenes/planes.json   placed references: which main object, and only their own va
 - Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Planes have no depth, so the z arrow has no square.
 - A plane has no thickness, so contact in z needs exactly the same z. Flattening z for collision is not built.
-- In a scene, values from the main object are shown but not editable.
+- A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. While a color is still being picked, nothing starts following.
 - An Actor opened in its own tab still shows a plain form.
 - Each Gallery card has its own WebGL picture, and each open scene has two, one for its bird. Many at once will need to share one.
 
@@ -76,7 +77,6 @@ scenes/planes.json   placed references: which main object, and only their own va
 
 - After editing a value in Vision, the first click on a Stage field doesn't focus it.
 - On narrow screens, one tap in Project switches to Vision, so double-clicking to open doesn't work there. Use Open in Stage.
-- A touch screen has no hover, so it shows the mark on a shared value but not the count.
 
 ## Where to work
 
@@ -85,7 +85,7 @@ scenes/planes.json   placed references: which main object, and only their own va
 | [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
 | [project.js](docs/project.js) | The open project's items, read by all three zones, and the loader that reads and checks a project folder |
 | [projects/](docs/projects) | The sample project's files. No script names them; index.html lists the folder |
-| [references.js](docs/references.js) | Which values are a reference's own and which come from its main object |
+| [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
 | [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |

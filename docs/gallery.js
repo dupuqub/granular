@@ -1,13 +1,3 @@
-// The same small mark shows, everywhere, that a value or an object is shared by references.
-function sharedMark(meaning) {
-  const mark = document.createElement('span')
-  mark.className = 'shared'
-  mark.title = meaning
-  mark.setAttribute('role', 'img')
-  mark.setAttribute('aria-label', meaning)
-  mark.innerHTML = '<svg aria-hidden="true"><use href="#shared"/></svg>'
-  return mark
-}
 // The Gallery shows every main object, drawn by the same renderer as the scenes.
 // Each card has its own small WebGL picture. Browsers limit how many can exist at once,
 // so a gallery with many objects will need to share one.
@@ -32,7 +22,11 @@ function createGalleryView(mains, choose) {
       card.setAttribute('aria-pressed', main === selected)
       card.querySelector('strong').textContent = main.name
       const total = referencesTo(main).length
-      card.querySelector('span').replaceChildren(...(total ? [sharedMark(`${total} references`), total] : []))
+      const count = card.querySelector('span')
+      count.innerHTML = '<svg aria-hidden="true"><use href="#shared"/></svg>'
+      count.append(total)
+      count.title = total + ' references'
+      count.setAttribute('aria-label', count.title)
       drawCard()
     }
   }

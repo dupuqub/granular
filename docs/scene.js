@@ -318,8 +318,8 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   function moveHandle(across, down) {
     const { camera, plane, handle, actor, key } = drag
     const value = arrowValue(camera, plane, handle, across, down)
-    if (Object.hasOwn(actor.values, key) && actor.values[key] === value) return
-    actor.values[key] = value
+    if (valuesOf(actor)[key] === value) return
+    setValue(actor, key, value)
     changed(actor)
   }
 

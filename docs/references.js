@@ -9,9 +9,24 @@ function valuesOf(item) {
 function referencesTo(main) {
   return projectItems.flatMap(item => item.actors || []).filter(actor => actor.main === main.id)
 }
-// The references that would change if this value of the main object changed.
-function followersOf(main, key) {
-  return referencesTo(main).filter(actor => !Object.hasOwn(actor.values, key))
+// Only a value that isn't the source's is kept. One that matches it again follows it again.
+function setValue(item, key, value) {
+  if (matchesSource(item, key, value)) delete item.values[key]
+  else item.values[key] = value
+}
+function matchesSource(item, key, value) {
+  const source = mainOf(item)?.values
+  return !!source && Object.hasOwn(source, key) && source[key] === value
+}
+function differsFromSource(item, key) {
+  const source = mainOf(item)?.values
+  return !!source && Object.hasOwn(source, key) && Object.hasOwn(item.values, key) && item.values[key] !== source[key]
+}
+// After a main object's value changes, references that already had the new value follow it from now on.
+function followWhereEqual(main, key) {
+  for (const reference of referencesTo(main)) {
+    if (matchesSource(reference, key, reference.values[key])) delete reference.values[key]
+  }
 }
 // What rendering reads, and what collision will read: one complete plane, whoever owns each value.
 function planeFrom(item) {

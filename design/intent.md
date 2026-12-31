@@ -19,7 +19,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **A bird shows which way the camera looks.** Color tells direction, as on the faces of a cube, with a Rubik's Cube's colors. Its half-open wings keep left and right visible from the front, which is what the 2D view shows.
 - **A project is a folder of small, manageable files,** so it is easy to record, maintain and load.
 - **Granular opens with no project.** The sample is a project like any other, and the author loads it.
-- **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position and size. Changing the main object changes every reference, and the interface must make that clear. A forest is many trees that share one main tree.
+- **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position and size. An edit in a scene changes only that reference, and a small mark shows each value that differs from the main object. Changing the main object changes every reference whose value isn't marked. A forest is many trees that share one main tree.
 - **The Gallery shows every main object, and is their source.** Authors use it to check that shaders, textures, lights and behaviors work, and to see an object's initial values.
 - **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
 

@@ -22,7 +22,7 @@ function webFolder(address) {
 
 // Reads and checks every file before returning, so a broken project never opens halfway.
 // A main object's id is its file name. A reference names that id in main, and holds only its own values.
-// The files hold only what the author decided. Group and section are the workspace's own words.
+// The files hold only what the author decided. Group is the workspace's own word.
 async function loadProject(read) {
   async function readFile(path) {
     const text = await read(path)
@@ -62,6 +62,7 @@ async function loadProject(read) {
         if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value)) {
           throw new Error(`${path} needs a Color in #rrggbb format.`)
         }
+        values.Color = value.toLowerCase()
       } else if (key === 'Width' || key === 'Height') {
         if (!Number.isFinite(value) || value < 0) {
           throw new Error(`${path} needs a finite, non-negative number for ${key}.`)
@@ -97,7 +98,7 @@ async function loadProject(read) {
       if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
       if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
       checkValues(values, where)
-      return { group: 'Actors', name, main, section: 'Its own values', values }
+      return { group: 'Actors', name, main, values: { X: 0, Y: 0, Z: 0, ...values } }
     })
     items.push({ group: 'Scenes', name: scene.name, values: {}, actors })
   }
@@ -112,7 +113,13 @@ async function loadProject(read) {
     for (const key of ['Width', 'Height', 'Color']) {
       if (!Object.hasOwn(values, key)) throw new Error(`${path} is missing ${key} in values.`)
     }
-    items.push({ id, group: 'Gallery', name, section: 'Initial values', values })
+    items.push({ id, group: 'Gallery', name, values })
+    // A placed Actor keeps only what differs from its main object.
+    for (const reference of items.flatMap(item => item.actors || []).filter(placed => placed.main === id)) {
+      for (const key of Object.keys(values)) {
+        if (reference.values[key] === values[key]) delete reference.values[key]
+      }
+    }
   }
   return { name: project.name, firstScene, items }
 }

@@ -74,6 +74,7 @@
 .gallery button { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
 .gallery button[aria-pressed=true] { border-color: var(--mint); }
 .gallery canvas { width: 100%; aspect-ratio: 9 / 5.8; }
+.gallery button > span svg { width: 13px; height: 13px; color: var(--mint); }
 .gallery button > span { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--muted); }
 /* Names on the left, values on the right. One divider crosses every row and hides behind the headings. */
 #table { position: relative; border-bottom: 1px solid var(--line); }
@@ -82,7 +83,7 @@
   width: 100%;
   margin: 0;
   text-align: left;
-  line-height: 26px;
+  line-height: 22px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -90,23 +91,24 @@
 #inspector > .caption { position: relative; z-index: 2; background: #191e25; }
 #inspector > button.caption:focus-visible { outline-offset: -2px; }
 .row {
+  position: relative;
   display: grid;
   grid-template-columns: var(--names) minmax(0,1fr);
   align-items: center;
-  height: 26px;
-  border-top: 1px solid var(--line);
+  height: 20px;
+  border-top: 1px solid #22272e;
   font-size: 12px;
+  line-height: 19px;
 }
-.row > span:first-child { padding: 0 8px 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row > span:last-child { display: flex; align-items: center; min-width: 0; height: 100%; }
-.row input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; background: #0e1216; color: var(--ink); font: 12px var(--mono); border: 0; border-radius: 0; text-overflow: ellipsis; }
+.row label { padding: 0 6px 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row input { min-width: 0; width: 100%; height: 100%; padding: 0 8px; background: #0e1216; color: var(--ink); font: 12px var(--mono); border: 0; border-radius: 0; text-overflow: ellipsis; }
 .row input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }
-.row input[type=color] { padding: 4px 6px; cursor: pointer; }
-.row .given { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .given i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -2px; }
-.shared { display: flex; color: var(--mint); }
-.shared svg { width: 13px; height: 13px; }
-.row .shared { flex: none; padding: 0 8px; }
+.row input[type=color] { padding: 2px 6px; cursor: pointer; }
+/* The dot sits in the margin, so it takes no room from the name or the value. */
+.different { position: absolute; z-index: 2; left: 0; width: 16px; height: 100%; justify-content: center; }
+.different::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+.different:is(:hover,:focus-visible)::before { width: 10px; height: 10px; }
+.different:focus-visible { outline-offset: -2px; }
 #editor > :is(.row, .caption) { max-width: 520px; }
 #names-divider {
   position: absolute;
@@ -121,6 +123,8 @@
 }
 #names-divider:is(:hover,:focus-visible,:active) { background: linear-gradient(90deg,transparent 40%,var(--mint) 40% 60%,transparent 60%); outline: 0; }
 @media(pointer: coarse) {
-  .row { height: 36px; }
+  .row { height: 30px; line-height: 29px; }
+  .row label { padding-left: 28px; }
+  .different { width: 28px; }
   #names-divider { width: 28px; left: calc(var(--names) - 14px); background: linear-gradient(90deg,transparent 48%,var(--line) 48% 52%,transparent 52%); }
 }

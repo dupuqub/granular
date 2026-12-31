@@ -25,82 +25,92 @@ for (const button of workspace.querySelectorAll('[data-show]')) {
 }
 showZone('stage')
 
+let rows = 0
+// One list of values. A placed Actor can change any of them, for itself alone.
 function showFields(target, item) {
   target.replaceChildren()
   if (!item) return
-  function heading(text) {
-    const title = element('div', text)
-    title.className = 'caption'
-    title.title = text
-    target.append(title)
+  const main = mainOf(item)
+  const heading = element(main ? 'button' : 'div', main ? main.name + ' →' : item.group)
+  heading.className = 'caption'
+  if (main) {
+    heading.title = `Go to ${main.name} in Gallery`
+    heading.onclick = () => {
+      inspect(main)
+      openItem(main)
+    }
   }
-  function addRow(tag, label, value, meaning) {
-    const row = element(tag, '')
+  target.append(heading)
+
+  function addRow(name, value, write, putBack) {
+    const row = element('div', '')
     row.className = 'row'
-    const name = element('span', label)
-    name.title = label
-    const cell = element('span', '')
-    cell.append(value)
-    if (meaning) cell.append(sharedMark(meaning))
-    row.append(name, cell)
+    const label = element('label', name)
+    label.title = name
+    const input = document.createElement('input')
+    input.id = label.htmlFor = 'value-' + rows++
+    input.type = name === 'Color' ? 'color' : typeof value() === 'number' ? 'number' : 'text'
+    input.step = 'any'
+    if (name === 'Width' || name === 'Height') input.min = 0
+    const dot = element('button', '')
+    dot.className = 'different'
+
+    function show() {
+      input.value = value()
+      dot.hidden = !putBack || !differsFromSource(item, name)
+      if (dot.hidden) return
+      dot.title = `${name} is different from ${main.name} (${main.values[name]}). Click to put it back.`
+      dot.setAttribute('aria-label', dot.title)
+    }
+    function changed() {
+      show()
+      showChange(target, item)
+    }
+    input.onchange = () => {
+      const text = input.value.trim()
+      if (text && input.validity.valid) write(input.type === 'number' ? Number(text) : text, true)
+      changed()
+    }
+    if (input.type === 'color') {
+      input.oninput = () => { // Show the color while it is being picked.
+        write(input.value, false)
+        changed()
+      }
+    }
+    dot.onclick = () => {
+      putBack()
+      changed()
+      input.focus()
+    }
+    show()
+    row.append(dot, label, input)
     target.append(row)
   }
-  function field(label, object, key, meaning) {
-    const input = document.createElement('input')
-    input.type = key === 'Color' ? 'color' : typeof object[key] === 'number' ? 'number' : 'text'
-    input.step = 'any'
-    input.value = object[key]
-    if (key === 'Width' || key === 'Height') input.min = 0
-    input.onchange = () => {
-      const value = input.value.trim()
-      if (value && input.validity.valid) object[key] = input.type === 'number' ? Number(value) : value
-      input.value = object[key]
-      pieces.get(item).button.textContent = item.name
-      if (pieces.get(item).tab) {
-        pieces.get(item).tab.firstChild.textContent = item.name
-        pieces.get(item).tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
-      }
-      if (active === selected && item === active) {
-        if (target === find('#editor')) showFields(find('#inspector'), item)
-        else showInStage(item)
-      }
-      refreshStage()
-    }
-    if (input.type === 'color') input.oninput = input.onchange // Show the color while it is being picked.
-    addRow('label', label, input, meaning)
+
+  addRow('Name', () => item.name, name => { item.name = name })
+  const source = main?.values || {}
+  const alone = Object.keys(item.values).filter(key => !Object.hasOwn(source, key))
+  for (const key of [...alone, ...Object.keys(source)]) {
+    addRow(key, () => valuesOf(item)[key], (value, finished) => {
+      setValue(item, key, value)
+      if (item.id && finished) followWhereEqual(item, key)
+    }, main && (() => { delete item.values[key] }))
   }
-  // A value that comes from the main object is shown here and changed there.
-  function given(key, value, main) {
-    const shown = element('span', value)
-    shown.className = 'given'
-    shown.title = value
-    if (key === 'Color') {
-      const swatch = document.createElement('i')
-      swatch.style.background = value
-      shown.prepend(swatch)
-    }
-    addRow('div', key, shown, 'From ' + main.name)
+}
+
+// Everything else that shows an item, after one of its fields changed.
+function showChange(target, item) {
+  const { button, tab } = pieces.get(item)
+  button.textContent = item.name
+  if (tab) {
+    tab.firstChild.textContent = item.name
+    tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
   }
-  heading(item.group)
-  field('Name', item, 'name')
-  if (item.section) heading(item.section)
-  for (const key of Object.keys(item.values)) {
-    const following = item.id ? followersOf(item, key).length : 0
-    field(key, item.values, key, following && `Changes ${following} of ${referencesTo(item).length} references`)
+  if (active === selected && item === active) {
+    if (target === find('#editor')) showFields(find('#inspector'), item)
+    else showInStage(item)
   }
-  const main = mainOf(item)
-  if (!main) return
-  const go = element('button', `From ${main.name} →`)
-  go.className = 'caption'
-  go.title = `Go to ${main.name} in Gallery`
-  go.onclick = () => {
-    inspect(main)
-    openItem(main)
-  }
-  target.append(go)
-  for (const key of Object.keys(main.values)) {
-    if (!Object.hasOwn(item.values, key)) given(key, main.values[key], main)
-  }
+  refreshStage()
 }
 
 function showWholeScene() {
