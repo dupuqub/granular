@@ -25,8 +25,13 @@ for (const button of workspace.querySelectorAll('[data-show]')) {
 }
 showZone('stage')
 
-let rows = 0
-// One list of values. A placed Actor can change any of them, for itself alone.
+const rowNames = { position: 'Position', rotation: 'Rotation', scale: 'Scale' }
+
+function tidy(number) {
+  return Number(number.toPrecision(3))
+}
+
+// One table of values. A placed Actor can change any of them, for itself alone.
 function showFields(target, item) {
   target.replaceChildren()
   if (!item) return
@@ -42,24 +47,68 @@ function showFields(target, item) {
   }
   target.append(heading)
 
-  function addRow(name, value, write, putBack) {
+  function addRow(name, ...cells) {
     const row = element('div', '')
     row.className = 'row'
-    const label = element('label', name)
+    const label = element('span', name)
+    label.className = 'row-name'
     label.title = name
+    const holder = element('div', '')
+    holder.className = 'cells'
+    holder.append(...cells)
+    row.append(label, holder)
+    target.append(row)
+  }
+
+  function addFact(name, text, color) {
+    const fact = element('span', text)
+    fact.className = 'fact'
+    fact.title = text
+    if (color) {
+      const swatch = element('i', '')
+      swatch.style.background = color
+      fact.prepend(swatch)
+    }
+    addRow(name, fact)
+  }
+
+  function nameInput() {
     const input = document.createElement('input')
-    input.id = label.htmlFor = 'value-' + rows++
-    input.type = name === 'Color' ? 'color' : typeof value() === 'number' ? 'number' : 'text'
-    input.step = 'any'
-    if (name === 'Width' || name === 'Height') input.min = 0
+    input.type = 'text'
+    input.setAttribute('aria-label', 'Name')
+    input.value = item.name
+    input.onchange = () => {
+      item.name = input.value.trim() || item.name
+      input.value = item.name
+      showChange(target, item)
+    }
+    return input
+  }
+
+  // The dot takes the place of the letter, so it takes no room from the number.
+  function numberCell(vector, axis) {
+    const key = `${vector}.${axis}`
+    const name = `${rowNames[vector]} ${axis}`
+    const cell = element('div', '')
+    cell.className = 'cell'
+    const letter = element('span', axis)
+    letter.setAttribute('aria-hidden', 'true')
     const dot = element('button', '')
     dot.className = 'different'
+    const input = document.createElement('input')
+    input.type = 'number'
+    input.step = 'any'
+    if (vector === 'scale') input.min = 0
+    input.setAttribute('aria-label', name)
 
     function show() {
-      input.value = value()
-      dot.hidden = !putBack || !differsFromSource(item, name)
-      if (dot.hidden) return
-      dot.title = `${name} is different from ${main.name} (${main.values[name]}). Click to put it back.`
+      input.value = valuesOf(item)[key]
+      input.title = `${name}: ${input.value}`
+      const differs = !!main && differsFromSource(item, key)
+      dot.hidden = !differs
+      letter.hidden = differs
+      if (!differs) return
+      dot.title = `${name} is different from ${main.name} (${main.values[key]}). Click to put it back.`
       dot.setAttribute('aria-label', dot.title)
     }
     function changed() {
@@ -67,34 +116,46 @@ function showFields(target, item) {
       showChange(target, item)
     }
     input.onchange = () => {
-      const text = input.value.trim()
-      if (text && input.validity.valid) write(input.type === 'number' ? Number(text) : text, true)
+      if (input.value && input.validity.valid) {
+        setValue(item, key, Number(input.value))
+        if (item.id) followWhereEqual(item, key)
+      }
       changed()
     }
-    if (input.type === 'color') {
-      input.oninput = () => { // Show the color while it is being picked.
-        write(input.value, false)
-        changed()
-      }
-    }
     dot.onclick = () => {
-      putBack()
+      delete item.values[key]
       changed()
       input.focus()
     }
     show()
-    row.append(dot, label, input)
-    target.append(row)
+    cell.append(letter, dot, input)
+    return cell
   }
 
-  addRow('Name', () => item.name, name => { item.name = name })
-  const source = main?.values || {}
-  const alone = Object.keys(item.values).filter(key => !Object.hasOwn(source, key))
-  for (const key of [...alone, ...Object.keys(source)]) {
-    addRow(key, () => valuesOf(item)[key], (value, finished) => {
-      setValue(item, key, value)
-      if (item.id && finished) followWhereEqual(item, key)
-    }, main && (() => { delete item.values[key] }))
+  addRow('Name', nameInput())
+  const values = valuesOf(item)
+  for (const vector of vectors) {
+    if (Object.hasOwn(values, `${vector}.x`)) {
+      addRow(rowNames[vector], ...axisNames.map(axis => numberCell(vector, axis)))
+    }
+  }
+
+  const source = main || item
+  if (!source.shape) return
+  addFact('File', source.file)
+  if (main) return
+
+  const { box, meshes, materials } = item.shape
+  const count = key => meshes.reduce((sum, mesh) => sum + mesh[key], 0).toLocaleString('en')
+  addFact('Size', box.max.map((value, axis) => tidy(value - box.min[axis])).join('×') + ' m')
+  addFact('Meshes', String(meshes.length))
+  addFact('Vertices', count('vertices'))
+  addFact('Triangles', count('triangles'))
+  const caption = element('div', 'Materials')
+  caption.className = 'caption'
+  target.append(caption)
+  for (const { name, color, opacity } of materials) {
+    addFact(name, opacity < 1 ? `${color} ${Math.round(opacity * 100)}%` : color, color)
   }
 }
 
@@ -132,7 +193,7 @@ function showInStage(item) {
   const piece = pieces.get(item)
   piece.view ||= item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, depthChanged: showDimensions })
-    : createGalleryView(projectItems.filter(other => other.id), chooseInGallery)
+    : createGalleryView(projectItems.filter(other => other.id), { choose: inspect, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
 }
@@ -140,11 +201,6 @@ function showInStage(item) {
 function actorChanged(actor) {
   if (actor === selected) showFields(find('#inspector'), actor)
   refreshStage()
-}
-
-function chooseInGallery(main) {
-  inspect(main)
-  if (narrow.matches) showZone('vision')
 }
 
 function inspect(item) {

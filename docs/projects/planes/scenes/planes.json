@@ -4,22 +4,26 @@
     {
       "name": "Plane A",
       "main": "plane",
-      "values": { "X": 0, "Y": 0, "Z": 0, "Width": 8, "Height": 5 }
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "scale": { "x": 8, "y": 5 }
     },
     {
       "name": "Plane B",
       "main": "plane",
-      "values": { "X": -1.2, "Y": 0.1, "Z": 1, "Width": 4.4, "Height": 3.2 }
+      "position": { "x": -1.2, "y": 0.1, "z": 1 },
+      "scale": { "x": 4.4, "y": 3.2 }
     },
     {
       "name": "Plane C",
       "main": "plane",
-      "values": { "X": -0.4, "Y": -0.5, "Z": 2, "Width": 2.6, "Height": 1.6 }
+      "position": { "x": -0.4, "y": -0.5, "z": 2 },
+      "scale": { "x": 2.6, "y": 1.6 }
     },
     {
       "name": "Plane D",
       "main": "plane",
-      "values": { "X": 2, "Y": 1, "Z": 3, "Width": 2.4, "Height": 1.2 }
+      "position": { "x": 2, "y": 1, "z": 3 },
+      "scale": { "x": 2.4, "y": 1.2 }
     }
   ]
 }

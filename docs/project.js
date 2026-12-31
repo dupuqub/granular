@@ -2,8 +2,8 @@
 // Buttons, tabs and pictures live in workspace.js, never in here.
 let projectItems = []
 
-// Reads the files of a project folder on the web. loadProject only needs a function like the one
-// this returns, so another kind of folder can use the same loader.
+// Reads the files of a project folder on the web, as bytes. loadProject only needs a function like
+// the one this returns, so another kind of folder can use the same loader.
 function webFolder(address) {
   const folder = address.endsWith('/') ? address : address + '/'
   return async function read(path) {
@@ -11,8 +11,8 @@ function webFolder(address) {
       throw new Error('This page was opened from disk, so the browser can\'t read project files. Open Granular from its web address.')
     }
     try {
-      const response = await fetch(folder + path, { cache: 'no-cache' })
-      if (response.ok) return await response.text()
+      const response = await fetch(folder + path.split('/').map(encodeURIComponent).join('/'), { cache: 'no-cache' })
+      if (response.ok) return await response.arrayBuffer()
     } catch {
       throw new Error(`Could not read ${path} over the network.`)
     }
@@ -20,14 +20,18 @@ function webFolder(address) {
   }
 }
 
+// The rows that Vision shows, and the names of one Actor's values, such as 'scale.x'.
+const vectors = ['position', 'rotation', 'scale']
+const axisNames = ['x', 'y', 'z']
+
 // Reads and checks every file before returning, so a broken project never opens halfway.
 // A main object's id is its file name. A reference names that id in main, and holds only its own values.
 // The files hold only what the author decided. Group is the workspace's own word.
 async function loadProject(read) {
   async function readFile(path) {
-    const text = await read(path)
+    const bytes = await read(path)
     try {
-      return JSON.parse(text)
+      return JSON.parse(new TextDecoder().decode(bytes))
     } catch {
       throw new Error(`${path} contains invalid JSON.`)
     }
@@ -53,30 +57,46 @@ async function loadProject(read) {
     }
   }
 
-  function checkValues(values, path) {
-    if (!values || typeof values !== 'object' || Array.isArray(values)) {
-      throw new Error(`${path} needs a values object.`)
-    }
-    for (const [key, value] of Object.entries(values)) {
-      if (key === 'Color') {
-        if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value)) {
-          throw new Error(`${path} needs a Color in #rrggbb format.`)
-        }
-        values.Color = value.toLowerCase()
-      } else if (key === 'Width' || key === 'Height') {
-        if (!Number.isFinite(value) || value < 0) {
-          throw new Error(`${path} needs a finite, non-negative number for ${key}.`)
-        }
-      } else if (key === 'X' || key === 'Y' || key === 'Z') {
-        if (!Number.isFinite(value)) throw new Error(`${path} needs a finite number for ${key}.`)
-      } else if (typeof value !== 'string' && !Number.isFinite(value)) {
-        throw new Error(`${path} needs text or a finite number for ${key}.`)
-      }
+  // Anything Granular doesn't know is an error, so a typing mistake never passes unnoticed.
+  function checkKeys(item, known, path) {
+    for (const key of Object.keys(item)) {
+      if (!known.includes(key)) throw new Error(`${path} has "${key}", which Granular doesn't know.`)
     }
   }
 
+  // Files group x, y and z. In memory each number has its own name, because each can be an Actor's own.
+  function readValues(item, allowed, path) {
+    const values = {}
+    for (const name of allowed) {
+      const vector = item[name]
+      if (vector === undefined) continue
+      if (!vector || typeof vector !== 'object' || Array.isArray(vector)) {
+        throw new Error(`${path} needs x, y or z inside ${name}.`)
+      }
+      checkKeys(vector, axisNames, `The ${name} in ${path}`)
+      for (const axis of axisNames) {
+        if (!Object.hasOwn(vector, axis)) continue
+        const value = vector[axis]
+        if (!Number.isFinite(value)) throw new Error(`${path} needs a number for ${name} ${axis}.`)
+        if (name === 'scale' && value < 0) throw new Error(`${path} needs a scale ${axis} of 0 or more.`)
+        values[`${name}.${axis}`] = value
+      }
+    }
+    return values
+  }
+
+  function checkModelPath(file, path) {
+    if (typeof file !== 'string' || !file) throw new Error(`${path} needs the file of its 3D model.`)
+    if (!/\.glb$/i.test(file)) throw new Error(`${path} names ${file}. Granular reads .glb files.`)
+    const inside = file.split('/').every(part => part && part !== '.' && part !== '..') && !/[\\:]/.test(file)
+    if (!inside) throw new Error(`${path} names ${file}, which is not inside the project folder.`)
+  }
+
   const project = await readFile('project.json')
-  if (project?.format !== 1) throw new Error('The format in project.json must be 1.')
+  if (project?.format === 1) {
+    throw new Error('This project uses format 1, from before Granular v0.0.25. This version opens format 2, where each main object names a .glb file.')
+  }
+  if (project?.format !== 2) throw new Error('The format in project.json must be 2.')
   checkName(project, 'project.json')
   checkList(project.scenes, 'scenes')
   checkList(project.actors, 'actors')
@@ -94,26 +114,32 @@ async function loadProject(read) {
     const actors = scene.actors.map((actor, index) => {
       const where = `Actor ${index + 1} in ${path}`
       checkName(actor, where)
-      const { name, main, values } = actor
+      checkKeys(actor, ['name', 'main', ...vectors], where)
+      const { name, main } = actor
       if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
       if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
-      checkValues(values, where)
-      return { group: 'Actors', name, main, values: { X: 0, Y: 0, Z: 0, ...values } }
+      const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
+      return { group: 'Actors', name, main, values: { ...start, ...readValues(actor, vectors, where) } }
     })
     items.push({ group: 'Scenes', name: scene.name, values: {}, actors })
   }
 
   const firstScene = items[project.scenes.indexOf(project.firstScene)]
+  const shapes = new Map() // Main objects that name the same file share one shape.
   for (const id of project.actors) {
     const path = `actors/${id}.json`
     const actor = await readFile(path)
     checkName(actor, path)
-    const { name, values } = actor
-    checkValues(values, path)
-    for (const key of ['Width', 'Height', 'Color']) {
-      if (!Object.hasOwn(values, key)) throw new Error(`${path} is missing ${key} in values.`)
+    checkKeys(actor, ['name', 'file', 'rotation', 'scale'], path)
+    const { name, file } = actor
+    checkModelPath(file, path)
+    if (!shapes.has(file)) shapes.set(file, readGlb(await read(file), file))
+    const values = {
+      'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0,
+      'scale.x': 1, 'scale.y': 1, 'scale.z': 1,
+      ...readValues(actor, ['rotation', 'scale'], path)
     }
-    items.push({ id, group: 'Gallery', name, values })
+    items.push({ id, group: 'Gallery', name, file, shape: shapes.get(file), values })
     // A placed Actor keeps only what differs from its main object.
     for (const reference of items.flatMap(item => item.actors || []).filter(placed => placed.main === id)) {
       for (const key of Object.keys(values)) {

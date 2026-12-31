@@ -1,8 +1,6 @@
 {
   "name": "Plane",
-  "values": {
-    "Color": "#5c9eff",
-    "Width": 4,
-    "Height": 2.5
-  }
+  "file": "models/plane.glb",
+  "rotation": { "x": 0, "y": 0, "z": 0 },
+  "scale": { "x": 4, "y": 2.5, "z": 1 }
 }

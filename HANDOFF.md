@@ -2,7 +2,7 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders, and one sample project with a scene of still planes and a first Gallery. There is no movement, step order, behavior, light, texture or saving. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes and a Gallery. There is no movement, step order, behavior, light, texture or saving. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
 
 ## See what works
 
@@ -30,7 +30,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 1. Open the Planes project. The bird in the corner turns with the camera: red looks front, orange back, green up, blue down (with lighter blue legs and feet), white to its left (x grows) and yellow to its right.
 2. Drag the bird to turn the view, or click one of its sides to look from there. Clicking the side you already face goes to the opposite one. From 2D, either one goes to 3D.
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
-4. Drag an arrow to move the plane, or a square to resize it around its center. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
+4. Drag an arrow to move the plane, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
 
 **Moving around a scene**
 
@@ -41,37 +41,56 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 **Gallery, for references**
 
-1. Select Plane B. Vision lists all its values. A dot marks each one that is different from the main Plane. Position has no dot because the main Plane has none.
-2. Change its Color. Only Plane B changes, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
-3. Choose the Plane heading in Vision to see the main Plane in the Gallery. Change its Color. Every plane without a dot on Color changes.
-4. Resize Plane B with a square. Width or Height gets a dot when it differs from the main Plane.
+1. Select Plane B. Vision shows its name, position, rotation in degrees, scale and file. A dot takes the place of the x, y or z of each number that is different from the main Plane's. Position has no dots because the main Plane has none.
+2. Change its Rotation z. Only Plane B turns, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
+3. Choose the Plane heading in Vision to see the main Plane in the Gallery. Change its Rotation z. Every plane without a dot there turns.
+4. Drag a square on Plane B. That axis of Scale gets a dot when it differs from the main Plane.
+5. In the Gallery, choose Crow. Its model fills Stage. Turn, pan and zoom it as in a scene. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
 
 ## Project folder
 
 The sample is [docs/projects/planes](docs/projects/planes). The format is a first proposal.
 
 ```
-project.json         name, format version, first scene, and the list of files
-actors/plane.json    a main object: its name and initial values
+project.json         name, format version (2), first scene, and the list of scenes and main objects
+models/plane.glb     a shape and its materials, made in any 3D tool
+actors/plane.json    a main object: its name, its .glb file, and its initial rotation and scale
 scenes/planes.json   placed references: which main object, position, and only what differs from it
 ```
 
-- A main object's id is its file name.
+- A main object's id is its file name. Its `file` is a path inside the project folder.
+- Rotation is in degrees.
+- Format 1, with Color, Width and Height, is refused with a message.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
-- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's text, so opening a folder from the author's computer can reuse it. That, New project and saving are not built.
+- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That, New project and saving are not built.
+
+## 3D files
+
+Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +x, in meters. The engine's axes are the same, so nothing is converted.
+
+- It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material's base color, opacity and single or double side.
+- Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: textures, vertex colors, glowing or cut-out materials, skeletons, animations, shape keys, compression, lights and unknown extensions.
+- Roughness and metalness are ignored, because they do nothing without lights.
+- crow.glb is the corner bird's shape and colors, standing on y 0. It was exported once from bird.js, which still draws the corner bird. A change to one doesn't reach the other.
 
 ## Provisional choices in the code
+
+- Without lights, every material shows its plain color. Dark lines on hard edges, where faces meet at more than 25 degrees, keep solid shapes readable. A smooth shape in one color looks flat.
+- Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own.
+- Scale is never negative, so an Actor can't be mirrored with it.
+- See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
+- Gallery cards share one scale so sizes compare. A model too big or too small for it fills its card instead.
 
 - A higher z is closer to the camera when it looks from the front.
 - Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
 - Where the camera is isn't part of the project. A scene opens showing everything.
 - Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
 - Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
-- Planes have no depth, so the z arrow has no square.
-- A plane has no thickness, so contact in z needs exactly the same z. Flattening z for collision is not built.
-- A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. While a color is still being picked, nothing starts following.
+- Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
+- A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
+- A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed.
 - An Actor opened in its own tab still shows a plain form.
-- Each Gallery card has its own WebGL picture, and each open scene has two, one for its bird. Many at once will need to share one.
+- Each Gallery card has its own WebGL picture, and each open scene and the Gallery's model have two, one for the bird. Many at once will need to share one.
 
 ## Known problems
 
@@ -84,9 +103,11 @@ scenes/planes.json   placed references: which main object, position, and only wh
 | --- | --- |
 | [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
 | [project.js](docs/project.js) | The open project's items, read by all three zones, and the loader that reads and checks a project folder |
+| [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
+| [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [projects/](docs/projects) | The sample project's files. Only the lobby's example and the Open project list name the folder. The loader and the workspace don't |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
-| [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object |
+| [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object, and the chosen one's model |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
 | [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |

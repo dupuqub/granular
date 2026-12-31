@@ -76,53 +76,104 @@ function createCamera(view, width, height) {
     return look.map((value, axis) => value + right[axis] * across + up[axis] * above + near[axis] * forward)
   }
 
-  // How far in front of the look point a plane is, along the line of sight through a screen point.
-  function forwardTo(z, point) {
-    const slope = (right[2] * (point.x - width / 2) + up[2] * (height / 2 - point.y)) / scale
-    const divisor = near[2] - slope * shrink
-    return Math.abs(divisor) < .000001 ? null : (z - look[2] - slope) / divisor
-  }
-
   function forwardOf(position) {
     return position.reduce((sum, value, axis) => sum + (value - look[axis]) * near[axis], 0)
   }
 
-  return { right, up, near, matrix, eye, scale, shrink, width, height, project, pointAt, forwardTo, forwardOf }
+  return { right, up, near, matrix, eye, scale, shrink, width, height, project, pointAt, forwardOf }
+}
+
+function projectedHull(points) {
+  points.sort((a, b) => a.x - b.x || a.y - b.y)
+
+  function halfHull(list) {
+    const hull = []
+    for (const p of list) {
+      while (hull.length >= 2) {
+        const a = hull[hull.length - 2]
+        const b = hull[hull.length - 1]
+        if ((b.x - a.x) * (p.y - a.y) > (b.y - a.y) * (p.x - a.x)) break
+        hull.pop()
+      }
+      hull.push(p)
+    }
+    hull.pop()
+    return hull
+  }
+
+  return halfHull(points).concat(halfHull(points.reverse()))
+}
+
+function edgeForward(camera, placement, point) {
+  let best = null
+  for (const part of placement.shape.parts) {
+    const edges = hardEdges(part)
+    const v = part.positions
+    const projected = []
+
+    function vertex(i) {
+      if (!projected[i]) {
+        const world = shapePoint(placement.matrix, v[3 * i], v[3 * i + 1], v[3 * i + 2])
+        projected[i] = { ...camera.project(world), forward: camera.forwardOf(world) }
+      }
+      return projected[i]
+    }
+
+    let i = 0
+    while (i < edges.length) {
+      const a = vertex(edges[i])
+      const b = vertex(edges[i + 1])
+      i += 2
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const length = dx * dx + dy * dy
+      const along = (point.x - a.x) * dx + (point.y - a.y) * dy
+      const f = length ? Math.max(0, Math.min(1, along / length)) : Number(b.forward > a.forward)
+      if (Math.hypot(point.x - a.x - f * dx, point.y - a.y - f * dy) > 5) continue
+
+      // Screen fractions divide by w. Convert back before interpolating depth.
+      const t = f * a.w / ((1 - f) * b.w + f * a.w)
+      const forward = a.forward + (b.forward - a.forward) * t
+      if (best === null || forward > best) best = forward
+    }
+  }
+  return best
 }
 
 // What a screen point touches first, and how far forward it is.
-// On empty space, plane is null and the distance is that of the nearest plane in the picture.
-function planeAt(camera, ordered, point) {
+// On empty space use the center of the nearest box in the picture.
+function placementAt(camera, placements, point) {
+  const origin = camera.pointAt(point, 0)
+  const direction = camera.pointAt(point, 1).map((value, i) => value - origin[i])
   let closest = Infinity
   let nearby = 0
-  for (const plane of [...ordered].reverse()) {
-    const forward = camera.forwardTo(plane.z, point)
-    if (forward !== null && 1 - camera.shrink * forward > .01) {
-      const [x, y] = camera.pointAt(point, forward)
-      const inside = Math.abs(x - plane.x) <= plane.width / 2 && Math.abs(y - plane.y) <= plane.height / 2
-      if (inside) return { plane, forward }
-    }
+  let best = null
+  let forward = -Infinity
 
-    // A thin or edge-on plane is easier to click with a few pixels to spare.
-    const corners = planeCorners(plane).map(camera.project)
-    if (corners.some(corner => corner.w <= .01)) continue
-    const middle = camera.forwardOf([plane.x, plane.y, plane.z])
-    const distance = distanceToPolygon(point, corners)
-    if (distance < 5) return { plane, forward: middle }
-    if (distance < closest) {
-      closest = distance
-      nearby = middle
+  function nearer(t, previous) {
+    return 1 - camera.shrink * t > .01 && (previous === null || t > previous)
+  }
+
+  for (const placement of placements) {
+    let hit = hitShape(placement, origin, direction, nearer)
+    if (hit === null) {
+      const corners = placement.corners.map(camera.project)
+      if (corners.some(corner => corner.w <= .01)) continue
+      const distance = distanceToPolygon(point, projectedHull(corners))
+      if (distance <= closest) {
+        closest = distance
+        nearby = camera.forwardOf(boxCenter(placement))
+      }
+
+      // A thin or edge-on shape is easier to click with a few pixels to spare.
+      if (distance <= 5) hit = edgeForward(camera, placement, point)
+    }
+    if (hit !== null && hit >= forward - 1e-9) {
+      best = placement
+      forward = hit
     }
   }
-  return { plane: null, forward: nearby }
-}
-
-function planeCorners(plane) {
-  const left = plane.x - plane.width / 2
-  const right = plane.x + plane.width / 2
-  const bottom = plane.y - plane.height / 2
-  const top = plane.y + plane.height / 2
-  return [[left, bottom, plane.z], [right, bottom, plane.z], [right, top, plane.z], [left, top, plane.z]]
+  return { placement: best, forward: best ? forward : nearby }
 }
 
 // Whatever is at this distance forward follows the pointer exactly.
@@ -146,9 +197,9 @@ function lookAtDistance(view, camera, forward) {
   view.zoom /= 1 - camera.shrink * forward
 }
 
-// The look point and zoom that show every plane from the view's direction.
-function fitView(view, aspect, planes) {
-  const corners = planes.flatMap(planeCorners)
+// The look point and zoom that show every shape from the view's direction.
+function fitView(view, aspect, placements) {
+  const corners = placements.flatMap(placement => placement.corners)
   if (!corners.length) return { look: [0, 0, 0], zoom: 1 }
   const look = [0, 1, 2].map(axis => {
     const values = corners.map(corner => corner[axis])
@@ -170,10 +221,13 @@ function fitView(view, aspect, planes) {
   return { look, zoom: Number.isFinite(zoom) ? zoom : 1 }
 }
 
-// From the whole scene looking small, to its smallest plane filling the picture twice over.
-function zoomLimits(view, aspect, planes) {
-  const { zoom } = fitView(view, aspect, planes)
-  const sizes = planes.flatMap(plane => [plane.width, plane.height]).filter(size => size > 0)
+// From the whole scene looking small, to its smallest side filling the picture twice over.
+function zoomLimits(view, aspect, placements) {
+  const { zoom } = fitView(view, aspect, placements)
+  const sizes = placements.flatMap(({ shape, scale }) => {
+    const { min, max } = shape.box
+    return max.map((value, i) => (value - min[i]) * scale[i])
+  }).filter(size => size > 0)
   const smallest = sizes.reduce((a, b) => Math.min(a, b), Infinity)
   return [zoom / 4, Math.max(zoom * 4, 4 / (baseZoom(view, aspect) * smallest))]
 }

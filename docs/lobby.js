@@ -44,7 +44,7 @@ const modal = find('#study')
 const views = find('.views')
 
 function showExample(example) {
-  modal.querySelector('img').src = example.image + '?v=0.0.24'
+  modal.querySelector('img').src = example.image + '?v=0.0.25'
   find('#topic').textContent = example.title
   modal.querySelector('article p').textContent = example.setup
   const cases = modal.querySelector('article dl')
@@ -65,7 +65,7 @@ for (const example of examples) {
   card.className = 'card'
   if (!example.project) card.setAttribute('aria-haspopup', 'dialog')
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.24">
+    <img alt="" src="${example.image}?v=0.0.25">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => example.project ? openExample(example.project) : showExample(example)

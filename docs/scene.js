@@ -1,5 +1,5 @@
 // Shows a scene's actors in Stage. setDepth(0) is flat and setDepth(1) has perspective.
-function createSceneView(scene, { select, changed, depthChanged }) {
+function createSceneView(scene, { select, changed, depthChanged, depth: firstDepth = 0 }) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
@@ -18,7 +18,7 @@ function createSceneView(scene, { select, changed, depthChanged }) {
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const defaultTilt = { yaw: -.6, pitch: .35 }
-  const view = { depth: 0, ...defaultTilt, look: [0, 0, 0], zoom: 1 }
+  const view = { depth: firstDepth, ...defaultTilt, look: [0, 0, 0], zoom: 1 }
   const quarterTurn = Math.PI / 2
   const directions = {
     front: { yaw: 0, pitch: 0, opposite: 'back' },
@@ -29,10 +29,10 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     right: { yaw: quarterTurn, pitch: 0, opposite: 'left' }
   }
 
-  let targetDepth = 0
+  let targetDepth = firstDepth
   let glide = null
   let queued = false
-  let planes = []
+  let placements = []
   let outlined = null
   let frame = null
   let hot = null
@@ -90,13 +90,13 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     if (!width || !height) return
     if (!placed) {
       placed = true
-      Object.assign(view, fitView(view, width / height, planes))
+      Object.assign(view, fitView(view, width / height, placements))
     }
     advanceView()
 
-    const { camera, ordered } = draw(planes, view, outlined)
+    const { camera } = draw(placements, view, outlined)
     const parts = outlined ? arrowParts(outlined, camera, hot) : []
-    frame = { camera, ordered, outlined, parts }
+    frame = { camera, outlined, parts }
 
     if (overlay.width !== canvas.width) overlay.width = canvas.width
     if (overlay.height !== canvas.height) overlay.height = canvas.height
@@ -119,7 +119,7 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   }
 
   function under(camera, point) {
-    return planeAt(camera, frame?.ordered || [], point)
+    return placementAt(camera, frame ? placements : [], point)
   }
 
   function turnAroundMiddle() {
@@ -139,7 +139,7 @@ function createSceneView(scene, { select, changed, depthChanged }) {
 
   function zoomAt(point, factor) {
     const camera = currentCamera()
-    const [least, most] = zoomLimits(view, camera.width / camera.height, planes)
+    const [least, most] = zoomLimits(view, camera.width / camera.height, placements)
     // Never jump back when something else, such as a turn, left the zoom outside the limits.
     const zoom = Math.max(Math.min(least, view.zoom), Math.min(Math.max(most, view.zoom), view.zoom * factor))
     if (zoom === view.zoom) return
@@ -152,7 +152,7 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   function showAll() {
     if (drag || pinch) return
     const direction = { depth: targetDepth, yaw: glide?.yaw ?? view.yaw, pitch: glide?.pitch ?? view.pitch }
-    travel = { ...fitView(direction, canvas.clientWidth / canvas.clientHeight, planes), steps: 32 }
+    travel = { ...fitView(direction, canvas.clientWidth / canvas.clientHeight, placements), steps: 32 }
     zooming = null
     strayed = false
     queueDraw()
@@ -301,14 +301,13 @@ function createSceneView(scene, { select, changed, depthChanged }) {
       last: point,
       moved: false,
       handle: handle && grabArrow(frame.camera, frame.outlined, handle, point),
-      actor: handle ? frame.outlined.actor : under(frame.camera, point).plane?.actor,
+      actor: handle ? frame.outlined.actor : under(frame.camera, point).placement?.actor,
       camera: frame.camera,
-      plane: frame.outlined
+      placement: frame.outlined
     }
 
     if (handle) {
-      const keys = { x: 'X', y: 'Y', z: 'Z', width: 'Width', height: 'Height' }
-      drag.key = keys[handle.property]
+      drag.key = handle.property
       drag.owned = Object.hasOwn(drag.actor.values, drag.key)
       drag.original = drag.actor.values[drag.key]
     }
@@ -316,8 +315,8 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   }
 
   function moveHandle(across, down) {
-    const { camera, plane, handle, actor, key } = drag
-    const value = arrowValue(camera, plane, handle, across, down)
+    const { camera, placement, handle, actor, key } = drag
+    const value = arrowValue(camera, placement, handle, across, down)
     if (valuesOf(actor)[key] === value) return
     setValue(actor, key, value)
     changed(actor)
@@ -454,13 +453,22 @@ function createSceneView(scene, { select, changed, depthChanged }) {
 
   new ResizeObserver(queueDraw).observe(picture)
 
-  // Keep the actor beside its plane so picking can use the exact drawing order.
+  // Keep the actor beside its placement, so picking and arrows know whose it is.
   function refresh(selected) {
-    planes = scene.actors.map(actor => ({ ...planeFrom(actor), actor }))
-    outlined = planes.find(plane => plane.actor === selected) || null
+    placements = scene.actors.map(actor => ({ ...placementFrom(actor), actor }))
+    outlined = placements.find(placement => placement.actor === selected) || null
     if (!drag) hot = null
     queueDraw()
   }
 
-  return { root, refresh, showAll, setDepth, getDepth: () => targetDepth }
+  // The next picture shows everything again, from the same direction and without a trip there.
+  function startOver() {
+    placed = false
+    strayed = false
+    travel = null
+    zooming = null
+    queueDraw()
+  }
+
+  return { root, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth }
 }

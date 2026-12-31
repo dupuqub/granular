@@ -28,8 +28,9 @@ function followWhereEqual(main, key) {
     if (matchesSource(reference, key, reference.values[key])) delete reference.values[key]
   }
 }
-// What rendering reads, and what collision will read: one complete plane, whoever owns each value.
-function planeFrom(item) {
-  const { X = 0, Y = 0, Z = 0, Width, Height, Color } = valuesOf(item)
-  return { name: item.name, x: X, y: Y, z: Z, width: Width, height: Height, color: Color }
+// What rendering and picking read: one complete shape in its place, whoever owns each value.
+function placementFrom(item) {
+  const values = valuesOf(item)
+  const [position, rotation, scale] = vectors.map(name => axisNames.map(axis => values[`${name}.${axis}`] ?? 0))
+  return placeShape((mainOf(item) || item).shape, position, rotation, scale)
 }

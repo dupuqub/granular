@@ -1,9 +1,70 @@
+function scaleReach(placement, axis) {
+  const { min, max } = placement.shape.box
+  return max[axis] >= -min[axis] ? max[axis] : min[axis]
+}
+
+function arrowAxis(placement, handle) {
+  if (handle.resize) return placement.axes[handle.axis]
+  const direction = [0, 0, 0]
+  direction[handle.axis] = 1
+  return direction
+}
+
+function alongAxis(position, direction, distance) {
+  return position.map((value, i) => value + direction[i] * distance)
+}
+
 // An arrow and its shaft move together. The square has a separate handle.
-function arrowParts(plane, camera, hot) {
-  const center = [plane.x, plane.y, plane.z]
+function arrowParts(placement, camera, hot) {
+  const center = placement.position
   const origin = camera.project(center)
   if (origin.w <= .01) return []
-  const scale = camera.scale / origin.w // Pixels in one unit, at the plane itself.
+  const scale = camera.scale / origin.w // Pixels in one unit, at the center itself.
+  // Arrows follow the world's axes and squares follow the shape's own, so a turned shape has them apart.
+  const rotated = placement.axes.some((axis, i) => axis[i] !== 1)
+
+  function makeSquare(axis, property, color) {
+    const direction = placement.axes[axis]
+    const reach = scaleReach(placement, axis)
+    const sign = reach < 0 ? -1 : 1
+
+    // On a very small shape the squares stay outside the center.
+    const edge = sign * Math.max(43 / scale, Math.abs(reach) * placement.scale[axis])
+    const square = camera.project(alongAxis(center, direction, edge))
+    const across = square.x - origin.x
+    const down = square.y - origin.y
+    const screenLength = Math.hypot(across, down)
+    if (square.w <= 0 || (rotated && screenLength < Math.abs(edge) * scale * .33)) {
+      return { closer: 0, parts: [] }
+    }
+
+    const handle = {
+      axis, property, color,
+      resize: true, offset: edge, cursor: arrowCursor(across, down)
+    }
+    const parts = []
+    if (rotated) {
+      parts.push({
+        kind: 'shaft', handle,
+        start: origin, end: square,
+        thickness: 4, stroke: 1.5
+      })
+    }
+    const radius = hot === property ? 7.5 : 5.5
+    parts.push({
+      kind: 'square', handle,
+      corners: [
+        { x: square.x - radius, y: square.y - radius },
+        { x: square.x + radius, y: square.y - radius },
+        { x: square.x + radius, y: square.y + radius },
+        { x: square.x - radius, y: square.y + radius }
+      ],
+      thickness: hot === property ? 2.5 : 1.5
+    })
+
+    const difference = camera.eye ? 1 / square.w - 1 / origin.w : sign * dot3(camera.near, direction)
+    return { closer: difference / screenLength, parts }
+  }
 
   function makeArrow(axis, property, color, sizeProperty) {
     function pointAlong(distance) {
@@ -12,9 +73,7 @@ function arrowParts(plane, camera, hot) {
       return camera.project(position)
     }
 
-    // The square sits on the edge it pulls. On a very small plane it stays outside,
-    // so the squares never pile up in the center.
-    const half = sizeProperty ? plane[sizeProperty] / 2 : 0
+    const half = Math.max(0, ...placement.corners.map(corner => corner[axis] - center[axis]))
     const edge = Math.max(43 / scale, half)
     const length = edge + 36 / scale
     const tip = pointAlong(length)
@@ -69,24 +128,7 @@ function arrowParts(plane, camera, hot) {
     }
 
     const parts = [shaft]
-    if (sizeProperty) {
-      const square = pointAlong(edge)
-      const resize = {
-        axis, property: sizeProperty, color,
-        resize: true, offset: edge, cursor: handle.cursor
-      }
-      const radius = hot === sizeProperty ? 7.5 : 5.5
-      parts.push({
-        kind: 'square', handle: resize,
-        corners: [
-          { x: square.x - radius, y: square.y - radius },
-          { x: square.x + radius, y: square.y - radius },
-          { x: square.x + radius, y: square.y + radius },
-          { x: square.x - radius, y: square.y + radius }
-        ],
-        thickness: hot === sizeProperty ? 2.5 : 1.5
-      })
-    }
+    if (!rotated) parts.push(...makeSquare(axis, sizeProperty, color).parts)
 
     // All three arrows start together. At a crossing, compare how quickly each
     // one comes closer for every pixel it travels across the picture.
@@ -98,10 +140,15 @@ function arrowParts(plane, camera, hot) {
   }
 
   const arrows = [
-    makeArrow(0, 'x', sideColors.left, 'width'),
-    makeArrow(1, 'y', sideColors.up, 'height'),
-    makeArrow(2, 'z', sideColors.front)
+    makeArrow(0, 'position.x', sideColors.left, 'scale.x'),
+    makeArrow(1, 'position.y', sideColors.up, 'scale.y'),
+    makeArrow(2, 'position.z', sideColors.front, 'scale.z')
   ]
+  if (rotated) {
+    arrows.push(makeSquare(0, 'scale.x', sideColors.left))
+    arrows.push(makeSquare(1, 'scale.y', sideColors.up))
+    arrows.push(makeSquare(2, 'scale.z', sideColors.front))
+  }
   arrows.sort((first, second) => first.closer - second.closer)
   return arrows.flatMap(arrow => arrow.parts)
 }
@@ -178,6 +225,7 @@ function drawArrows(context, parts) {
 function distanceToArrowPart(point, part) {
   const border = part.thickness / 2
   if (part.kind === 'shaft') {
+    if (part.handle.resize) return Infinity
     return distanceToSegment(point, part.start, part.end) - border
   }
   if (part.kind === 'dot') {
@@ -206,23 +254,22 @@ function pickArrow(parts, point, touch) {
 }
 
 // Measure the drag along the projected axis, starting where the handle was.
-function distanceAlongAxis(camera, plane, handle, across, down) {
-  const axis = handle.axis
-  const scale = camera.scale / camera.project([plane.x, plane.y, plane.z]).w
+function distanceAlongAxis(camera, placement, handle, across, down) {
+  const axis = arrowAxis(placement, handle)
+  const toward = dot3(camera.near, axis)
+  const scale = camera.scale / camera.project(placement.position).w
   const farthest = 2000 / scale
   if (handle.dot) {
-    const direction = camera.near[axis] < 0 ? -1 : 1
+    const direction = toward < 0 ? -1 : 1
     return -down / (scale * .45) * direction
   }
 
-  const position = [plane.x, plane.y, plane.z]
-  position[axis] += handle.offset
+  const position = alongAxis(placement.position, axis, handle.offset)
   const start = camera.project(position)
 
   // Take the measuring step away from the eye so it can't cross behind it.
-  const step = camera.near[axis] > 0 ? -1 : 1
-  position[axis] += step / scale
-  const end = camera.project(position)
+  const step = toward > 0 ? -1 : 1
+  const end = camera.project(alongAxis(position, axis, step / scale))
   const horizontal = (end.x - start.x) * step
   const vertical = (end.y - start.y) * step
   const length = Math.hypot(horizontal, vertical)
@@ -240,20 +287,20 @@ function distanceAlongAxis(camera, plane, handle, across, down) {
 }
 
 // Measure from the very spot that was grabbed, so it stays under the pointer in perspective.
-function grabArrow(camera, plane, handle, point) {
+function grabArrow(camera, placement, handle, point) {
   if (handle.dot) return handle
-  const origin = camera.project([plane.x, plane.y, plane.z])
+  const origin = camera.project(placement.position)
   const start = { ...handle, offset: 0 }
-  return { ...handle, offset: distanceAlongAxis(camera, plane, start, point.x - origin.x, point.y - origin.y) }
+  return { ...handle, offset: distanceAlongAxis(camera, placement, start, point.x - origin.x, point.y - origin.y) }
 }
 
-function arrowValue(camera, plane, handle, across, down) {
-  const distance = distanceAlongAxis(camera, plane, handle, across, down)
-  const original = plane[handle.property]
-  // The center stays put, so the opposite edge travels just as far.
-  const value = original + (handle.resize ? 2 * distance : distance)
-  // Closer views round more finely, so the plane still follows the pointer.
-  const scale = camera.scale / camera.project([plane.x, plane.y, plane.z]).w
+function arrowValue(camera, placement, handle, across, down) {
+  const distance = distanceAlongAxis(camera, placement, handle, across, down)
+  const original = handle.resize ? placement.scale[handle.axis] : placement.position[handle.axis]
+  const reach = handle.resize ? scaleReach(placement, handle.axis) || .5 : 1
+  const value = original + distance / reach
+  // Closer views round more finely, so the shape still follows the pointer.
+  const scale = camera.scale / camera.project(placement.position).w
   const digits = Math.max(1, Math.min(6, Math.round(Math.log10(scale / 10))))
   const rounded = Number(value.toFixed(digits)) + 0
   return handle.resize ? Math.max(10 ** -digits, rounded) : rounded

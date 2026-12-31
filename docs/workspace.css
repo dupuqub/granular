@@ -88,10 +88,12 @@
 @media(max-width: 800px) {
   .scene-picture > .scene-bird { width: 84px; height: 84px; }
 }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 14px; }
-.gallery button { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
+.gallery { height: 100%; display: flex; flex-direction: column; }
+.gallery > .scene { flex: 1; height: auto; min-height: 0; }
+.gallery-cards { flex: none; display: flex; gap: 10px; padding: 10px; overflow-x: auto; border-top: 1px solid var(--line); }
+.gallery button { flex: none; width: 150px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
 .gallery button[aria-pressed=true] { border-color: var(--mint); }
-.gallery canvas { width: 100%; aspect-ratio: 9 / 5.8; }
+.gallery-cards canvas { width: 100%; aspect-ratio: 9 / 5.8; }
 .gallery button > span svg { width: 13px; height: 13px; color: var(--mint); }
 .gallery button > span { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--muted); }
 /* Names on the left, values on the right. One divider crosses every row and hides behind the headings. */
@@ -118,12 +120,19 @@
   font-size: 12px;
   line-height: 19px;
 }
-.row label { padding: 0 6px 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-name { padding: 0 6px 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cells { display: flex; min-width: 0; height: 100%; background: #0e1216; }
+.cell { position: relative; flex: 1; min-width: 0; }
+.cell + .cell { border-left: 1px solid #22272e; }
+.cell > span { position: absolute; left: 0; width: 14px; text-align: center; color: var(--muted); font: 10px/19px var(--mono); pointer-events: none; }
+.row .cell input { padding: 0 2px 0 14px; appearance: textfield; }
+.cell input::-webkit-inner-spin-button, .cell input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.fact { flex: 1; min-width: 0; padding: 0 8px; background: #14181e; font: 12px/19px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fact i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1px solid var(--line); vertical-align: -1px; }
 .row input { min-width: 0; width: 100%; height: 100%; padding: 0 8px; background: #0e1216; color: var(--ink); font: 12px var(--mono); border: 0; border-radius: 0; text-overflow: ellipsis; }
 .row input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }
-.row input[type=color] { padding: 2px 6px; cursor: pointer; }
-/* The dot sits in the margin, so it takes no room from the name or the value. */
-.different { position: absolute; z-index: 2; left: 0; width: 16px; height: 100%; justify-content: center; }
+/* The dot takes the letter's place, so it takes no room from the number. */
+.different { position: absolute; z-index: 1; left: 0; width: 14px; height: 100%; justify-content: center; }
 .different::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
 .different:is(:hover,:focus-visible)::before { width: 10px; height: 10px; }
 .different:focus-visible { outline-offset: -2px; }
@@ -142,7 +151,8 @@
 #names-divider:is(:hover,:focus-visible,:active) { background: linear-gradient(90deg,transparent 40%,var(--mint) 40% 60%,transparent 60%); outline: 0; }
 @media(pointer: coarse) {
   .row { height: 30px; line-height: 29px; }
-  .row label { padding-left: 28px; }
-  .different { width: 28px; }
+  .cell > span, .fact { line-height: 29px; }
+  .cell > span, .different { width: 24px; }
+  .row .cell input { padding-left: 24px; }
   #names-divider { width: 28px; left: calc(var(--names) - 14px); background: linear-gradient(90deg,transparent 48%,var(--line) 48% 52%,transparent 52%); }
 }

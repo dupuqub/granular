@@ -1,6 +1,104 @@
-// Rendering draws the planes it is given with WebGL 2. It knows nothing about contact.
+// Rendering draws the shapes it is given with WebGL 2. It knows nothing about contact.
 function toRgb(hex) {
   return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+}
+
+function depthMatrix(placements, camera) {
+  const matrix = camera.matrix.slice()
+  let min = Infinity
+  let max = -Infinity
+  for (const { corners } of placements) {
+    for (const corner of corners) {
+      const forward = camera.forwardOf(corner)
+      min = Math.min(min, forward)
+      max = Math.max(max, forward)
+    }
+  }
+  if (!placements.length) return matrix
+
+  const s = camera.shrink
+  const pad = Math.max(.001, (max - min) * .001)
+  min -= pad
+  max += pad
+  if (s) max = Math.min(max, .99 / s)
+  min = Math.min(min, max - .001)
+
+  const p = ((1 - s * min) + (1 - s * max)) / (min - max)
+  const q = 1 - s * min - p * min
+  for (const i of [0, 1, 2]) matrix[4 * i + 2] = p * camera.near[i]
+  matrix[14] = q + p * camera.forwardOf([0, 0, 0])
+  return matrix
+}
+
+function drawingOrder(placements, camera) {
+  const { eye, near } = camera
+
+  function entry(placement) {
+    const center = boxCenter(placement)
+    const distance = eye ? Math.hypot(...center.map((value, i) => value - eye[i])) : -camera.forwardOf(center)
+    const faces = placement.axes.map(axis => {
+      const low = dot3(axis, placement.corners[0])
+      const high = dot3(axis, placement.corners[7])
+      const toward = dot3(axis, eye || near)
+      return { axis, low, high, toward }
+    })
+    const flat = flatAxis(placement.shape)
+    if (flat > 0) faces.unshift(...faces.splice(flat, 1))
+    return { placement, distance, faces, after: [], pending: 0 }
+  }
+
+  // A layer's face decides which layer is nearer, even when their centers are far apart.
+  function separate(a, b) {
+    const epsilon = 1e-6
+    let order = 0
+    for (const { axis, low, high, toward } of a.faces) {
+      let min = Infinity
+      let max = -Infinity
+      for (const corner of b.placement.corners) {
+        const value = dot3(axis, corner)
+        min = Math.min(min, value)
+        max = Math.max(max, value)
+      }
+      if (Math.max(high, max) - Math.min(low, min) <= epsilon) return 0
+      if (order || (!eye && Math.abs(toward) < 1e-12)) continue
+      if (min >= high - epsilon) {
+        order = -Math.sign(eye ? toward - high : toward)
+      } else if (max <= low + epsilon) {
+        order = Math.sign(eye ? toward - low : toward)
+      }
+    }
+    return order || null
+  }
+
+  const entries = placements.map(entry)
+  for (const [i, a] of entries.entries()) {
+    for (const b of entries.slice(i + 1)) {
+      let order = separate(a, b)
+      if (order === null) {
+        const reverse = separate(b, a)
+        order = reverse === null ? b.distance - a.distance : -reverse
+      }
+      const [first, last] = order <= 0 ? [a, b] : [b, a]
+      first.after.push(last)
+      last.pending += 1
+    }
+  }
+
+  const ordered = []
+  while (entries.length) {
+    let next = entries.findIndex(item => item.pending === 0)
+    if (next < 0) {
+      // Break a cycle at the farthest center.
+      next = 0
+      for (const [i, item] of entries.entries()) {
+        if (item.distance > entries[next].distance) next = i
+      }
+    }
+    const [item] = entries.splice(next, 1)
+    ordered.push(item.placement)
+    for (const later of item.after) later.pending -= 1
+  }
+  return ordered
 }
 
 function createRenderer(canvas) {
@@ -16,11 +114,10 @@ function createRenderer(canvas) {
   }
 
   addShader(gl.VERTEX_SHADER, `#version 300 es
-    in vec2 corner;
+    in vec3 position;
     uniform mat4 camera;
-    uniform vec3 center;
-    uniform vec2 size;
-    void main() { gl_Position = camera * vec4(center.xy + corner * size, center.z, 1.0); }`)
+    uniform mat4 model;
+    void main() { gl_Position = camera * (model * vec4(position, 1.0)); }`)
   addShader(gl.FRAGMENT_SHADER, `#version 300 es
     precision mediump float;
     uniform vec4 color;
@@ -29,34 +126,100 @@ function createRenderer(canvas) {
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  const [cameraUniform, center, size, color] = ['camera', 'center', 'size', 'color']
+  const [cameraUniform, model, color] = ['camera', 'model', 'color']
     .map(name => gl.getUniformLocation(program, name))
 
-  // One square, resized for every plane.
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, -.5, .5, -.5, .5, .5, -.5, .5]), gl.STATIC_DRAW)
-  const corner = gl.getAttribLocation(program, 'corner')
-  gl.enableVertexAttribArray(corner)
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0)
+  const position = gl.getAttribLocation(program, 'position')
+  const buffers = new WeakMap()
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  gl.enable(gl.DEPTH_TEST)
+  gl.depthFunc(gl.LEQUAL)
+  gl.polygonOffset(1, 1)
 
   const background = [.063, .075, .09]
   const mint = toRgb('#87e9bf')
 
-  function drawingOrder(planes, eye) {
-    if (!eye) return [...planes].sort((first, second) => first.z - second.z)
-
-    function distance(plane) {
-      return Math.abs(eye[2] - plane.z)
-    }
-
-    return [...planes].sort((first, second) => distance(second) - distance(first))
+  function vertices() {
+    const vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.enableVertexAttribArray(position)
+    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0)
+    return { vao, buffer }
   }
 
-  function drawSelection() {
+  function elements(data) {
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, gl.STATIC_DRAW)
+    return buffer
+  }
+
+  function partBuffers(part) {
+    if (!buffers.has(part)) {
+      const { vao } = vertices()
+      gl.bufferData(gl.ARRAY_BUFFER, part.positions, gl.STATIC_DRAW)
+      const triangles = elements(part.indices)
+      const edges = hardEdges(part)
+      const lines = elements(edges)
+      buffers.set(part, { vao, triangles, lines, count: edges.length })
+    }
+    return buffers.get(part)
+  }
+
+  function edgeOn(placement, camera) {
+    const i = flatAxis(placement.shape)
+    if (i < 0) return false
+    const axis = placement.axes[i]
+    if (!camera.eye) return Math.abs(dot3(axis, camera.near)) < 1e-6
+    const delta = camera.eye.map((value, j) => value - placement.position[j])
+    return Math.abs(dot3(axis, delta)) < .001
+  }
+
+  function drawParts(placement, camera, transparent) {
+    const { shape, matrix } = placement
+    gl.uniformMatrix4fv(model, false, matrix)
+    const side = edgeOn(placement, camera)
+    for (const part of shape.parts) {
+      const material = shape.materials[part.material]
+      if (material.seeThrough !== transparent) continue
+      const { vao, triangles, lines, count } = partBuffers(part)
+      gl.bindVertexArray(vao)
+      if (material.doubleSided) gl.disable(gl.CULL_FACE)
+      else gl.enable(gl.CULL_FACE)
+      const fill = toRgb(material.color)
+      gl.uniform4f(color, ...fill, material.opacity)
+      gl.enable(gl.POLYGON_OFFSET_FILL)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles)
+      gl.drawElements(gl.TRIANGLES, part.indices.length, gl.UNSIGNED_INT, 0)
+      gl.disable(gl.POLYGON_OFFSET_FILL)
+
+      // A dark edge separates neighboring planes. A plane seen edge-on
+      // needs its own color because there may be no fill left to see.
+      const edge = side ? fill : background
+      gl.uniform4f(color, ...edge, 1)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lines)
+      gl.drawElements(gl.LINES, count, gl.UNSIGNED_INT, 0)
+    }
+  }
+
+  const box = vertices()
+  elements(new Uint32Array([
+    0, 1, 1, 3, 3, 2, 2, 0,
+    4, 5, 5, 7, 7, 6, 6, 4,
+    0, 4, 1, 5, 2, 6, 3, 7
+  ]))
+  const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
+
+  function drawSelection(placement) {
+    gl.bindVertexArray(box.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, box.buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(placement.corners.flat()), gl.DYNAMIC_DRAW)
+    gl.uniformMatrix4fv(model, false, identity)
     gl.uniform4f(color, ...mint, 1)
-    gl.drawArrays(gl.LINE_LOOP, 0, 4)
+    gl.drawElements(gl.LINES, 24, gl.UNSIGNED_INT, 0)
 
     // Offset the line in screen pixels so it stays thick even when seen edge-on.
     const radius = Math.max(1, Math.round(devicePixelRatio))
@@ -64,16 +227,16 @@ function createRenderer(canvas) {
     while (offset <= radius) {
       for (const direction of [-1, 1]) {
         gl.viewport(direction * offset, 0, canvas.width, canvas.height)
-        gl.drawArrays(gl.LINE_LOOP, 0, 4)
+        gl.drawElements(gl.LINES, 24, gl.UNSIGNED_INT, 0)
         gl.viewport(0, direction * offset, canvas.width, canvas.height)
-        gl.drawArrays(gl.LINE_LOOP, 0, 4)
+        gl.drawElements(gl.LINES, 24, gl.UNSIGNED_INT, 0)
       }
       offset += 1
     }
     gl.viewport(0, 0, canvas.width, canvas.height)
   }
 
-  return function draw(planes, view, outlined) {
+  return function draw(placements, view, outlined) {
     const bounds = canvas.getBoundingClientRect()
     const width = bounds.width || 1
     const height = bounds.height || 1
@@ -84,27 +247,26 @@ function createRenderer(canvas) {
 
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.clearColor(...background, 1)
-    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.depthMask(true)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const camera = createCamera(view, width, height)
-    gl.uniformMatrix4fv(cameraUniform, false, camera.matrix)
+    gl.uniformMatrix4fv(cameraUniform, false, depthMatrix(placements, camera))
 
-    const ordered = drawingOrder(planes, camera.eye)
-    for (const plane of ordered) {
-      const fill = toRgb(plane.color)
-      gl.uniform3f(center, plane.x, plane.y, plane.z)
-      gl.uniform2f(size, plane.width, plane.height)
-      gl.uniform4f(color, ...fill, .8)
-      gl.drawArrays(gl.TRIANGLE_FAN, 0, 4)
-
-      // A dark edge separates neighboring planes. A plane seen edge-on
-      // needs its own color because there may be no fill left to see.
-      const edgeOn = camera.eye && Math.abs(camera.eye[2] - plane.z) < .001
-      const edge = edgeOn ? fill : background
-      gl.uniform4f(color, ...edge, 1)
-      gl.drawArrays(gl.LINE_LOOP, 0, 4)
-      if (plane === outlined) drawSelection()
+    const transparent = []
+    for (const placement of placements) {
+      drawParts(placement, camera, false)
+      const { parts, materials } = placement.shape
+      if (parts.some(part => materials[part.material].seeThrough)) transparent.push(placement)
     }
 
-    return { camera, ordered }
+    gl.depthMask(false)
+    if (outlined && placements.includes(outlined) && !transparent.includes(outlined)) drawSelection(outlined)
+    for (const placement of drawingOrder(transparent, camera)) {
+      drawParts(placement, camera, true)
+      if (placement === outlined) drawSelection(placement)
+    }
+    gl.depthMask(true)
+
+    return { camera }
   }
 }
