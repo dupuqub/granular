@@ -4,7 +4,7 @@
 
 Granular is a browser-first JavaScript game engine project. We want authors to control what happens inside a simulation step and players to be able to investigate it.
 
-**Today** you can resize Project and Vision, inspect and edit temporary sample properties, open Stage tabs, explore the lobby and read three mechanic studies. The site is a UI prototype. It runs no game simulation and reads or writes no project files.
+**Today** you can resize Project and Vision, inspect and edit temporary sample properties, open Stage tabs, explore the lobby and read three mechanic studies. You can also open the Planes scene to see still planes at different z, flat or in perspective, and which pairs are in contact. The site is a prototype. Nothing moves on its own, and it reads or writes no project files.
 
 ## Start here
 
