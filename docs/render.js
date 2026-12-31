@@ -236,8 +236,8 @@ function createRenderer(canvas) {
     gl.viewport(0, 0, canvas.width, canvas.height)
   }
 
-  function fitCanvas() {
-    const bounds = canvas.getBoundingClientRect()
+  // A canvas that isn't on the page has no size of its own, so its caller gives one.
+  function fitCanvas(bounds = canvas.getBoundingClientRect()) {
     const width = bounds.width || 1
     const height = bounds.height || 1
     const pixelsAcross = Math.max(1, Math.round(width * devicePixelRatio))
@@ -252,8 +252,8 @@ function createRenderer(canvas) {
     return { width, height }
   }
 
-  function draw(placements, view, outlined) {
-    const { width, height } = fitCanvas()
+  function draw(placements, view, outlined, bounds) {
+    const { width, height } = fitCanvas(bounds)
     const camera = createCamera(view, width, height)
     gl.uniformMatrix4fv(cameraUniform, false, depthMatrix(placements, camera))
 

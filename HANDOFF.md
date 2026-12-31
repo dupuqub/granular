@@ -89,7 +89,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
-- Gallery cards share one scale so sizes compare. A model too big or too small for it fills its card instead.
+- In the Gallery, each model fills its box and turns once in 24 seconds, whatever its real size. With reduced motion it stays still. Only boxes on screen are drawn.
 
 - A higher z is closer to the camera when it looks from the front.
 - Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
@@ -102,7 +102,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
 - An Actor opened in its own tab still shows a plain form.
-- Each Gallery card has its own WebGL picture, and each open scene and the Gallery's model have two, one for the bird. Many at once will need to share one.
+- Each open scene has two WebGL pictures, one for its bird. The Gallery has three, however many boxes it shows. Many open scenes at once will need to share.
 
 ## Known problems
 
