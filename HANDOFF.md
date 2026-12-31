@@ -88,7 +88,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
 - A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
-- A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed.
+- A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
+- A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
 - An Actor opened in its own tab still shows a plain form.
 - Each Gallery card has its own WebGL picture, and each open scene and the Gallery's model have two, one for the bird. Many at once will need to share one.
 

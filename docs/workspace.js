@@ -103,6 +103,9 @@ function showFields(target, item) {
 
     function show() {
       input.value = valuesOf(item)[key]
+      showDifference()
+    }
+    function showDifference() {
       input.title = `${name}: ${input.value}`
       const differs = !!main && differsFromSource(item, key)
       dot.hidden = !differs
@@ -115,11 +118,31 @@ function showFields(target, item) {
       show()
       showChange(target, item)
     }
-    input.onchange = () => {
-      if (input.value && input.validity.valid) {
-        setValue(item, key, Number(input.value))
-        if (item.id) followWhereEqual(item, key)
-      }
+    // Escape goes back to how the value was when the field was entered, or at the last Enter.
+    let before = null
+    function remember() {
+      before = { own: Object.hasOwn(item.values, key), value: item.values[key] }
+    }
+    function finish() {
+      // Only now, because typing 45 passes through 4, and an Actor whose own value is 4 must keep it.
+      if (item.id) followWhereEqual(item, key)
+      remember()
+      changed()
+    }
+    input.onfocus = remember
+    input.onblur = finish
+    // The wheel, arrow keys, typing and pasting all arrive here. Rewriting the field would disturb typing.
+    input.oninput = () => {
+      if (!input.value || !input.validity.valid) return
+      setValue(item, key, Number(input.value))
+      showDifference()
+      showChange(target, item)
+    }
+    input.onkeydown = event => {
+      if (event.key === 'Enter') finish()
+      if (event.key !== 'Escape' || !before) return
+      if (before.own) item.values[key] = before.value
+      else delete item.values[key]
       changed()
     }
     dot.onclick = () => {
