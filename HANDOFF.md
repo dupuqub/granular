@@ -55,7 +55,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 The sample is [docs/projects/planes](docs/projects/planes). The format is a first proposal.
 
 ```
-project.json         name, format version (2), first scene, and the list of scenes and main objects
+project.json         name, format version (2), first scene (selected after loading), and the list of scenes and main objects
 models/plane.glb     a shape and its materials, made in any 3D tool
 actors/plane.json    a main object: its name, its .glb file, and its initial rotation and scale
 scenes/planes.json   placed references: which main object, position, and only what differs from it
