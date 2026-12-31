@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.6">
-  <link rel="stylesheet" href="style.css?v=0.0.6">
-  <script src="lobby.js?v=0.0.6" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.7">
+  <link rel="stylesheet" href="style.css?v=0.0.7">
+  <script src="lobby.js?v=0.0.7" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v9q0 2-2 2h-4v-7H9v7H5q-2 0-2-2Z"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8v4M2 19l3-8h18l-3 9H2Z"/></symbol>
@@ -20,10 +19,7 @@
   </svg>
   <header>
     <nav aria-label="Engine">
-      <button class="brand prompt" id="logo" aria-label="Granular logo options" aria-haspopup="dialog">
-        <img src="prompt.svg?v=0.0.6" alt=""><span>Granular</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
+      <span class="brand">Granular</span>
       <div class="menus">
         <details>
           <summary>File</summary>
@@ -51,19 +47,22 @@
           </div>
         </details>
       </div>
-      <div class="workspace"><svg aria-hidden="true"><use href="#home"/></svg>Lobby</div>
     </nav>
   </header>
-  <main>
+  <div role="tablist" aria-label="Workspace">
+    <button role="tab" id="lobby-tab" aria-selected="true" aria-controls="lobby">Lobby</button>
+  </div>
+  <main><div role="tabpanel" id="lobby" tabindex="0" aria-labelledby="lobby-tab">
     <section class="intro" aria-labelledby="welcome">
       <div>
-        <h1 id="welcome">Start a project<span>.</span></h1>
+        <h1 id="welcome">Welcome to Granular<span>.</span></h1>
+        <p>A browser-first game engine. Control everything.</p>
         <div class="actions">
           <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project <small>WIP</small></button>
           <button disabled><svg aria-hidden="true"><use href="#folder"/></svg>Open project <small>WIP</small></button>
         </div>
       </div>
-      <img class="assembly" src="assembly.svg?v=0.0.6" alt="" width="460" height="280">
+      <img class="assembly" src="assembly.svg?v=0.0.7" alt="" width="460" height="280">
     </section>
     <section class="shelf" aria-label="Project browser">
       <div class="bar">
@@ -85,25 +84,12 @@
         <button id="browse">Browse examples <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
     </section>
-  </main>
+  </div></main>
   <footer>
     <span><svg aria-hidden="true"><use href="#folder"/></svg>No project open</span>
     <span id="count" role="status"></span>
-    <span class="build">Granular <b>[v0.0.6]</b></span>
+    <span class="build">Granular <b>[v0.0.7]</b></span>
   </footer>
-  <dialog id="appearance" aria-labelledby="look">
-    <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
-    <article>
-      <h2 id="look">Appearance</h2>
-      <p>Choose a logo for the engine header.</p>
-      <div class="choices">
-        <button class="brand buddy" data-logo="buddy"><img src="mark.svg?v=0.0.6" alt=""><span>granular</span><em>Buddy</em></button>
-        <button class="brand prompt" data-logo="prompt"><img src="prompt.svg?v=0.0.6" alt=""><span>Granular</span><em>Terminal</em></button>
-        <button class="brand tiles" data-logo="tiles"><img src="tiles.svg" alt=""><span>Granular</span><em>Tiles</em></button>
-      </div>
-      <button class="done" data-action="done">Done</button>
-    </article>
-  </dialog>
   <dialog id="shortcuts" aria-labelledby="keys-title">
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
     <article>

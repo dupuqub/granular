@@ -93,27 +93,6 @@ list.onclick = () => selectView(true)
 
 selectSection(false)
 
-// Logo choices affect the shell only. The lobby has no project storage.
-const logo = find('#logo')
-const choices = [...document.querySelectorAll('[data-logo]')]
-function setLogo(name) {
-  const option = choices.find(button => button.dataset.logo === name) || find('[data-logo="prompt"]')
-  logo.className = option.className
-  logo.querySelector('span').textContent = option.querySelector('span').textContent
-  logo.querySelector('img').src = option.querySelector('img').src
-  find('link[rel=icon]').href = option.querySelector('img').src
-  for (const button of choices) button.setAttribute('aria-pressed', button === option)
-}
-for (const button of choices) {
-  button.onclick = () => {
-    setLogo(button.dataset.logo)
-    try { localStorage.setItem('granular.logo.v2', button.dataset.logo) } catch {}
-  }
-}
-let savedLogo
-try { savedLogo = localStorage.getItem('granular.logo.v2') } catch {}
-setLogo(savedLogo)
-
 const actions = {
   examples: () => selectSection(false),
   recent: () => selectSection(true),
@@ -121,11 +100,8 @@ const actions = {
     selectSection(false)
     selectView(!cards.classList.contains('list'))
   },
-  appearance: () => find('#appearance').showModal(),
   shortcuts: () => find('#shortcuts').showModal(),
-  done: () => find('#appearance').close()
 }
-logo.onclick = actions.appearance
 
 function closeMenus(except) {
   for (const menu of document.querySelectorAll('details[open]')) {
@@ -135,9 +111,7 @@ function closeMenus(except) {
   }
 }
 document.addEventListener('click', event => {
-  const button = event.target.closest('[data-action]')
-  closeMenus(button ? null : event.target.closest('details'))
-  if (button) actions[button.dataset.action]()
+  closeMenus(event.target.closest('details'))
 })
 document.addEventListener('focusin', event => closeMenus(event.target.closest('details')))
 document.addEventListener('keydown', event => {

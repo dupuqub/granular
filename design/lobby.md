@@ -4,9 +4,9 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 
 ## Inside the engine
 
-The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View and Help. Click the logo for Appearance or press ? for shortcuts. The footer reports the loaded version, project state and current collection size. Keep design discussions in the repository.
+The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View and Help. Lobby is the first workspace tab. Press ? for shortcuts. The footer reports the loaded version, project state and current collection size. Keep design discussions in the repository.
 
-The dark palette pairs mint controls with the orange square character. Nunito carries the main labels, and JetBrains Mono identifies commands and status. Both fonts are bundled with their OFL licenses in [fonts](../docs/fonts). Terminal is the default. Its >_ prompt doubles as a winking face. Appearance keeps Buddy and Tiles available. File, View and Help preview disabled commands. View groups inspection tools and Help groups learning resources. These are proposals. Only the logo preference is saved locally, when browser storage is available.
+The dark palette pairs mint controls with the orange square character. Nunito carries the main labels, and JetBrains Mono identifies commands and status. Both fonts are bundled with their OFL licenses in [fonts](../docs/fonts). The header uses a mint text wordmark. The winking prompt remains the favicon. File, View and Help preview disabled commands. View groups inspection tools and Help groups learning resources. These are proposals.
 
 ## What the placement is testing
 
@@ -32,7 +32,7 @@ The lobby offers examples first because a new visitor has no project history. Th
 3. Switch between grid and list. Check that the same examples remain available.
 4. Open Recent projects, then return using Browse examples.
 5. Check File, View and Help with the keyboard. Press 1 or 2 to switch collections, V to switch the example layout, and ? for keyboard help.
-6. Open Appearance, try Buddy, Terminal and Tiles, and reload to check the local preference.
+6. Check the Lobby tab, welcome message and footer version.
 7. Check keyboard focus and horizontal overflow on a narrow display. Scroll the workspace and confirm the header and footer stay visible.
 
 ## Unresolved
