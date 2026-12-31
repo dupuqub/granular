@@ -27,7 +27,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 **Bird and arrows, for direction and placement**
 
-1. Open the Planes project. The bird in the corner turns with the camera: red looks front, orange back, green up, blue down, white to its left (x grows) and yellow to its right.
+1. Open the Planes project. The bird in the corner turns with the camera: red looks front, orange back, green up, blue down (with lighter blue legs and feet), white to its left (x grows) and yellow to its right.
 2. Drag the bird to turn the view, or click one of its sides to look from there. Clicking the side you already face goes to the opposite one. From 2D, either one goes to 3D.
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag an arrow to move the plane, or a square to resize it around its center. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.

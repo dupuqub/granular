@@ -9,6 +9,9 @@ const sideColors = {
   right: '#ffed14'
 }
 
+// Legs and feet are lighter than the belly, so they stand out. This color doesn't mean a side.
+const legColor = '#7fd0ff'
+
 function birdVertices() {
   const vertices = []
   const colors = {}
@@ -154,18 +157,45 @@ function birdVertices() {
     [.036, -.56, .1581, .2263]
   ]
 
-  const foot = [
-    [-.13, -.605, .14725, .23715],
-    [.06, -.53, .14725, .23715],
-    [.26, -.605, .14725, .23715],
-    [.26, -.644, .14725, .23715],
-    [.06, -.582, .14725, .23715],
-    [-.13, -.644, .14725, .23715]
-  ]
+  // A crow's foot: three toes forward and one back. Each toe is a low ridge that ends in a claw.
+  function crowFoot(side) {
+    const ankle = [.1922, .06]
+    const ground = -.644
+    const color = toRgb(legColor)
+    const clawColor = color.map(value => value * .72)
+
+    function toe(angle, length) {
+      // forward runs along the toe, across is its width.
+      function point(forward, across, height) {
+        const x = ankle[0] + Math.sin(angle) * forward + Math.cos(angle) * across
+        const z = ankle[1] + Math.cos(angle) * forward - Math.sin(angle) * across
+        return [x * side, ground + height, z]
+      }
+
+      const heel = [point(-.03, -.032, 0), point(-.03, 0, .07), point(-.03, .032, 0)]
+      const knuckle = [point(length, -.026, 0), point(length, 0, .045), point(length, .026, 0)]
+      const tip = point(length + .09, 0, 0)
+      const inside = point(length / 2, 0, .02)
+      const insideClaw = point(length + .02, 0, .015)
+
+      for (let index = 0; index < 3; index++) {
+        const next = (index + 1) % 3
+        triangle(heel[index], heel[next], knuckle[index], inside, color)
+        triangle(heel[next], knuckle[next], knuckle[index], inside, color)
+        triangle(knuckle[index], knuckle[next], tip, insideClaw, clawColor)
+      }
+      triangle(...heel, inside, color)
+    }
+
+    toe(0, .23)
+    toe(.75, .18)
+    toe(-.75, .18)
+    toe(Math.PI, .14)
+  }
 
   for (const side of [1, -1]) {
-    bodyPanel(leg, [.06, -.35, .155, .2294], colors.down, leg.length, side)
-    bodyPanel(foot, [.06, -.555, .1395, .2449], colors.down, foot.length, side)
+    bodyPanel(leg, [.06, -.35, .155, .2294], toRgb(legColor), leg.length, side)
+    crowFoot(side)
   }
 
   const innerWing = [
