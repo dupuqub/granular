@@ -9,263 +9,40 @@ const sideColors = {
   right: '#ffed14'
 }
 
-// Legs and feet are lighter than the belly, so they stand out. This color doesn't mean a side.
-const legColor = '#7fd0ff'
+// Every scene has a bird, so its model is loaded once.
+const birdModel = loadBird()
 
-function birdVertices() {
-  const vertices = []
-  const colors = {}
+async function loadBird() {
+  const response = await fetch('bird.glb', { cache: 'no-cache' })
+  if (!response.ok) throw new Error('bird.glb could not be loaded.')
+  return birdVertices(readGlb(await response.arrayBuffer(), 'bird.glb'))
+}
 
-  for (const side in sideColors) {
-    colors[side] = toRgb(sideColors[side])
-  }
-
-  function subtract(a, b) {
-    return a.map((value, index) => value - b[index])
-  }
-
-  function dot(a, b) {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-  }
-
-  function normal(a, b, c) {
-    const first = subtract(b, a)
-    const second = subtract(c, a)
-    const cross = [
-      first[1] * second[2] - first[2] * second[1],
-      first[2] * second[0] - first[0] * second[2],
-      first[0] * second[1] - first[1] * second[0]
-    ]
-    const length = Math.hypot(...cross) || 1
-    return cross.map(value => value / length)
-  }
-
-  function vertex(point, face, color) {
-    vertices.push(...point, ...face, ...color)
-  }
-
-  function triangle(a, b, c, inside, color) {
-    let face = normal(a, b, c)
-
-    // Keep the winding outward so back-face culling works on both sides.
-    if (dot(face, subtract(a, inside)) < 0) {
-      face = face.map(value => -value)
-      vertex(a, face, color)
-      vertex(c, face, color)
-      vertex(b, face, color)
-    } else {
-      vertex(a, face, color)
-      vertex(b, face, color)
-      vertex(c, face, color)
-    }
-  }
-
-  function panel(inner, outer, innerHub, outerHub, paint, walls = inner.length) {
-    const inside = innerHub.map((value, index) => (value + outerHub[index]) / 2)
-
-    for (let index = 0; index < inner.length; index++) {
-      const next = (index + 1) % inner.length
-      const color = Array.isArray(paint[0]) ? paint[index] : paint
-
-      triangle(inner[index], inner[next], innerHub, inside, color)
-      triangle(outer[index], outer[next], outerHub, inside, color)
-
-      if (index >= walls) continue
-
-      if (inner[index][0] !== outer[index][0]) {
-        triangle(inner[index], outer[index], inner[next], inside, color)
-      }
-
-      if (inner[next][0] !== outer[next][0]) {
-        triangle(inner[next], outer[index], outer[next], inside, color)
-      }
-    }
-  }
-
-  // Body outlines give z, y and either a half width or two x positions.
-  function bodyPanel(outline, hub, paint, walls = outline.length, side = 1) {
-    function innerPoint([z, y, width, outer]) {
-      const x = outer === undefined ? -width : width
-      return [x * side, y, z]
-    }
-
-    function outerPoint([z, y, width, outer]) {
-      const x = outer === undefined ? width : outer
-      return [x * side, y, z]
-    }
-
-    panel(
-      outline.map(innerPoint),
-      outline.map(outerPoint),
-      innerPoint(hub),
-      outerPoint(hub),
-      paint,
-      walls
-    )
-  }
-
-  const nape = [.29, .43, .155]
-  const neck = [.26, .34, .215]
-  const shoulder = [.37, .14, .2945]
-  const breast = [.50, .02, .2325]
-
-  // The head and body share their open edges.
-  bodyPanel([
-    nape,
-    [.47, .64, 0],
-    [1.01, .26, 0],
-    [.62, .25, .115],
-    breast,
-    shoulder,
-    neck
-  ], [.47, .365, .24], colors.front, 4)
-
-  bodyPanel([
-    nape,
-    [-.38, .09, .20925],
-    [-.38, -.055, .248],
-    [-.38, -.20, .1705],
-    [.40, -.19, .1705],
-    breast,
-    shoulder,
-    neck
-  ], [.04, .04, .36425], [
-    colors.up,
-    colors.up,
-    colors.down,
-    colors.down,
-    colors.down,
-    colors.down,
-    colors.up,
-    colors.up
-  ], 5)
-
-  bodyPanel([
-    [-1.01, -.02, .35],
-    [-.705, .02, .31],
-    [-.40, .06, .248],
-    [-.355, .055, .22475],
-    [-.355, -.175, .22475],
-    [-.42, -.18, .248],
-    [-.715, -.10, .31]
-  ], [-.61, -.045, .3], colors.back)
-
-  // The legs reach the ground inside the feet, so the two never come apart.
-  const leg = [
-    [.036, -.15, .1581, .2263],
-    [.084, -.15, .1581, .2263],
-    [.084, -.64, .1581, .2263],
-    [.036, -.64, .1581, .2263]
-  ]
-
-  // A crow's foot: three toes forward and one back. Each toe is a low ridge that ends in a claw of the same color.
-  function crowFoot(side) {
-    const ankle = [.1922, .06]
-    const ground = -.644
-    const color = toRgb(legColor)
-
-    function toe(angle, length) {
-      // forward runs along the toe, across is its width.
-      function point(forward, across, height) {
-        const x = ankle[0] + Math.sin(angle) * forward + Math.cos(angle) * across
-        const z = ankle[1] + Math.cos(angle) * forward - Math.sin(angle) * across
-        return [x * side, ground + height, z]
-      }
-
-      const heel = [point(-.03, -.032, 0), point(-.03, 0, .07), point(-.03, .032, 0)]
-      const knuckle = [point(length, -.026, 0), point(length, 0, .045), point(length, .026, 0)]
-      const tip = point(length + .09, 0, 0)
-      const inside = point(length / 2, 0, .02)
-      const insideClaw = point(length + .02, 0, .015)
-
-      for (let index = 0; index < 3; index++) {
-        const next = (index + 1) % 3
-        triangle(heel[index], heel[next], knuckle[index], inside, color)
-        triangle(heel[next], knuckle[next], knuckle[index], inside, color)
-        triangle(knuckle[index], knuckle[next], tip, insideClaw, color)
-      }
-      triangle(...heel, inside, color)
-    }
-
-    toe(0, .23)
-    toe(.75, .18)
-    toe(-.75, .18)
-    toe(Math.PI, .14)
-  }
-
-  for (const side of [1, -1]) {
-    bodyPanel(leg, [.06, -.35, .155, .2294], toRgb(legColor), leg.length, side)
-    crowFoot(side)
-  }
-
-  // The wings are wide open. Each is one solid: a shoulder, a blunt tip, and a root hidden in the body.
-  function wing(side, color) {
-    function point([x, y, z]) {
-      return [x * side, y, z]
-    }
-
-    // Both outlines go shoulder, front of the tip, back of the tip, back of the root, front of the root.
-    const top = [
-      [.62, .30, .24],
-      [.98, .14, -.06],
-      [.92, .06, -.34],
-      [.20, .08, -.24],
-      [.20, .24, .30]
-    ].map(point)
-
-    const bottom = [
-      [.64, .00, .18],
-      [.98, .02, -.06],
-      [.92, .00, -.34],
-      [.20, -.08, -.24],
-      [.20, -.08, .24]
-    ].map(point)
-
-    const inside = point([.58, .07, 0])
-
-    for (const face of [top, bottom]) {
-      for (let index = 1; index < face.length - 1; index++) {
-        triangle(face[0], face[index], face[index + 1], inside, color)
-      }
-    }
-
-    for (let index = 0; index < top.length; index++) {
-      const next = (index + 1) % top.length
-      triangle(top[index], top[next], bottom[index], inside, color)
-      triangle(top[next], bottom[next], bottom[index], inside, color)
-    }
-  }
-
-  wing(1, colors.left)
-  wing(-1, colors.right)
-
-  // Center the bird once so its bounding sphere fits at every angle.
-  const minimum = [Infinity, Infinity, Infinity]
-  const maximum = [-Infinity, -Infinity, -Infinity]
-
-  for (let index = 0; index < vertices.length; index += 9) {
-    for (let axis = 0; axis < 3; axis++) {
-      const value = vertices[index + axis]
-      minimum[axis] = Math.min(minimum[axis], value)
-      maximum[axis] = Math.max(maximum[axis], value)
-    }
-  }
-
-  const center = minimum.map((value, axis) => (value + maximum[axis]) / 2)
+// Each vertex is its position, normal and color, for every corner of every triangle.
+function birdVertices({ parts, materials, box }) {
+  // Center the bird, and size it so it fits at every angle.
+  const center = box.min.map((value, axis) => (value + box.max[axis]) / 2)
   let radius = 0
 
-  for (let index = 0; index < vertices.length; index += 9) {
-    const x = vertices[index] - center[0]
-    const y = vertices[index + 1] - center[1]
-    const z = vertices[index + 2] - center[2]
-    radius = Math.max(radius, Math.hypot(x, y, z))
+  for (const { positions } of parts) {
+    for (let index = 0; index < positions.length; index += 3) {
+      const offset = center.map((value, axis) => positions[index + axis] - value)
+      radius = Math.max(radius, Math.hypot(...offset))
+    }
   }
 
   const scale = 1.2 / radius
+  const vertices = []
 
-  for (let index = 0; index < vertices.length; index += 9) {
-    for (let axis = 0; axis < 3; axis++) {
-      vertices[index + axis] = (vertices[index + axis] - center[axis]) * scale
+  for (const { positions, normals, indices, material } of parts) {
+    // Materials named after a side take that side's color. The legs don't mean a side and keep their own.
+    const { name, color } = materials[material]
+    const paint = toRgb(sideColors[name.toLowerCase()] || color)
+
+    for (const index of indices) {
+      const start = index * 3
+      const position = center.map((value, axis) => (positions[start + axis] - value) * scale)
+      vertices.push(...position, ...normals.subarray(start, start + 3), ...paint)
     }
   }
 
@@ -400,10 +177,8 @@ function createBird({ turn, lookFrom }) {
   gl.enable(gl.CULL_FACE)
   gl.cullFace(gl.BACK)
 
-  const vertices = birdVertices()
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
 
   function attribute(name, offset) {
     const location = gl.getAttribLocation(program, name)
@@ -421,9 +196,19 @@ function createBird({ turn, lookFrom }) {
   const hotLocation = gl.getUniformLocation(program, 'hot')
 
   const noSide = [0, 0, 0]
+  let vertexCount = 0
   let axes
   let hot = noSide
   let press
+
+  birdModel.then(vertices => {
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
+    vertexCount = vertices.length / 9
+    if (axes) draw(axes)
+  }, error => {
+    console.error(error)
+    root.hidden = true
+  })
 
   function draw(viewAxes) {
     const width = root.clientWidth
@@ -444,7 +229,7 @@ function createBird({ turn, lookFrom }) {
     gl.uniform3fv(upLocation, axes.up)
     gl.uniform3fv(nearLocation, axes.near)
     gl.uniform3fv(hotLocation, hot)
-    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 9)
+    gl.drawArrays(gl.TRIANGLES, 0, vertexCount)
   }
 
   function findSide(event) {

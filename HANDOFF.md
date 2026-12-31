@@ -71,7 +71,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material's base color, opacity and single or double side.
 - Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: textures, vertex colors, glowing or cut-out materials, skeletons, animations, shape keys, compression, lights and unknown extensions.
 - Roughness and metalness are ignored, because they do nothing without lights.
-- crow.glb is one closed surface with the corner bird's proportions and colors, standing on y 0. bird.js still draws the corner bird on its own, from separate pieces. A change to one doesn't reach the other.
+- The corner bird is drawn from docs/bird.glb, a copy of the sample's crow.glb, so editing the sample never changes the editor. To change both, replace both files.
 
 ## Provisional choices in the code
 
@@ -112,6 +112,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
 | [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |
+| [bird.glb](docs/bird.glb) | The bird's model. Its materials are named after the sides in `sideColors` |
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
 | [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
