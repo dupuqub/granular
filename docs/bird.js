@@ -157,12 +157,11 @@ function birdVertices() {
     [.036, -.56, .1581, .2263]
   ]
 
-  // A crow's foot: three toes forward and one back. Each toe is a low ridge that ends in a claw.
+  // A crow's foot: three toes forward and one back. Each toe is a low ridge with a plain end.
   function crowFoot(side) {
     const ankle = [.1922, .06]
     const ground = -.644
     const color = toRgb(legColor)
-    const clawColor = color.map(value => value * .72)
 
     function toe(angle, length) {
       // forward runs along the toe, across is its width.
@@ -173,24 +172,22 @@ function birdVertices() {
       }
 
       const heel = [point(-.03, -.032, 0), point(-.03, 0, .07), point(-.03, .032, 0)]
-      const knuckle = [point(length, -.026, 0), point(length, 0, .045), point(length, .026, 0)]
-      const tip = point(length + .09, 0, 0)
+      const end = [point(length, -.026, 0), point(length, 0, .045), point(length, .026, 0)]
       const inside = point(length / 2, 0, .02)
-      const insideClaw = point(length + .02, 0, .015)
 
       for (let index = 0; index < 3; index++) {
         const next = (index + 1) % 3
-        triangle(heel[index], heel[next], knuckle[index], inside, color)
-        triangle(heel[next], knuckle[next], knuckle[index], inside, color)
-        triangle(knuckle[index], knuckle[next], tip, insideClaw, clawColor)
+        triangle(heel[index], heel[next], end[index], inside, color)
+        triangle(heel[next], end[next], end[index], inside, color)
       }
       triangle(...heel, inside, color)
+      triangle(...end, inside, color)
     }
 
-    toe(0, .23)
-    toe(.75, .18)
-    toe(-.75, .18)
-    toe(Math.PI, .14)
+    toe(0, .27)
+    toe(.75, .22)
+    toe(-.75, .22)
+    toe(Math.PI, .17)
   }
 
   for (const side of [1, -1]) {
