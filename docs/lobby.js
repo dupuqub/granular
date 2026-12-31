@@ -48,8 +48,10 @@ document.addEventListener('click', event => closeMenus(event.target.closest('det
 document.addEventListener('focusin', event => closeMenus(event.target.closest('details')))
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeMenus()
-  if (event.key !== '?' || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
+  const key = event.key.toLowerCase()
+  if ((key !== '?' && key !== 'f') || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
   if (event.target.matches?.('input, textarea, select') || event.target.isContentEditable || find('dialog[open]')) return
+  if (key === 'f') return showWholeScene()
   closeMenus()
   find('#shortcuts').showModal()
 })

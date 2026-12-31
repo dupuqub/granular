@@ -103,6 +103,10 @@ function showFields(target, item) {
   }
 }
 
+function showWholeScene() {
+  pieces.get(active)?.view?.showAll?.()
+}
+
 function refreshStage() {
   if (!active) return
   const view = pieces.get(active).view

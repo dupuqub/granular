@@ -32,6 +32,13 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag an arrow to move the plane, or a square to resize it around its center. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
 
+**Moving around a scene**
+
+1. Hold the middle button and drag to pan, in 2D or 3D. What you grabbed stays under the pointer.
+2. Turn the wheel to zoom toward the pointer. On a touch screen, two fingers pan and pinch to zoom.
+3. Pan or zoom, then turn with the bird. The view turns around what is in the middle of the picture.
+4. Press F, or double-click anywhere in the scene, to see everything again.
+
 **Gallery, for references**
 
 1. Select Plane B. Vision separates its own position, z and size from the color, which comes from the main Plane.
@@ -56,7 +63,9 @@ scenes/planes.json   placed references: which main object, and only their own va
 
 - A higher z is closer to the camera when it looks from the front.
 - Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
-- Dragging rounds to 0.1. Typing in Vision doesn't.
+- Where the camera is isn't part of the project. A scene opens showing everything.
+- Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
+- Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Planes have no depth, so the z arrow has no square.
 - A plane has no thickness, so contact in z needs exactly the same z. Flattening z for collision is not built.
 - In a scene, values from the main object are shown but not editable.
@@ -83,7 +92,7 @@ scenes/planes.json   placed references: which main object, and only their own va
 | [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
 | [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
-| [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, looking around, selecting, and writing an Actor's own values during a drag |
+| [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
 | [workspace.js](docs/workspace.js) | Showing a loaded project, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
 | [lobby.js](docs/lobby.js) | The Open project dialog, keyboard shortcuts and menu dismissal |

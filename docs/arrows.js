@@ -2,7 +2,8 @@
 function arrowParts(plane, camera, hot) {
   const center = [plane.x, plane.y, plane.z]
   const origin = camera.project(center)
-  if (origin.w <= 0) return []
+  if (origin.w <= .01) return []
+  const scale = camera.scale / origin.w // Pixels in one unit, at the plane itself.
 
   function makeArrow(axis, property, color, sizeProperty) {
     function pointAlong(distance) {
@@ -14,8 +15,8 @@ function arrowParts(plane, camera, hot) {
     // The square sits on the edge it pulls. On a very small plane it stays outside,
     // so the squares never pile up in the center.
     const half = sizeProperty ? plane[sizeProperty] / 2 : 0
-    const edge = Math.max(43 / camera.scale, half)
-    const length = edge + 36 / camera.scale
+    const edge = Math.max(43 / scale, half)
+    const length = edge + 36 / scale
     const tip = pointAlong(length)
     const across = tip.x - origin.x
     const down = tip.y - origin.y
@@ -26,7 +27,7 @@ function arrowParts(plane, camera, hot) {
     if (tip.w <= 0) return { closer: 0, parts: [] }
 
     // When there isn't room to show the direction, drag up to come closer.
-    if (screenLength < length * camera.scale * .33) {
+    if (screenLength < length * scale * .33) {
       const away = camera.near[axis] < 0
       handle.dot = true
       handle.cursor = 'ns-resize'
@@ -207,9 +208,11 @@ function pickArrow(parts, point, touch) {
 // Measure the drag along the projected axis, starting where the handle was.
 function distanceAlongAxis(camera, plane, handle, across, down) {
   const axis = handle.axis
+  const scale = camera.scale / camera.project([plane.x, plane.y, plane.z]).w
+  const farthest = 2000 / scale
   if (handle.dot) {
     const direction = camera.near[axis] < 0 ? -1 : 1
-    return -down / 45 * direction
+    return -down / (scale * .45) * direction
   }
 
   const position = [plane.x, plane.y, plane.z]
@@ -218,7 +221,7 @@ function distanceAlongAxis(camera, plane, handle, across, down) {
 
   // Take the measuring step away from the eye so it can't cross behind it.
   const step = camera.near[axis] > 0 ? -1 : 1
-  position[axis] += step
+  position[axis] += step / scale
   const end = camera.project(position)
   const horizontal = (end.x - start.x) * step
   const vertical = (end.y - start.y) * step
@@ -228,12 +231,20 @@ function distanceAlongAxis(camera, plane, handle, across, down) {
   const pixels = (across * horizontal + down * vertical) / length
 
   // Perspective divides the projected distance by w. Undo that division
-  // using the change in w for one world unit along this axis.
+  // using the change in w for the measuring step.
   const changeInW = (end.w - start.w) * step
   const divisor = length * end.w - pixels * changeInW
-  if (divisor <= 0) return Math.sign(pixels) * 20
-  const distance = pixels * start.w / divisor
-  return Math.max(-20, Math.min(20, distance))
+  if (divisor <= 0) return Math.sign(pixels) * farthest
+  const distance = pixels * start.w / divisor / scale
+  return Math.max(-farthest, Math.min(farthest, distance))
+}
+
+// Measure from the very spot that was grabbed, so it stays under the pointer in perspective.
+function grabArrow(camera, plane, handle, point) {
+  if (handle.dot) return handle
+  const origin = camera.project([plane.x, plane.y, plane.z])
+  const start = { ...handle, offset: 0 }
+  return { ...handle, offset: distanceAlongAxis(camera, plane, start, point.x - origin.x, point.y - origin.y) }
 }
 
 function arrowValue(camera, plane, handle, across, down) {
@@ -241,6 +252,9 @@ function arrowValue(camera, plane, handle, across, down) {
   const original = plane[handle.property]
   // The center stays put, so the opposite edge travels just as far.
   const value = original + (handle.resize ? 2 * distance : distance)
-  const rounded = Math.round(value * 10) / 10 + 0
-  return handle.resize ? Math.max(.1, rounded) : rounded
+  // Closer views round more finely, so the plane still follows the pointer.
+  const scale = camera.scale / camera.project([plane.x, plane.y, plane.z]).w
+  const digits = Math.max(1, Math.min(6, Math.round(Math.log10(scale / 10))))
+  const rounded = Number(value.toFixed(digits)) + 0
+  return handle.resize ? Math.max(10 ** -digits, rounded) : rounded
 }

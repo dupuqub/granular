@@ -18,7 +18,7 @@ function createSceneView(scene, { select, changed, depthChanged }) {
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const defaultTilt = { yaw: -.6, pitch: .35 }
-  const view = { depth: 0, ...defaultTilt }
+  const view = { depth: 0, ...defaultTilt, look: [0, 0, 0], zoom: 1 }
   const quarterTurn = Math.PI / 2
   const directions = {
     front: { yaw: 0, pitch: 0, opposite: 'back' },
@@ -37,6 +37,13 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   let frame = null
   let hot = null
   let drag = null
+  let placed = false // The first picture shows the whole scene.
+  let strayed = false // After moving, the next turn goes around what is now in the middle.
+  let travel = null
+  let zooming = null
+  let pinch = null
+  let lastClick = null
+  const touches = new Map()
 
   function wrap(angle) {
     return Math.atan2(Math.sin(angle), Math.cos(angle))
@@ -55,6 +62,23 @@ function createSceneView(scene, { select, changed, depthChanged }) {
       view.pitch = approach(view.pitch, glide.pitch)
       if (view.yaw === glide.yaw && view.pitch === glide.pitch) glide = null
     }
+    if (travel) {
+      const share = reducedMotion.matches ? 1 : .16
+      view.look = view.look.map((value, axis) => value + (travel.look[axis] - value) * share)
+      view.zoom *= (travel.zoom / view.zoom) ** share
+      travel.steps -= 1
+      if (share === 1 || !travel.steps) {
+        view.look = travel.look
+        view.zoom = travel.zoom
+        travel = null
+      }
+    }
+    if (zooming) {
+      const step = reducedMotion.matches || Math.abs(zooming.left) < .002 ? zooming.left : zooming.left * .35
+      zoomAt(zooming.point, Math.exp(step))
+      zooming.left -= step
+      if (!zooming.left) zooming = null
+    }
     // During a depth transition the camera uses only part of the angle.
     // Wrapping it in the middle of the transition would jump across the picture.
     if (!glide && view.depth === 1) view.yaw = wrap(view.yaw)
@@ -64,6 +88,10 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     queued = false
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return
+    if (!placed) {
+      placed = true
+      Object.assign(view, fitView(view, width / height, planes))
+    }
     advanceView()
 
     const { camera, ordered } = draw(planes, view, outlined)
@@ -77,7 +105,7 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     drawArrows(context, parts)
     bird.draw(camera)
 
-    if (view.depth !== targetDepth || glide) queueDraw()
+    if (view.depth !== targetDepth || glide || travel || zooming) queueDraw()
   }
 
   function queueDraw() {
@@ -86,8 +114,53 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     requestAnimationFrame(drawFrame)
   }
 
+  function currentCamera() {
+    return createCamera(view, canvas.clientWidth || 1, canvas.clientHeight || 1)
+  }
+
+  function under(camera, point) {
+    return planeAt(camera, frame?.ordered || [], point)
+  }
+
+  function turnAroundMiddle() {
+    if (!strayed) return
+    strayed = false
+    const camera = currentCamera()
+    const middle = { x: camera.width / 2, y: camera.height / 2 }
+    lookAtDistance(view, camera, under(camera, middle).forward)
+  }
+
+  function panBy(across, down, forward) {
+    panView(view, currentCamera(), across, down, forward)
+    travel = null
+    strayed = true
+    queueDraw()
+  }
+
+  function zoomAt(point, factor) {
+    const camera = currentCamera()
+    const [least, most] = zoomLimits(view, camera.width / camera.height, planes)
+    // Never jump back when something else, such as a turn, left the zoom outside the limits.
+    const zoom = Math.max(Math.min(least, view.zoom), Math.min(Math.max(most, view.zoom), view.zoom * factor))
+    if (zoom === view.zoom) return
+    zoomView(view, camera, point, under(camera, point).forward, zoom / view.zoom)
+    travel = null
+    strayed = true
+    queueDraw()
+  }
+
+  function showAll() {
+    if (drag || pinch) return
+    const direction = { depth: targetDepth, yaw: glide?.yaw ?? view.yaw, pitch: glide?.pitch ?? view.pitch }
+    travel = { ...fitView(direction, canvas.clientWidth / canvas.clientHeight, planes), steps: 32 }
+    zooming = null
+    strayed = false
+    queueDraw()
+  }
+
   function changeDepth(depth) {
     if (targetDepth === depth) return
+    turnAroundMiddle()
     targetDepth = depth
     depthChanged()
     queueDraw()
@@ -127,6 +200,7 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     }
 
     leaveFlatView()
+    turnAroundMiddle()
     glide = {
       yaw: view.yaw + wrap(direction.yaw - view.yaw),
       pitch: direction.pitch
@@ -137,34 +211,13 @@ function createSceneView(scene, { select, changed, depthChanged }) {
 
   function turn(yaw, pitch) {
     leaveFlatView()
+    turnAroundMiddle()
     glide = null
     view.yaw += yaw
     if (view.depth === 1) view.yaw = wrap(view.yaw)
     view.pitch = Math.max(-quarterTurn, Math.min(quarterTurn, view.pitch + pitch))
     hot = null
     queueDraw()
-  }
-
-  function planeCorners(plane, camera) {
-    const left = plane.x - plane.width / 2
-    const right = plane.x + plane.width / 2
-    const bottom = plane.y - plane.height / 2
-    const top = plane.y + plane.height / 2
-    return [
-      camera.project([left, bottom, plane.z]),
-      camera.project([right, bottom, plane.z]),
-      camera.project([right, top, plane.z]),
-      camera.project([left, top, plane.z])
-    ]
-  }
-
-  function actorAt(point) {
-    for (const plane of [...frame.ordered].reverse()) {
-      const corners = planeCorners(plane, frame.camera)
-      if (corners.every(corner => corner.w <= 0)) continue
-      if (distanceToPolygon(point, corners) < 5) return plane.actor
-    }
-    return null
   }
 
   function pointerPosition(event) {
@@ -188,10 +241,58 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     queueDraw()
   }
 
+  function startPan(event) {
+    glide = null
+    zooming = null
+    const point = pointerPosition(event)
+    drag = {
+      pointer: event.pointerId,
+      last: point,
+      pan: true,
+      forward: under(currentCamera(), point).forward
+    }
+    hot = null
+    canvas.style.cursor = 'grabbing'
+    queueDraw()
+  }
+
+  // Two fingers replace whatever one finger was doing.
+  function startPinch() {
+    cancelDrag()
+    glide = null
+    zooming = null
+    for (const pointer of touches.keys()) canvas.setPointerCapture(pointer)
+    pinch = pinchShape()
+  }
+
+  function pinchShape() {
+    const [first, second] = [...touches.values()]
+    return {
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2,
+      distance: Math.max(1, Math.hypot(first.x - second.x, first.y - second.y))
+    }
+  }
+
+  function movePinch() {
+    const next = pinchShape()
+    panBy(next.x - pinch.x, next.y - pinch.y, under(currentCamera(), pinch).forward)
+    zoomAt(next, next.distance / pinch.distance)
+    pinch = next
+  }
+
   function startDrag(event) {
-    if (!frame || drag || event.button !== 0) return
+    if (!frame) return
+    if (event.pointerType === 'touch') {
+      touches.set(event.pointerId, pointerPosition(event))
+      if (touches.size === 2) return startPinch()
+      if (touches.size > 2 || pinch) return
+    }
+    if (drag || (event.button !== 0 && event.button !== 1)) return
     canvas.focus({ preventScroll: true })
     canvas.setPointerCapture(event.pointerId)
+    if (event.button === 1) return startPan(event)
+    zooming = null
     const point = pointerPosition(event)
     const handle = handleAt(point, event.pointerType === 'touch')
     drag = {
@@ -199,8 +300,8 @@ function createSceneView(scene, { select, changed, depthChanged }) {
       start: point,
       last: point,
       moved: false,
-      handle,
-      actor: handle ? frame.outlined.actor : actorAt(point),
+      handle: handle && grabArrow(frame.camera, frame.outlined, handle, point),
+      actor: handle ? frame.outlined.actor : under(frame.camera, point).plane?.actor,
       camera: frame.camera,
       plane: frame.outlined
     }
@@ -223,6 +324,11 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   }
 
   function moveDrag(point) {
+    if (drag.pan) {
+      panBy(point.x - drag.last.x, point.y - drag.last.y, drag.forward)
+      drag.last = point
+      return
+    }
     const across = point.x - drag.start.x
     const down = point.y - drag.start.y
     if (!drag.moved && Math.hypot(across, down) < 4) return
@@ -243,6 +349,11 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   function movePointer(event) {
     if (!frame) return
     const point = pointerPosition(event)
+    if (touches.has(event.pointerId)) touches.set(event.pointerId, point)
+    if (pinch) {
+      if (touches.size >= 2 && touches.has(event.pointerId)) movePinch()
+      return
+    }
     if (!drag) {
       if (event.pointerType !== 'touch') showHover(handleAt(point, false))
       return
@@ -257,12 +368,30 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     showHover(null)
   }
 
+  // The finger left after a pinch does nothing until it lifts too.
+  function forgetTouch(event) {
+    if (!touches.delete(event.pointerId) || !pinch) return
+    pinch = touches.size >= 2 ? pinchShape() : touches.size ? pinch : null
+  }
+
+  // Two quick clicks in the same place show the whole scene, by mouse or touch.
+  function countClick(event, point) {
+    const second = lastClick && event.timeStamp - lastClick.time < 350 &&
+      Math.hypot(point.x - lastClick.x, point.y - lastClick.y) < 24
+    lastClick = second ? null : { ...point, time: event.timeStamp }
+    if (second) showAll()
+  }
+
   function finishDrag(event) {
+    forgetTouch(event)
     if (!drag || event.pointerId !== drag.pointer) return
-    moveDrag(pointerPosition(event))
-    const { moved, handle, actor } = drag
+    const point = pointerPosition(event)
+    moveDrag(point)
+    const { pan, moved, handle, actor } = drag
     releaseDrag()
-    if (!moved && !handle) select(actor || scene)
+    if (pan || moved) return
+    if (!handle) select(actor || scene)
+    countClick(event, point)
   }
 
   function cancelDrag() {
@@ -278,9 +407,24 @@ function createSceneView(scene, { select, changed, depthChanged }) {
   }
 
   function cancelPointer(event) {
+    forgetTouch(event)
     if (drag && event.pointerId === drag.pointer) cancelDrag()
   }
 
+  // Browsers send wheel steps in pixels, lines or pages. A pinch on a trackpad arrives with ctrlKey.
+  function wheel(event) {
+    event.preventDefault()
+    if (!frame || drag || pinch) return
+    const pixels = event.deltaY * [1, 33, 400][event.deltaMode]
+    const amount = Math.max(-240, Math.min(240, pixels)) * (event.ctrlKey ? .01 : .0016)
+    zooming = { point: pointerPosition(event), left: (zooming?.left || 0) - amount }
+    queueDraw()
+  }
+
+  picture.addEventListener('wheel', wheel, { passive: false })
+  canvas.onmousedown = event => {
+    if (event.button === 1) event.preventDefault() // Stop the browser's own middle-click scrolling.
+  }
   canvas.onpointerdown = startDrag
   canvas.onpointermove = movePointer
   canvas.onpointerup = finishDrag
@@ -318,5 +462,5 @@ function createSceneView(scene, { select, changed, depthChanged }) {
     queueDraw()
   }
 
-  return { root, refresh, setDepth, getDepth: () => targetDepth }
+  return { root, refresh, showAll, setDepth, getDepth: () => targetDepth }
 }
