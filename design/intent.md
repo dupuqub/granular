@@ -16,6 +16,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Simulation and rendering have separate jobs.** JavaScript game logic owns the state. A renderer reads a description of the world, and logic never depends on WebGL objects. The first renderer uses WebGL 2.
 - **Granular is a 3D engine.** 3D shapes the foundations now. It needs to be super capable of handling 2D in the future, so keep 2D possible.
 - **The world is always 3D.** A 2D game is that world flattened into layers, like a cake: x and y form the plane, and each layer sits at a z distance. The camera shows it flat or in true perspective.
+- **A bird shows which way the camera looks.** Color tells direction, as on the faces of a cube, with a Rubik's Cube's colors. Its half-open wings keep left and right visible from the front, which is what the 2D view shows.
 - **A project is a folder of small, manageable files,** so it is easy to record, maintain and load.
 - **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position and size. Changing the main object changes every reference, and the interface must make that clear. A forest is many trees that share one main tree.
 - **The Gallery shows every main object, and is their source.** Authors use it to check that shaders, textures, lights and behaviors work, and to see an object's initial values.

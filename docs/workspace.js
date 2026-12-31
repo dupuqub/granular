@@ -118,9 +118,15 @@ function showInStage(item) {
   const drawn = !!item.actors || item === gallery
   editor.classList.toggle('has-scene', drawn)
   if (!drawn) return showFields(editor, item)
-  pieces.get(item).view ||= item.actors ? createSceneView(item)
+  pieces.get(item).view ||= item.actors
+    ? createSceneView(item, { select: inspect, changed: actorChanged, depthChanged: showDimensions })
     : createGalleryView(projectItems.filter(other => other.id), chooseInGallery)
   if (pieces.get(item).view.root.parentNode !== editor) editor.replaceChildren(pieces.get(item).view.root)
+  refreshStage()
+}
+
+function actorChanged(actor) {
+  if (actor === selected) showFields(find('#inspector'), actor)
   refreshStage()
 }
 
@@ -178,10 +184,7 @@ function showDimensions() {
   }
 }
 for (const button of dimensions.children) {
-  button.onclick = () => {
-    pieces.get(active).view.setDepth(Number(button.dataset.depth))
-    showDimensions()
-  }
+  button.onclick = () => pieces.get(active).view.setDepth(Number(button.dataset.depth))
 }
 
 function activate(item) {

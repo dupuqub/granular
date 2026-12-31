@@ -1,0 +1,246 @@
+// An arrow and its shaft move together. The square has a separate handle.
+function arrowParts(plane, camera, hot) {
+  const center = [plane.x, plane.y, plane.z]
+  const origin = camera.project(center)
+  if (origin.w <= 0) return []
+
+  function makeArrow(axis, property, color, sizeProperty) {
+    function pointAlong(distance) {
+      const position = [...center]
+      position[axis] += distance
+      return camera.project(position)
+    }
+
+    // The square sits on the edge it pulls. On a very small plane it stays outside,
+    // so the squares never pile up in the center.
+    const half = sizeProperty ? plane[sizeProperty] / 2 : 0
+    const edge = Math.max(43 / camera.scale, half)
+    const length = edge + 36 / camera.scale
+    const tip = pointAlong(length)
+    const across = tip.x - origin.x
+    const down = tip.y - origin.y
+    const screenLength = Math.hypot(across, down)
+    const handle = { axis, property, color, offset: length }
+    const hovered = hot === property
+
+    if (tip.w <= 0) return { closer: 0, parts: [] }
+
+    // When there isn't room to show the direction, drag up to come closer.
+    if (screenLength < length * camera.scale * .33) {
+      const away = camera.near[axis] < 0
+      handle.dot = true
+      handle.cursor = 'ns-resize'
+      const dot = {
+        kind: 'dot', handle, point: origin, away,
+        radius: hovered ? 10 : 9,
+        thickness: hovered ? 4 : 2
+      }
+      return { closer: away ? -Infinity : Infinity, parts: [dot] }
+    }
+
+    const horizontal = across / screenLength
+    const vertical = down / screenLength
+    handle.cursor = arrowCursor(across, down)
+
+    function fromTip(forward, sideways) {
+      return {
+        x: tip.x + horizontal * forward - vertical * sideways,
+        y: tip.y + vertical * forward + horizontal * sideways
+      }
+    }
+
+    const enlargement = hovered ? 1.22 : 1
+    const head = {
+      kind: 'head', handle,
+      corners: [
+        fromTip(11 * enlargement, 0),
+        fromTip(-5 * enlargement, 7 * enlargement),
+        fromTip(-5 * enlargement, -7 * enlargement)
+      ],
+      thickness: hovered ? 4 : 3
+    }
+    const shaft = {
+      kind: 'shaft', handle,
+      start: origin,
+      end: fromTip(-9, 0),
+      thickness: hovered ? 9 : 6,
+      stroke: hovered ? 5.5 : 3
+    }
+
+    const parts = [shaft]
+    if (sizeProperty) {
+      const square = pointAlong(edge)
+      const resize = {
+        axis, property: sizeProperty, color,
+        resize: true, offset: edge, cursor: handle.cursor
+      }
+      const radius = hot === sizeProperty ? 7.5 : 5.5
+      parts.push({
+        kind: 'square', handle: resize,
+        corners: [
+          { x: square.x - radius, y: square.y - radius },
+          { x: square.x + radius, y: square.y - radius },
+          { x: square.x + radius, y: square.y + radius },
+          { x: square.x - radius, y: square.y + radius }
+        ],
+        thickness: hot === sizeProperty ? 2.5 : 1.5
+      })
+    }
+
+    // All three arrows start together. At a crossing, compare how quickly each
+    // one comes closer for every pixel it travels across the picture.
+    const difference = camera.eye ? 1 / tip.w - 1 / origin.w : camera.near[axis]
+    const closer = difference / screenLength
+    if (closer < 0) parts.unshift(head)
+    else parts.push(head)
+    return { closer, parts }
+  }
+
+  const arrows = [
+    makeArrow(0, 'x', sideColors.left, 'width'),
+    makeArrow(1, 'y', sideColors.up, 'height'),
+    makeArrow(2, 'z', sideColors.front)
+  ]
+  arrows.sort((first, second) => first.closer - second.closer)
+  return arrows.flatMap(arrow => arrow.parts)
+}
+
+function arrowCursor(across, down) {
+  const angle = (Math.atan2(down, across) * 180 / Math.PI + 360) % 180
+  if (angle < 22.5 || angle >= 157.5) return 'ew-resize'
+  if (angle < 67.5) return 'nwse-resize'
+  if (angle < 112.5) return 'ns-resize'
+  return 'nesw-resize'
+}
+
+function drawArrows(context, parts) {
+  const dark = '#101317'
+  context.lineCap = 'round'
+  context.lineJoin = 'round'
+
+  function drawShaft(part) {
+    context.beginPath()
+    context.moveTo(part.start.x, part.start.y)
+    context.lineTo(part.end.x, part.end.y)
+    context.strokeStyle = dark
+    context.lineWidth = part.thickness
+    context.stroke()
+    context.strokeStyle = part.handle.color
+    context.lineWidth = part.stroke
+    context.stroke()
+  }
+
+  function drawPolygon(part) {
+    const [first, ...others] = part.corners
+    context.beginPath()
+    context.moveTo(first.x, first.y)
+    for (const corner of others) context.lineTo(corner.x, corner.y)
+    context.closePath()
+    context.fillStyle = part.handle.color
+    context.fill()
+    context.strokeStyle = dark
+    context.lineWidth = part.thickness
+    context.stroke()
+  }
+
+  function drawDot(part) {
+    const { x, y } = part.point
+    context.beginPath()
+    context.arc(x, y, part.radius, 0, 2 * Math.PI)
+    context.fillStyle = dark
+    context.fill()
+    context.strokeStyle = part.handle.color
+    context.lineWidth = part.thickness
+    context.stroke()
+
+    context.beginPath()
+    if (part.away) {
+      context.moveTo(x - 5, y - 5)
+      context.lineTo(x + 5, y + 5)
+      context.moveTo(x + 5, y - 5)
+      context.lineTo(x - 5, y + 5)
+      context.stroke()
+    } else {
+      context.arc(x, y, 3.5, 0, 2 * Math.PI)
+      context.fillStyle = part.handle.color
+      context.fill()
+    }
+  }
+
+  for (const part of parts) {
+    if (part.kind === 'shaft') drawShaft(part)
+    else if (part.kind === 'dot') drawDot(part)
+    else drawPolygon(part)
+  }
+}
+
+function distanceToArrowPart(point, part) {
+  const border = part.thickness / 2
+  if (part.kind === 'shaft') {
+    return distanceToSegment(point, part.start, part.end) - border
+  }
+  if (part.kind === 'dot') {
+    const distance = Math.hypot(point.x - part.point.x, point.y - part.point.y)
+    return distance - part.radius - border
+  }
+  return distanceToPolygon(point, part.corners) - border
+}
+
+function pickArrow(parts, point, touch) {
+  const reach = touch ? 16 : 7
+  let nearest = null
+  let nearestDistance = Infinity
+
+  // Work back through the drawing order so a visible part always wins a tie.
+  for (const part of [...parts].reverse()) {
+    const distance = distanceToArrowPart(point, part)
+    if (distance <= 0) return part.handle
+    const withinReach = part.kind === 'shaft' ? reach * .6 : reach
+    if (distance <= withinReach && distance < nearestDistance) {
+      nearest = part.handle
+      nearestDistance = distance
+    }
+  }
+  return nearest
+}
+
+// Measure the drag along the projected axis, starting where the handle was.
+function distanceAlongAxis(camera, plane, handle, across, down) {
+  const axis = handle.axis
+  if (handle.dot) {
+    const direction = camera.near[axis] < 0 ? -1 : 1
+    return -down / 45 * direction
+  }
+
+  const position = [plane.x, plane.y, plane.z]
+  position[axis] += handle.offset
+  const start = camera.project(position)
+
+  // Take the measuring step away from the eye so it can't cross behind it.
+  const step = camera.near[axis] > 0 ? -1 : 1
+  position[axis] += step
+  const end = camera.project(position)
+  const horizontal = (end.x - start.x) * step
+  const vertical = (end.y - start.y) * step
+  const length = Math.hypot(horizontal, vertical)
+  if (!length) return 0
+
+  const pixels = (across * horizontal + down * vertical) / length
+
+  // Perspective divides the projected distance by w. Undo that division
+  // using the change in w for one world unit along this axis.
+  const changeInW = (end.w - start.w) * step
+  const divisor = length * end.w - pixels * changeInW
+  if (divisor <= 0) return Math.sign(pixels) * 20
+  const distance = pixels * start.w / divisor
+  return Math.max(-20, Math.min(20, distance))
+}
+
+function arrowValue(camera, plane, handle, across, down) {
+  const distance = distanceAlongAxis(camera, plane, handle, across, down)
+  const original = plane[handle.property]
+  // The center stays put, so the opposite edge travels just as far.
+  const value = original + (handle.resize ? 2 * distance : distance)
+  const rounded = Math.round(value * 10) / 10 + 0
+  return handle.resize ? Math.max(.1, rounded) : rounded
+}

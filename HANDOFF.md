@@ -20,6 +20,13 @@ What works now is a workspace with Project, Stage and Vision, one scene of still
 2. Choose 3D at the right of the Stage header, then drag or use the arrow keys. The planes sit at z 0, 1, 2 and 3, so none of them are in contact.
 3. Select a plane and change its Z. It moves to another depth.
 
+**Bird and arrows, for direction and placement**
+
+1. Open Planes. The bird in the corner turns with the camera: red looks front, orange back, green up, blue down, white to its left (x grows) and yellow to its right.
+2. Drag the bird to turn the view, or click one of its sides to look from there. Clicking the side you already face goes to the opposite one. From 2D, either one goes to 3D.
+3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
+4. Drag an arrow to move the plane, or a square to resize it around its center. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
+
 **Gallery, for references**
 
 1. Select Plane B. Vision separates its own position, z and size from the color, which comes from the main Plane.
@@ -28,11 +35,14 @@ What works now is a workspace with Project, Stage and Vision, one scene of still
 
 ## Provisional choices in the code
 
-- A higher z is closer to the camera.
+- A higher z is closer to the camera when it looks from the front.
+- Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
+- Dragging rounds to 0.1. Typing in Vision doesn't.
+- Planes have no depth, so the z arrow has no square.
 - A plane has no thickness, so contact in z needs exactly the same z. Flattening z for collision is not built.
 - In a scene, values from the main object are shown but not editable.
 - Player and Moving wall are older samples without a main object. Art, sound and Test room tabs still show a plain form.
-- Each Gallery card has its own WebGL picture. A Gallery with many objects will need to share one.
+- Each Gallery card has its own WebGL picture, and each open scene has two, one for its bird. Many at once will need to share one.
 
 ## Known problems
 
@@ -47,9 +57,12 @@ What works now is a workspace with Project, Stage and Vision, one scene of still
 | [project.js](docs/project.js) | The sample project as plain data, read by all three zones |
 | [references.js](docs/references.js) | Which values are a reference's own and which come from its main object |
 | [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object |
-| [render.js](docs/render.js) | WebGL 2 drawing and the camera. Knows nothing about contact |
+| [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
+| [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
+| [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |
+| [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
 | [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
-| [scene.js](docs/scene.js) | A scene in Stage: its picture and its 2D and 3D views |
+| [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, looking around, selecting, and writing an Actor's own values during a drag |
 | [workspace.js](docs/workspace.js) | Selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
 | [lobby.js](docs/lobby.js) | Mechanic studies, collections, keyboard shortcuts and menu dismissal |
