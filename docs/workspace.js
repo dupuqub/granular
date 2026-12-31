@@ -1,12 +1,9 @@
 // UI sample only. Selection and open documents are independent.
 const workspace = document.querySelector('#workspace')
-const projectItems = [
-  { group: 'Scenes', name: 'Test room', section: 'Dimensions', values: { Width: 1280, Height: 720 } },
-  { group: 'Actors', name: 'Player', section: 'Variables', values: { Speed: 240, JumpForce: 420, Health: 3 } },
-  { group: 'Actors', name: 'Moving wall', section: 'Variables', values: { Speed: 60, Travel: 180 } },
-  { group: 'Art', name: 'Wall tile', section: 'Pixels', values: { Width: 32, Height: 32 } },
-  { group: 'Sounds', name: 'Jump', section: 'Playback', values: { Volume: 80, Pitch: 1 } }
-]
+// Everything Project lists, with a scene's actors right after it.
+const allItems = projectItems.flatMap(item => [item, ...(item.actors || [])])
+// The interface pieces that belong to an item: its button, its tab and its picture.
+const pieces = new Map(allItems.map(item => [item, {}]))
 let selected = projectItems[0]
 let active = null
 const opened = []
@@ -41,18 +38,21 @@ function showFields(target, item) {
     input.type = typeof object[key] === 'number' ? 'number' : 'text'
     input.step = 'any'
     input.value = object[key]
+    if (key === 'Width' || key === 'Height') input.min = 0
     input.onchange = () => {
       const value = input.value.trim()
-      if (value) object[key] = input.type === 'number' ? Number(value) : value
+      if (value && input.validity.valid) object[key] = input.type === 'number' ? Number(value) : value
       input.value = object[key]
-      item.button.textContent = item.name
-      if (item.tab) {
-        item.tab.firstChild.textContent = item.name
-        item.tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
+      pieces.get(item).button.textContent = item.name
+      if (pieces.get(item).tab) {
+        pieces.get(item).tab.firstChild.textContent = item.name
+        pieces.get(item).tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
       }
       if (active === selected && item === active) {
-        showFields(target === find('#editor') ? find('#inspector') : find('#editor'), item)
+        if (target === find('#editor')) showFields(find('#inspector'), item)
+        else showInStage(item)
       }
+      refreshScene()
     }
     row.append(input)
     const fields = element('div', '')
@@ -62,26 +62,41 @@ function showFields(target, item) {
   }
   heading(item.group)
   field('Name', item, 'name')
-  heading(item.section)
+  if (item.section) heading(item.section)
   for (const key of Object.keys(item.values)) field(key, item.values, key)
+}
+
+function refreshScene() {
+  if (active?.actors) pieces.get(active).view.refresh(selected)
+}
+// A scene shows its actors. Everything else still shows its fields.
+function showInStage(item) {
+  const editor = find('#editor')
+  editor.classList.toggle('has-scene', !!item.actors)
+  if (!item.actors) return showFields(editor, item)
+  pieces.get(item).view ||= createSceneView(item)
+  if (pieces.get(item).view.root.parentNode !== editor) editor.replaceChildren(pieces.get(item).view.root)
+  refreshScene()
 }
 
 function inspect(item) {
   selected = item
-  for (const entry of projectItems) entry.button.setAttribute('aria-pressed', entry === selected)
+  for (const entry of allItems) pieces.get(entry).button.setAttribute('aria-pressed', entry === selected)
   showFields(find('#inspector'), item)
+  refreshScene()
 }
 const groups = new Map()
-for (const item of projectItems) {
-  if (!groups.has(item.group)) {
+function addToTree(item, groupName, nested) {
+  if (!groups.has(groupName)) {
     const group = document.createElement('details')
     group.open = true
-    group.append(element('summary', item.group))
-    groups.set(item.group, group)
+    group.append(element('summary', groupName))
+    groups.set(groupName, group)
     find('#tree').append(group)
   }
   const button = element('button', item.name)
-  item.button = button
+  pieces.get(item).button = button
+  button.classList.toggle('nested', nested)
   button.onclick = () => {
     inspect(item)
     if (narrow.matches) showZone('vision')
@@ -93,7 +108,11 @@ for (const item of projectItems) {
       openItem(item)
     }
   }
-  groups.get(item.group).append(button)
+  groups.get(groupName).append(button)
+}
+for (const item of projectItems) {
+  addToTree(item, item.group, false)
+  for (const actor of item.actors || []) addToTree(actor, item.group, true)
 }
 inspect(selected)
 find('#open-item').onclick = () => openItem(selected)
@@ -104,19 +123,19 @@ function activate(item) {
   find('#tabs').hidden = find('#editor').hidden = !item
   find('#count').hidden = !!item
   for (const entry of opened) {
-    entry.tab.classList.toggle('active', entry === item)
-    entry.tab.firstChild.setAttribute('aria-pressed', entry === item)
+    pieces.get(entry).tab.classList.toggle('active', entry === item)
+    pieces.get(entry).tab.firstChild.setAttribute('aria-pressed', entry === item)
   }
   if (item) {
-    showFields(find('#editor'), item)
-    item.tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    showInStage(item)
+    pieces.get(item).tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   } else find('#editor').replaceChildren()
 }
 function openItem(item) {
   showZone('stage')
   if (!opened.includes(item)) {
     opened.push(item)
-    item.tab = document.createElement('div')
+    pieces.get(item).tab = document.createElement('div')
     const title = element('button', item.name)
     title.onclick = () => activate(item)
     const close = element('button', '×')
@@ -124,12 +143,12 @@ function openItem(item) {
     close.onclick = () => {
       const index = opened.indexOf(item)
       opened.splice(index, 1)
-      item.tab.remove()
-      item.tab = null
+      pieces.get(item).tab.remove()
+      pieces.get(item).tab = null
       if (active === item) activate(opened[index] || opened[index - 1] || null)
     }
-    item.tab.append(title, close)
-    find('#tabs').append(item.tab)
+    pieces.get(item).tab.append(title, close)
+    find('#tabs').append(pieces.get(item).tab)
   }
   activate(item)
 }
