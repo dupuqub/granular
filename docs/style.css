@@ -65,37 +65,37 @@ nav { height: 64px; padding: 0 24px; gap: 8px; }
 .prompt span { font: 700 21px var(--mono); letter-spacing: -.07em; }
 .prompt span::after { content: '_'; color: var(--mint); }
 .tiles span { font-weight: 850; letter-spacing: -.025em; }
-.menus { display: flex; margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); margin-right: auto; }
+.menus { display: flex; height: 100%; margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); margin-right: auto; }
 details { position: relative; }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary, nav .icon, nav .appearance, form button, .views button {
+form button, .views button {
   color: var(--muted);
   padding: 10px 12px;
   border-radius: 9px;
 }
-summary, nav .appearance { font: 500 13px var(--mono); }
-details[open] summary, summary:hover, nav button:hover:not(.brand), form button:hover,
-.views button:hover, .views [aria-pressed=true], details > div > :enabled:hover, details a:hover {
+form button:hover, .views button:hover, .views [aria-pressed=true] {
   color: var(--ink);
   background: var(--hover);
 }
+summary {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-inline: 14px;
+  color: var(--muted);
+  font: 500 13px var(--mono);
+}
+summary:hover { background: #19322c; color: var(--mint); }
+details[open] summary { background: var(--mint); color: #10191c; }
 details > div {
   position: absolute;
   left: 0;
-  top: calc(100% + 7px);
-  width: min(280px, 100vw - 24px);
-  padding: 5px;
+  top: 100%;
+  width: 280px;
   background: #10191c;
   border: 1px solid #385a51;
-  border-radius: 5px;
-  box-shadow: 0 12px 32px #0008;
-}
-details[open] summary, summary:hover {
-  color: var(--mint);
-  background: #19322c;
-  border-radius: 4px;
-  box-shadow: inset 0 -2px var(--mint);
+  border-top: 2px solid var(--mint);
 }
 details button:disabled {
   width: 100%;
@@ -239,11 +239,11 @@ article > button, .choices { margin-top: 22px; }
 }
 @media(max-width: 760px) {
   nav { height: 58px; padding: 0 12px; gap: 2px; }
-  nav .appearance span, .assembly, #count { display: none; }
-  nav .icon, nav .appearance { padding: 10px; }
+  .assembly, #count { display: none; }
+
   .menus { margin-left: 6px; padding-left: 6px; }
   summary { padding: 10px 8px; }
-  details > div { position: fixed; top: 55px; left: auto; right: 12px; }
+  details > div { position: fixed; top: 58px; width: 100%; }
   .brand { font-size: 21px; gap: 6px; }
   .prompt span { font-size: 18px; }
   .brand img { width: 29px; height: 29px; }
@@ -263,14 +263,14 @@ article > button, .choices { margin-top: 22px; }
   article { padding: 22px 17px; }
 }
 @media(max-width: 450px) {
-  nav .icon, #logo svg { display: none; }
+  #logo svg { display: none; }
   summary { padding: 10px 6px; font-size: 12px; }
-  nav .appearance { padding: 9px; }
+
 }
 @media(max-width: 360px) {
   nav { padding: 0 6px; }
   #logo span { display: none; }
-  footer .build { font-size: 0; }
+  footer { gap: 5px; padding-inline: 8px; font-size: 10px; }
   .sections { gap: 10px; }
   .sections button { font-size: 12px; }
 }

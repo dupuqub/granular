@@ -5,17 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=3">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="lobby.js?v=3" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.6">
+  <link rel="stylesheet" href="style.css?v=0.0.6">
+  <script src="lobby.js?v=0.0.6" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v9q0 2-2 2h-4v-7H9v7H5q-2 0-2-2Z"/></symbol>
-    <symbol id="palette" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 1 10-10c0 6-8 2-8 6 0 1 2 4-2 4Z"/><path stroke-width="3" d="M7 13h.1M9 8h.1M14 7h.1M18 11h.1"/></symbol>
-    <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.2M9 9h.2M13 9h.2M17 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
-    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8v4M2 19l3-8h18l-3 9H2Z"/></symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
@@ -24,7 +21,7 @@
   <header>
     <nav aria-label="Engine">
       <button class="brand prompt" id="logo" aria-label="Granular logo options" aria-haspopup="dialog">
-        <img src="prompt.svg?v=3" alt=""><span>Granular</span>
+        <img src="prompt.svg?v=0.0.6" alt=""><span>Granular</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="menus">
@@ -55,10 +52,6 @@
         </details>
       </div>
       <div class="workspace"><svg aria-hidden="true"><use href="#home"/></svg>Lobby</div>
-      <button class="icon" data-action="shortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg aria-hidden="true"><use href="#keys"/></svg></button>
-      <button class="appearance" data-action="appearance" aria-label="Appearance" title="Appearance">
-        <svg aria-hidden="true"><use href="#palette"/></svg><span>Appearance</span>
-      </button>
     </nav>
   </header>
   <main>
@@ -70,7 +63,7 @@
           <button disabled><svg aria-hidden="true"><use href="#folder"/></svg>Open project <small>WIP</small></button>
         </div>
       </div>
-      <img class="assembly" src="assembly.svg?v=3" alt="" width="460" height="280">
+      <img class="assembly" src="assembly.svg?v=0.0.6" alt="" width="460" height="280">
     </section>
     <section class="shelf" aria-label="Project browser">
       <div class="bar">
@@ -83,7 +76,7 @@
           <button aria-label="List view" title="List view" aria-pressed="false"><svg aria-hidden="true"><use href="#list"/></svg></button>
         </div>
       </div>
-      <noscript>Enable JavaScript to browse examples, or read the design notes above.</noscript>
+      <noscript>Enable JavaScript to browse examples.</noscript>
       <div id="cards"></div>
       <div id="empty" hidden>
         <svg aria-hidden="true"><use href="#folder"/></svg>
@@ -96,7 +89,7 @@
   <footer>
     <span><svg aria-hidden="true"><use href="#folder"/></svg>No project open</span>
     <span id="count" role="status"></span>
-    <span class="build">Granular <b>Prototype</b></span>
+    <span class="build">Granular <b>[v0.0.6]</b></span>
   </footer>
   <dialog id="appearance" aria-labelledby="look">
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
@@ -104,8 +97,8 @@
       <h2 id="look">Appearance</h2>
       <p>Choose a logo for the engine header.</p>
       <div class="choices">
-        <button class="brand buddy" data-logo="buddy"><img src="mark.svg?v=3" alt=""><span>granular</span><em>Buddy</em></button>
-        <button class="brand prompt" data-logo="prompt"><img src="prompt.svg?v=3" alt=""><span>Granular</span><em>Terminal</em></button>
+        <button class="brand buddy" data-logo="buddy"><img src="mark.svg?v=0.0.6" alt=""><span>granular</span><em>Buddy</em></button>
+        <button class="brand prompt" data-logo="prompt"><img src="prompt.svg?v=0.0.6" alt=""><span>Granular</span><em>Terminal</em></button>
         <button class="brand tiles" data-logo="tiles"><img src="tiles.svg" alt=""><span>Granular</span><em>Tiles</em></button>
       </div>
       <button class="done" data-action="done">Done</button>

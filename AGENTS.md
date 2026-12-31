@@ -23,3 +23,5 @@ When behavior is eventually implemented, verify intermediate states as well as t
 Browser-first is a project constraint. WebGL 2 is the starting renderer target. Keep rendering concerns out of game logic. Favor code a returning human can follow and edit.
 
 For the first screen, read [design/lobby.md](design/lobby.md). WIP controls show where an interaction might live. Their presence does not authorize implementing an editor, runtime, file format or storage system.
+
+For each published lobby change, increment the patch version in the docs/index.html footer and match its ?v= asset references. Verify the displayed version on Pages.
