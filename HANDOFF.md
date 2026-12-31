@@ -11,7 +11,8 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
 2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Project lists its items and Stage opens its first scene.
 3. Open it again after an edit. The project comes back as its files describe it.
-4. Break or rename one of its files and open it. The dialog names the file and the problem, and whatever was open before stays as it was.
+4. While the dialog is up or a project is loading, nothing else reacts to the mouse, touch, wheel or keyboard. Closing the dialog gives up on the load.
+5. Break or rename one of its files and open it. The dialog names the file and the problem, whatever was open before stays as it was, and you can choose again.
 
 **Workspace**
 

@@ -16,7 +16,7 @@ for (const example of examples) {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.26">
+    <img alt="" src="${example.image}?v=0.0.31">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openExample(example.project)
@@ -72,11 +72,13 @@ const projectError = projectDialog.querySelector('[role=alert]')
 // Counts openings, so a slow load from an earlier opening can't replace the project.
 let dialogSession = 0
 
+// While this dialog is open, the browser keeps everything behind it from reacting.
 function openProjectDialog() {
   closeMenus()
   dialogSession++
   projectError.textContent = ''
   projectList.disabled = false
+  projectDialog.classList.remove('loading')
   projectDialog.showModal()
 }
 
@@ -85,35 +87,34 @@ for (const button of document.querySelectorAll('[data-open-project]')) {
 }
 
 for (const button of projectList.querySelectorAll('[data-project]')) {
-  button.onclick = async () => {
-    const session = dialogSession
-    projectList.disabled = true
-    projectError.textContent = ''
-    try {
-      const project = await loadProject(webFolder(button.dataset.project))
-      if (!projectDialog.open || session !== dialogSession) return
-      showProject(project)
-      projectDialog.close()
-    } catch (error) {
-      if (!projectDialog.open || session !== dialogSession) return
-      projectError.textContent = error.message
-      projectList.disabled = false
-      button.focus()
-    }
+  button.onclick = () => openProject(button.dataset.project)
+}
+
+// Closing the dialog during a load gives up on it. After a failure, the list can be used again.
+async function openProject(address) {
+  const session = dialogSession
+  const current = () => projectDialog.open && session === dialogSession
+  projectList.disabled = true
+  projectError.textContent = ''
+  try {
+    const project = await loadProject(webFolder(address))
+    if (!current()) return
+    showProject(project)
+    projectDialog.close()
+  } catch (error) {
+    if (!current()) return
+    projectError.textContent = error.message
+    projectList.disabled = false
+    projectDialog.classList.remove('loading')
+    projectList.querySelector(`[data-project="${address}"]`)?.focus()
   }
 }
 
-// An example opens straight away. If it can't, the dialog says why.
-async function openExample(address) {
-  const session = ++dialogSession
-  try {
-    const project = await loadProject(webFolder(address))
-    if (session === dialogSession) showProject(project)
-  } catch (error) {
-    if (session !== dialogSession) return
-    openProjectDialog()
-    projectError.textContent = error.message
-  }
+// An example opens straight away. The dialog blocks the page at once, but is only seen if loading is slow or fails.
+function openExample(address) {
+  openProjectDialog()
+  projectDialog.classList.add('loading')
+  openProject(address)
 }
 
 document.addEventListener('click', event => {

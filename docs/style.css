@@ -192,6 +192,9 @@ dt { font-weight: 600; margin-top: 18px; }
 #open-project fieldset { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
 #open-project fieldset button { justify-content: center; min-height: 44px; border: 1px solid #42655b; background: #19322c; color: var(--mint); font-weight: 600; }
 #open-project fieldset button:enabled:hover { border-color: var(--mint); }
+#open-project fieldset:disabled { opacity: .45; }
+#open-project.loading, #open-project.loading::backdrop { animation: appear .01s .3s both; }
+@keyframes appear { from { opacity: 0; } }
 #open-project [role=alert]:not(:empty) { margin-top: 16px; color: #ffb5a8; overflow-wrap: anywhere; }
 
 @media(max-width: 1000px) {
