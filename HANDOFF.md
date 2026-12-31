@@ -17,7 +17,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 1. Open the Planes project, then the Gallery by double-clicking Plane. Single-click Plane B. Stage stays on the Gallery while Vision shows Plane B, because selecting and opening are independent.
 2. Close both tabs. The lobby returns and the project stays loaded. Reloading the page discards every edit and starts empty.
-3. Drag a divider, or focus it and use the arrow keys. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
+3. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
 **Planes, for a world in layers**
 
@@ -35,7 +35,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 **Gallery, for references**
 
 1. Select Plane B. Vision separates its own position, z and size from the color, which comes from the main Plane.
-2. Choose Go to Plane in Gallery. Vision shows the main Plane's initial values and how many references each one changes.
+2. Choose the From Plane heading. Vision shows the main Plane's initial values. A small mint mark sits on each value that references share, and hovering it says how many change. The Gallery card has the same mark with the number of references.
 3. Change Color and return to Planes. All four planes change color and keep their own values.
 
 ## Project folder
@@ -66,7 +66,8 @@ scenes/planes.json   placed references: which main object, and only their own va
 ## Known problems
 
 - After editing a value in Vision, the first click on a Stage field doesn't focus it.
-- On narrow screens, one tap in Project switches to Vision, so the "Double-click to open" hint can't be followed. Use Open in Stage.
+- On narrow screens, one tap in Project switches to Vision, so double-clicking to open doesn't work there. Use Open in Stage.
+- A touch screen has no hover, so it shows the mark on a shared value but not the count.
 
 ## Where to work
 

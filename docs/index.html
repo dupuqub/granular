@@ -5,23 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular</title>
-  <link rel="icon" href="prompt.svg?v=0.0.15">
-  <link rel="stylesheet" href="style.css?v=0.0.15">
-  <script src="lobby.js?v=0.0.15" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.15">
-  <script src="project.js?v=0.0.15" defer></script>
-  <script src="references.js?v=0.0.15" defer></script>
-  <script src="camera.js?v=0.0.15" defer></script>
-  <script src="render.js?v=0.0.15" defer></script>
-  <script src="bird.js?v=0.0.15" defer></script>
-  <script src="arrows.js?v=0.0.15" defer></script>
-  <script src="scene.js?v=0.0.15" defer></script>
-  <script src="gallery.js?v=0.0.15" defer></script>
-  <script src="workspace.js?v=0.0.15" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.16">
+  <link rel="stylesheet" href="style.css?v=0.0.16">
+  <script src="lobby.js?v=0.0.16" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.16">
+  <script src="project.js?v=0.0.16" defer></script>
+  <script src="references.js?v=0.0.16" defer></script>
+  <script src="camera.js?v=0.0.16" defer></script>
+  <script src="render.js?v=0.0.16" defer></script>
+  <script src="bird.js?v=0.0.16" defer></script>
+  <script src="arrows.js?v=0.0.16" defer></script>
+  <script src="scene.js?v=0.0.16" defer></script>
+  <script src="gallery.js?v=0.0.16" defer></script>
+  <script src="workspace.js?v=0.0.16" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="shared" viewBox="0 0 24 24"><path d="M7 12 17 5M7 12l10 7"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8v4M2 19l3-8h18l-3 9H2Z"/></symbol>
   </svg>
   <header>
@@ -54,7 +55,7 @@
           </div>
         </details>
       </div>
-      <span class="version">v0.0.15</span>
+      <span class="version">v0.0.16</span>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -66,7 +67,6 @@
       <div class="pane">
         <div class="caption"></div>
         <div id="tree"></div>
-        <p class="hint">Select to inspect.<br>Double-click or press Enter to open in Stage.</p>
       </div>
     </aside>
     <div class="split" role="separator" tabindex="0" aria-label="Project width" aria-orientation="vertical"></div>
@@ -95,9 +95,11 @@
     <aside id="vision">
       <h2>Vision</h2>
       <div class="pane">
-        <div id="inspector"></div>
+        <div id="table">
+          <div id="inspector"></div>
+          <div id="names-divider" role="separator" tabindex="0" aria-label="Names width" aria-orientation="vertical"></div>
+        </div>
         <button id="open-item" hidden>Open in Stage →</button>
-        <p class="hint">Edits reset on reload.</p>
       </div>
     </aside>
   </main>
