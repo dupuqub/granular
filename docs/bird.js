@@ -150,11 +150,12 @@ function birdVertices() {
     [-.715, -.10, .31]
   ], [-.61, -.045, .3], colors.back)
 
+  // The legs reach the ground inside the feet, so the two never come apart.
   const leg = [
     [.036, -.15, .1581, .2263],
     [.084, -.15, .1581, .2263],
-    [.084, -.56, .1581, .2263],
-    [.036, -.56, .1581, .2263]
+    [.084, -.64, .1581, .2263],
+    [.036, -.64, .1581, .2263]
   ]
 
   // A crow's foot: three toes forward and one back. Each toe is a low ridge that ends in a claw of the same color.
@@ -187,8 +188,8 @@ function birdVertices() {
     }
 
     toe(0, .23)
-    toe(.75, .18)
-    toe(-.75, .18)
+    toe(.48, .18)
+    toe(-.48, .18)
     toe(Math.PI, .14)
   }
 
@@ -197,39 +198,46 @@ function birdVertices() {
     crowFoot(side)
   }
 
-  const innerWing = [
-    [.20, .14, .31],
-    [.20, .24, .06],
-    [.55, -.05, -.40],
-    [.55, -.13, -.39],
-    [.20, -.11, .15],
-    [.20, .00, .24]
-  ]
+  // The wings are wide open. Each is one solid: a shoulder, a blunt tip, and a root hidden in the body.
+  function wing(side, color) {
+    function point([x, y, z]) {
+      return [x * side, y, z]
+    }
 
-  const outerWing = [
-    [.44, .14, .31],
-    [.51, .24, .06],
-    [.75, -.05, -.40],
-    [.75, -.13, -.39],
-    [.65, -.11, .15],
-    [.53, .00, .24]
-  ]
+    // Both outlines go shoulder, front of the tip, back of the tip, back of the root, front of the root.
+    const top = [
+      [.62, .30, .24],
+      [.98, .14, -.06],
+      [.92, .06, -.34],
+      [.20, .08, -.24],
+      [.20, .24, .30]
+    ].map(point)
 
-  const innerHub = [.30, .045, .035]
-  const outerHub = [.59, .045, .035]
+    const bottom = [
+      [.64, .00, .18],
+      [.98, .02, -.06],
+      [.92, .00, -.34],
+      [.20, -.08, -.24],
+      [.20, -.08, .24]
+    ].map(point)
 
-  function mirror([x, y, z]) {
-    return [-x, y, z]
+    const inside = point([.58, .07, 0])
+
+    for (const face of [top, bottom]) {
+      for (let index = 1; index < face.length - 1; index++) {
+        triangle(face[0], face[index], face[index + 1], inside, color)
+      }
+    }
+
+    for (let index = 0; index < top.length; index++) {
+      const next = (index + 1) % top.length
+      triangle(top[index], top[next], bottom[index], inside, color)
+      triangle(top[next], bottom[next], bottom[index], inside, color)
+    }
   }
 
-  panel(innerWing, outerWing, innerHub, outerHub, colors.left)
-  panel(
-    innerWing.map(mirror),
-    outerWing.map(mirror),
-    mirror(innerHub),
-    mirror(outerHub),
-    colors.right
-  )
+  wing(1, colors.left)
+  wing(-1, colors.right)
 
   // Center the bird once so its bounding sphere fits at every angle.
   const minimum = [Infinity, Infinity, Infinity]
