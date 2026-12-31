@@ -30,6 +30,7 @@
 #tree summary::before { content: '+'; margin-right: 9px; }
 #tree details[open] summary::before { content: '−'; }
 #tree button { padding: 8px 12px 8px 31px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
+#tree summary button { display: inline-block; width: auto; padding: 0; }
 #tree button[aria-pressed=true], #switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
 #workspace button:hover:enabled { color: var(--mint); }
 #open-item, #tabs button { font-size: 12px; padding: 9px 12px; }
@@ -88,14 +89,16 @@
 @media(max-width: 800px) {
   .scene-picture > .scene-bird { width: 84px; height: 84px; }
 }
-.gallery { height: 100%; display: flex; flex-direction: column; }
-.gallery > .scene { flex: 1; height: auto; min-height: 0; }
-.gallery-cards { flex: none; display: flex; gap: 10px; padding: 10px; overflow-x: auto; border-top: 1px solid var(--line); }
-.gallery button { flex: none; width: 150px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
-.gallery button[aria-pressed=true] { border-color: var(--mint); }
+.gallery { height: 100%; }
+.gallery > .scene { position: relative; }
+.gallery-back { position: absolute; z-index: 1; top: 10px; left: 10px; padding: 6px 10px; border: 1px solid var(--line); background: var(--bg); font-size: 12px; }
+@media(pointer: coarse) { .gallery-back { padding: 10px 12px; } }
+.gallery-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; padding: 14px; }
+.gallery-cards button { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
+.gallery-cards button[aria-pressed=true] { border-color: var(--mint); }
 .gallery-cards canvas { width: 100%; aspect-ratio: 9 / 5.8; }
-.gallery button > span svg { width: 13px; height: 13px; color: var(--mint); }
-.gallery button > span { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--muted); }
+.gallery-cards button > span svg { width: 13px; height: 13px; color: var(--mint); }
+.gallery-cards button > span { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--muted); }
 /* Names on the left, values on the right. One divider crosses every row and hides behind the headings. */
 #table { position: relative; border-bottom: 1px solid var(--line); }
 :is(#inspector, #editor) > .caption {

@@ -15,7 +15,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 **Workspace**
 
-1. Open the Planes project, then the Gallery by double-clicking Plane. Single-click Plane B. Stage stays on the Gallery while Vision shows Plane B, because selecting and opening are independent.
+1. Open the Planes project, then choose Gallery in Project. Single-click Plane B. Stage stays on the Gallery while Vision shows Plane B, because selecting and opening are independent.
 2. Close both tabs. The lobby returns and the project stays loaded. Reloading the page discards every edit and starts empty.
 3. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
@@ -46,7 +46,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 2. Change its Rotation z. Only Plane B turns, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
 3. Choose the Plane heading in Vision to see the main Plane in the Gallery. Change its Rotation z. Every plane without a dot there turns.
 4. Drag a square on Plane B. That axis of Scale gets a dot when it differs from the main Plane.
-5. In the Gallery, choose Crow. Its model fills Stage. Turn, pan and zoom it as in a scene. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
+5. Choose Gallery in Project. Every main object is in a box. Choose Crow: its model takes the whole Stage and the tab says Gallery / Crow. Turn, pan and zoom it as in a scene. ← Gallery, or Gallery in Project, goes back to the boxes. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
 
 ## Project folder
 
@@ -110,7 +110,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [projects/](docs/projects) | The sample project's files. Only the lobby's example and the Open project list name the folder. The loader and the workspace don't |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
-| [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object, and the chosen one's model |
+| [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object in a box, and the open one's model |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
 | [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |

@@ -204,7 +204,10 @@ function showWholeScene() {
 function refreshStage() {
   if (!active) return
   const view = pieces.get(active).view
-  if (view) view.refresh(selected)
+  if (view) {
+    view.refresh(selected)
+    if (view.title) pieces.get(active).tab.firstChild.textContent = view.title()
+  }
   else if (selected?.id && mainOf(active) === selected) showFields(find('#editor'), active)
 }
 // A scene shows its actors and the Gallery shows main objects. Everything else still shows its fields.
@@ -216,9 +219,14 @@ function showInStage(item) {
   const piece = pieces.get(item)
   piece.view ||= item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, depthChanged: showDimensions })
-    : createGalleryView(projectItems.filter(other => other.id), { choose: inspect, depthChanged: showDimensions })
+    : createGalleryView(projectItems.filter(other => other.id), { choose: inspect, changed: galleryChanged, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
+}
+
+function galleryChanged() {
+  refreshStage()
+  showDimensions()
 }
 
 function actorChanged(actor) {
@@ -280,7 +288,18 @@ function showProject(project) {
     if (!groups.has(item.group)) {
       const group = document.createElement('details')
       group.open = true
-      group.append(element('summary', item.group))
+      const summary = element('summary', item.id ? '' : item.group)
+      if (item.id) {
+        // The name opens the Gallery. The sign beside it still folds the list.
+        const name = element('button', gallery.name)
+        name.onclick = event => {
+          event.preventDefault()
+          openItem(gallery)
+          pieces.get(gallery).view.open(null)
+        }
+        summary.append(name)
+      }
+      group.append(summary)
       groups.set(item.group, group)
       find('#tree').append(group)
     }
@@ -298,7 +317,7 @@ find('#open-item').onclick = () => openItem(selected)
 const dimensions = find('#dimensions')
 function showDimensions() {
   const view = active && pieces.get(active).view
-  dimensions.hidden = !view?.setDepth
+  dimensions.hidden = (view?.getDepth?.() ?? null) === null
   if (dimensions.hidden) return
   for (const button of dimensions.children) {
     button.setAttribute('aria-pressed', Number(button.dataset.depth) === view.getDepth())
@@ -324,7 +343,11 @@ function activate(item) {
 }
 function openItem(item) {
   if (!item) return
-  if (item.id) item = gallery // A main object is seen in the Gallery.
+  if (item.id) { // A main object is seen in the Gallery.
+    openItem(gallery)
+    pieces.get(gallery).view.open(item)
+    return
+  }
   showZone('stage')
   if (!opened.includes(item)) {
     opened.push(item)
