@@ -71,7 +71,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material's base color, opacity and single or double side.
 - Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: textures, vertex colors, glowing or cut-out materials, skeletons, animations, shape keys, compression, lights and unknown extensions.
 - Roughness and metalness are ignored, because they do nothing without lights.
-- crow.glb is the corner bird's shape and colors, standing on y 0. It was exported once from bird.js, which still draws the corner bird. A change to one doesn't reach the other.
+- crow.glb is one closed surface with the corner bird's proportions and colors, standing on y 0. bird.js still draws the corner bird on its own, from separate pieces. A change to one doesn't reach the other.
 
 ## Provisional choices in the code
 
