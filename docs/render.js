@@ -22,12 +22,6 @@ function cameraMatrix(view, aspect) {
   return new Float32Array([...column(0), ...column(1), ...column(2), ...last])
 }
 
-// Where a world position lands on the canvas, from 0 to 1. Labels use it.
-function projectToCanvas(m, x, y, z) {
-  const row = i => m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i]
-  return { left: (row(0) / row(3) + 1) / 2, top: (1 - row(1) / row(3)) / 2, visible: row(3) > 0 }
-}
-
 function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: true })
   if (!gl) return null
@@ -64,7 +58,6 @@ function createRenderer(canvas) {
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 
-  // Returns the camera it used, so labels can follow the same view.
   return function draw(planes, view, outlined) {
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio))
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * devicePixelRatio))
@@ -92,6 +85,5 @@ function createRenderer(canvas) {
         gl.drawArrays(gl.LINE_LOOP, 0, 4)
       }
     }
-    return matrix
   }
 }

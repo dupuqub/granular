@@ -13,7 +13,7 @@ function referencesTo(main) {
 function followersOf(main, key) {
   return referencesTo(main).filter(actor => !(key in actor.values))
 }
-// What render and collision read: one complete plane, whoever owns each value.
+// What rendering reads, and what collision will read: one complete plane, whoever owns each value.
 function planeFrom(item) {
   const { X = 0, Y = 0, Z = 0, Width, Height, Color } = valuesOf(item)
   return { name: item.name, x: X, y: Y, z: Z, width: Width, height: Height, color: Color }
