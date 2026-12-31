@@ -1,16 +1,19 @@
 # Granular
 
-[Open the lobby](https://dupuqub.github.io/granular/) · [Design brief](design/intent.md) · [Lobby notes](design/lobby.md) · [AI collaboration guide](AGENTS.md)
+[Open the live site](https://dupuqub.github.io/granular/) · [Design brief](design/intent.md) · [Handoff](HANDOFF.md) · [AI collaboration guide](AGENTS.md)
 
-Granular is a browser-first JavaScript game engine project. We want authors to control what happens inside a simulation step and players to be able to investigate it.
+Granular is a browser-first JavaScript game engine project. Authors know when each thing happens inside a simulation step, and control it. Players who are curious can investigate it.
 
-**Today** you can resize Project and Vision, inspect and edit temporary sample properties, open Stage tabs, explore the lobby and read three mechanic studies. You can also open the Planes scene to see still planes at different z, flat or in perspective, and which pairs are in contact. The planes are references to one main Plane in the Gallery, so changing its color changes them all. The site is a prototype. Nothing moves on its own, and it reads or writes no project files.
+**Today** the site is a prototype of the workspace. It has a scene of still planes, a first Gallery and three mechanic studies to read. Nothing moves on its own, and no project is saved or loaded.
 
-## Start here
+## Where to read
 
-- Read [the design brief](design/intent.md) for agreed direction and questions we still need to answer.
-- Read [the lobby notes](design/lobby.md) for what the current interface is testing.
-- Read [AGENTS.md](AGENTS.md) before making changes with an AI assistant.
+| Question | Home |
+| --- | --- |
+| What is decided, and what is open? | [Design brief](design/intent.md) |
+| What works now, and where is the code? | [Handoff](HANDOFF.md) |
+| What is the first screen testing? | [Lobby notes](design/lobby.md) |
+| How should an AI assistant work here? | [AGENTS.md](AGENTS.md) |
 
 ## Preview
 
@@ -22,8 +25,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 Open [localhost:8000](http://127.0.0.1:8000/). Opening `docs/index.html` directly also works. There is no installation or build step.
 
-## Check changes
-
-- Run `git diff --check` and review `git status --short`.
-- Check the [first-visit walkthrough](design/lobby.md#walkthrough) at desktop and phone widths.
-- GitHub Pages publishes `main` → `/docs`. Use relative asset paths. Everything in this repository is public, including design notes outside the Pages directory.
+GitHub Pages publishes `docs/` from `main`. Everything in this repository is public, including the design notes. Before publishing, follow the [release checks](HANDOFF.md#release-checks).

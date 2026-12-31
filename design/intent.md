@@ -1,41 +1,47 @@
 # Granular design brief
 
-## Working direction
+This is the home for decisions and open questions about the engine. The needs behind them, with the situations that uncovered them and suggestions not yet agreed, are in [What Granular needs to give an author](https://claude.ai/artifact/XwFhhUpUZkoQ8mcBjJcy3E). That document is private to the owner. If you can't open it, ask.
 
-**Browser first.** Granular should be usable from a browser. A desktop installation cannot be a prerequisite for the core workflow.
+## Goals
 
-**Comfort matters.** A developer returning after six months should be able to find a rule, read its conditions and change it without tracing unrelated systems. When two designs work, consider which one is easier to understand and maintain. Give performance concerns a concrete example before trading away clarity.
+- **Author control.** The author can see when each event in a step happens, which state is visible then, and what changes it. The author decides the order. No order is the correct one, and Granular never hides or imposes one.
+- **Player understanding.** Players who want to investigate a mechanic can tell what triggered during a step, and in what order.
+- **Comfort.** A developer returning after six months can find a rule, read its conditions and change it without tracing unrelated systems. Give performance concerns a concrete example before trading away clarity.
 
-**Simulation and rendering have separate jobs.** JavaScript game logic owns the state of the game. The initial 3D renderer will target WebGL 2. A renderer should be able to read a description of the world without game logic depending on WebGL objects. The renderer library, data format, timing model and handling of 2D scenes are open questions.
+## Decided
 
-**One repository for now.** Keep changes to the two sides easy to review together. Keep their responsibilities distinct even while they live here. There is no engine implementation yet.
+- **Browser first.** The core workflow never requires a desktop installation.
+- **Good for every project, or not in Granular.** If something isn't good for every project, it isn't good for any project. A list of contact pairs under one example scene fails this test. Tools that work in any scene pass it.
+- **The owner leads UI and interaction.** Use a concrete interaction to discuss what the engine must expose.
+- **Simulation and rendering have separate jobs.** JavaScript game logic owns the state. A renderer reads a description of the world, and logic never depends on WebGL objects. The first renderer uses WebGL 2.
+- **The world is always 3D.** A 2D game is that world flattened into layers, like a cake: x and y form the plane, and each layer sits at a z distance. The camera shows it flat or in true perspective.
+- **A project is a folder of small, manageable files,** so it is easy to record, maintain and load.
+- **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position and size. Changing the main object changes every reference, and the interface must make that clear. A forest is many trees that share one main tree.
+- **The Gallery shows every main object, and is their source.** Authors use it to check that shaders, textures, lights and behaviors work, and to see an object's initial values.
+- **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
 
-**Design the experience together.** The project owner leads UI and interaction decisions. Use a concrete interaction to discuss what the engine must expose. A sketch can change without committing the engine to a particular architecture.
+## Being worked out
 
-## Established goals
-
-- **Author control.** The developer needs to know when a collision is detected, which state is visible then, and when a response changes that state.
-- **Player understanding.** Players who want to investigate a mechanic should be able to tell what triggered during a step and in what order.
+- **Collision is a separate job from rendering.** It has its own layers, which are really labels, in 2D and 3D alike.
+- **Contact and z.** Things in different z layers have no contact. The author may be able to flatten z for collision too, perhaps only for some layers or actors.
+- **Gyms and testing grounds** are probably not the engine's concern, because each one is unique to its game.
 
 ## Two moving-wall cases
 
-Assume a player is touching the left face of a wall and wants to jump left.
+Use these to discuss any step tool. A player touches the left face of a wall and wants to jump left.
 
-### The wall is moving left with the jump
+**The wall moves left, with the jump.** The wall could carry the player before launch, and the jump could also inherit some of its velocity. Two orders could give the same position after one step but different velocities entering the next. A useful explanation separates the wall's movement, the player's movement while in contact, the launch, and any correction after it.
 
-The wall could carry the player left before launch. The jump could also inherit some of the wall’s velocity. If both rules apply, how much motion does each contribute, and when? Two sequences could produce the same position after one step but different velocities entering the next.
+**The wall moves right, away from the player.** This is the example in the lobby. A contact check before the wall moves finds the wall. A check afterwards can find a gap. The jump may read either one.
 
-A useful explanation for the player would distinguish the wall’s displacement, the player’s displacement while in contact, the launch impulse, and any correction made after launch.
-
-### The wall moves right, away from the player
-
-This is the example in the lobby. A contact check at the start of the step can find the wall. If the wall then moves right and the player stays put, a later check can find a gap. Which observation should a jump request use?
+Which contact allows the jump, and when the wall affects the player, are choices for each game's author. Granular's job is to make them visible and changeable.
 
 ## Open questions
 
-1. Which observation of contact, if any, authorizes the jump?
-2. When does motion from the wall affect position, velocity, or both?
-3. What should a player be able to inspect to distinguish those cases?
-4. What changes if the wall reverses direction during that step?
-
-This example is a design question. There is no prescribed outcome yet. Timing, execution order, representation, tooling and the player interface remain open.
+1. How does an author read a step's events, and where do they change the order?
+2. Does a new project start with a visible, editable order, or with none?
+3. What can a player explore without becoming an author?
+4. Is a main object edited only in the Gallery, or also from inside a scene with a clear warning?
+5. Is flattened collision set for a group, or carried by each actor?
+6. What are the project's file format and timing model?
+7. What should Vision show for a scene or an actor, and what should Stage show for items that aren't drawn yet?
