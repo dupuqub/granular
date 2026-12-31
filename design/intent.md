@@ -17,13 +17,19 @@
 - **Author control.** The developer needs to know when a collision is detected, which state is visible then, and when a response changes that state.
 - **Player understanding.** Players who want to investigate a mechanic should be able to tell what triggered during a step and in what order.
 
-## A question to keep testing
+## Two moving-wall cases
 
-A player jumps from a moving wall. The wall travels in the same direction as the jump.
+Assume a player is touching the left face of a wall and wants to jump left.
 
-Imagine the player is touching the wall at the start of the step. The wall moves away before the player moves. A contact query made now could report a gap. A query made at the beginning could have reported contact. The same input might produce different results before we even consider jump speed.
+### The wall is moving left with the jump
 
-If the jump does happen, the final position alone may not explain it. The wall might have carried the player before launch, or the jump might have inherited velocity. Those can look identical for one step and diverge on the next.
+The wall could carry the player left before launch. The jump could also inherit some of the wall’s velocity. If both rules apply, how much motion does each contribute, and when? Two sequences could produce the same position after one step but different velocities entering the next.
+
+A useful explanation for the player would distinguish the wall’s displacement, the player’s displacement while in contact, the launch impulse, and any correction made after launch.
+
+### The wall moves right, away from the player
+
+This is the example in the lobby. A contact check at the start of the step can find the wall. If the wall then moves right and the player stays put, a later check can find a gap. Which observation should a jump request use?
 
 ## Open questions
 
