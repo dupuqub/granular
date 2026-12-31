@@ -74,6 +74,13 @@ function glbVersion(x) {
   throw new Error(`needs a newer glTF version (${x}) than Granular reads (2.0).`)
 }
 
+// A .glb file says how long it is in its first bytes. A server that compresses it can't say.
+function glbSize(bytes) {
+  if (bytes.length < 12) return 0
+  const data = new DataView(bytes.buffer, bytes.byteOffset)
+  return data.getUint32(0, true) === 0x46546c67 ? data.getUint32(8, true) : 0
+}
+
 function glbFile(buffer) {
   const d = new DataView(buffer)
   if (d.byteLength < 4 || d.getUint32(0, true) !== 0x46546c67) throw new Error('is not a .glb file.')

@@ -236,7 +236,7 @@ function createRenderer(canvas) {
     gl.viewport(0, 0, canvas.width, canvas.height)
   }
 
-  return function draw(placements, view, outlined) {
+  function fitCanvas() {
     const bounds = canvas.getBoundingClientRect()
     const width = bounds.width || 1
     const height = bounds.height || 1
@@ -249,6 +249,11 @@ function createRenderer(canvas) {
     gl.clearColor(...background, 1)
     gl.depthMask(true)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    return { width, height }
+  }
+
+  function draw(placements, view, outlined) {
+    const { width, height } = fitCanvas()
     const camera = createCamera(view, width, height)
     gl.uniformMatrix4fv(cameraUniform, false, depthMatrix(placements, camera))
 
@@ -269,4 +274,21 @@ function createRenderer(canvas) {
 
     return { camera }
   }
+
+  let flat = null
+  const flatDrawing = () => flat ||= createFlatDrawing(gl)
+
+  // Text and boxes over the whole canvas, in its own pixels from the top left. text.js says what a mark is.
+  draw.page = marks => {
+    const { width, height } = fitCanvas()
+    gl.disable(gl.DEPTH_TEST)
+    gl.disable(gl.CULL_FACE)
+    flatDrawing().draw(marks, new Float32Array([
+      2 / width, 0, 0, 0, 0, -2 / height, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1
+    ]), canvas.width / width)
+    gl.enable(gl.DEPTH_TEST)
+    gl.useProgram(program)
+  }
+  draw.textWidth = (text, size) => flatDrawing().widthOf(text, size)
+  return draw
 }

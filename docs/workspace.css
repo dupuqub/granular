@@ -89,6 +89,11 @@
 @media(max-width: 800px) {
   .scene-picture > .scene-bird { width: 84px; height: 84px; }
 }
+.log { height: 100%; overflow: auto; }
+.log > canvas { position: sticky; top: 0; display: block; width: 100%; height: 100%; }
+.log:focus-visible { outline-offset: -2px; }
+/* While a project loads, everything but the log rests. */
+[inert] { opacity: .45; }
 .gallery { height: 100%; }
 .gallery > .scene { position: relative; }
 .gallery-back { position: absolute; z-index: 1; top: 10px; left: 10px; padding: 6px 10px; border: 1px solid var(--line); background: var(--bg); font-size: 12px; }

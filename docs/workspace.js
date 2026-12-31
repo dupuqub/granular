@@ -4,6 +4,10 @@ const workspace = find('#workspace')
 const pieces = new Map()
 // The Gallery is a place in Stage, not part of the project's data. It shows every main object.
 const gallery = { name: 'Gallery' }
+// The loading log is a tab like any other. There is only one, and each load starts it over.
+const logItem = { name: 'Log' }
+let loading = null // The log of the load that is going on.
+let cameFrom = null
 let selected = null
 let active = null
 const opened = []
@@ -213,7 +217,7 @@ function refreshStage() {
 // A scene shows its actors and the Gallery shows main objects. Everything else still shows its fields.
 function showInStage(item) {
   const editor = find('#editor')
-  const drawn = !!item.actors || item === gallery
+  const drawn = !!item.actors || item === gallery || item === logItem
   editor.classList.toggle('has-scene', drawn)
   if (!drawn) return showFields(editor, item)
   const piece = pieces.get(item)
@@ -262,23 +266,54 @@ function addToTree(item, group, nested) {
   group.append(button)
 }
 
-// Replaces whatever is open with a project that loadProject has already checked.
+// While a project loads, only the log and its tab react.
+function blockWorkspace(blocked) {
+  const tabs = opened.filter(item => item !== logItem).map(item => pieces.get(item).tab)
+  const zones = [...workspace.children].filter(zone => zone.id !== 'stage')
+  for (const part of [find('header'), find('.stage-head'), ...zones, ...tabs]) part.inert = blocked
+}
+
+function startLoading() {
+  cameFrom = active
+  if (!pieces.has(logItem)) pieces.set(logItem, { view: createLogView() })
+  const { view } = pieces.get(logItem)
+  loading = view.startOver()
+  openItem(logItem)
+  blockWorkspace(true)
+  view.root.focus()
+  return loading
+}
+
+function endLoading() {
+  loading = null
+  blockWorkspace(false)
+}
+
+// Closing the log during a load gives up on the load, and shows again what was there before.
+function giveUp() {
+  loading.stopped = true
+  endLoading()
+  closeTab(logItem)
+  if (opened.includes(cameFrom)) activate(cameFrom)
+}
+
+// Replaces everything but the log with a project that loadProject has already checked.
 function showProject(project) {
   // Browsers limit how many WebGL pictures exist at once, so free the old project's, closed tabs included.
-  for (const { view } of pieces.values()) {
-    if (!view) continue
+  for (const [item, { view }] of pieces) {
+    if (!view || item === logItem) continue
     for (const canvas of view.root.querySelectorAll('canvas')) {
       const gl = canvas.getContext('webgl2')
       gl?.getExtension('WEBGL_lose_context')?.loseContext()
     }
   }
-  active = null
+  const logPiece = pieces.get(logItem)
   selected = null
-  opened.length = 0
+  opened.splice(0, opened.length, logItem)
   pieces.clear()
+  pieces.set(logItem, logPiece)
   pieces.set(gallery, {})
-  find('#tabs').replaceChildren()
-  find('#editor').replaceChildren()
+  find('#tabs').replaceChildren(logPiece.tab)
   find('#tree').replaceChildren()
 
   projectItems = project.items
@@ -309,7 +344,6 @@ function showProject(project) {
   }
   workspace.classList.add('has-project')
   inspect(project.firstScene)
-  openItem(project.firstScene)
 }
 find('#open-item').onclick = () => openItem(selected)
 
@@ -341,6 +375,13 @@ function activate(item) {
   } else find('#editor').replaceChildren()
   showDimensions()
 }
+function closeTab(item) {
+  const index = opened.indexOf(item)
+  opened.splice(index, 1)
+  pieces.get(item).tab.remove()
+  pieces.get(item).tab = null
+  if (active === item) activate(opened[index] || opened[index - 1] || null)
+}
 function openItem(item) {
   if (!item) return
   if (item.id) { // A main object is seen in the Gallery.
@@ -356,13 +397,7 @@ function openItem(item) {
     title.onclick = () => activate(item)
     const close = element('button', '×')
     close.setAttribute('aria-label', 'Close ' + item.name)
-    close.onclick = () => {
-      const index = opened.indexOf(item)
-      opened.splice(index, 1)
-      pieces.get(item).tab.remove()
-      pieces.get(item).tab = null
-      if (active === item) activate(opened[index] || opened[index - 1] || null)
-    }
+    close.onclick = () => item === logItem && loading ? giveUp() : closeTab(item)
     pieces.get(item).tab.append(title, close)
     find('#tabs').append(pieces.get(item).tab)
   }

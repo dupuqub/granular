@@ -6,17 +6,35 @@ let projectItems = []
 // the one this returns, so another kind of folder can use the same loader.
 function webFolder(address) {
   const folder = address.endsWith('/') ? address : address + '/'
-  return async function read(path) {
+  return async function read(path, arrived) {
     if (location.protocol === 'file:') {
       throw new Error('This page was opened from disk, so the browser can\'t read project files. Open Granular from its web address.')
     }
     try {
       const response = await fetch(folder + path.split('/').map(encodeURIComponent).join('/'), { cache: 'no-cache' })
-      if (response.ok) return await response.arrayBuffer()
+      if (response.ok) return await readBody(response, arrived)
     } catch {
       throw new Error(`Could not read ${path} over the network.`)
     }
     throw new Error(`Could not open ${path} in the project folder.`)
+  }
+}
+
+// Tells how much has arrived, from 0 to 1, or null when the size isn't known.
+// For a compressed file the server gives the compressed size, which can't be compared with what arrives here.
+async function readBody(response, arrived) {
+  const comparable = response.type === 'basic' && !response.headers.has('content-encoding')
+  let size = comparable ? Number(response.headers.get('content-length')) : 0
+  let count = 0
+  const chunks = []
+  const reader = response.body.getReader()
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) return new Blob(chunks).arrayBuffer()
+    chunks.push(value)
+    count += value.length
+    size ||= glbSize(chunks[0])
+    arrived(count <= size ? count / size : null)
   }
 }
 
@@ -25,16 +43,21 @@ const vectors = ['position', 'rotation', 'scale']
 const axisNames = ['x', 'y', 'z']
 
 // Reads and checks every file before returning, so a broken project never opens halfway.
+// Each file is a step in the log, checks included, so a problem shows on the line of the file that has it.
 // A main object's id is its file name. A reference names that id in main, and holds only its own values.
 // The files hold only what the author decided. Group is the workspace's own word.
-async function loadProject(read) {
-  async function readFile(path) {
-    const bytes = await read(path)
-    try {
-      return JSON.parse(new TextDecoder().decode(bytes))
-    } catch {
-      throw new Error(`${path} contains invalid JSON.`)
-    }
+async function loadProject(read, log) {
+  function readFile(path, check) {
+    return log.run(path, async arrived => {
+      const bytes = await read(path, arrived)
+      let data
+      try {
+        data = JSON.parse(new TextDecoder().decode(bytes))
+      } catch {
+        throw new Error(`${path} contains invalid JSON.`)
+      }
+      return check(data)
+    })
   }
 
   function checkName(item, path) {
@@ -92,52 +115,61 @@ async function loadProject(read) {
     if (!inside) throw new Error(`${path} names ${file}, which is not inside the project folder.`)
   }
 
-  const project = await readFile('project.json')
-  if (project?.format === 1) {
-    throw new Error('This project uses format 1, from before Granular v0.0.25. This version opens format 2, where each main object names a .glb file.')
-  }
-  if (project?.format !== 2) throw new Error('The format in project.json must be 2.')
-  checkName(project, 'project.json')
-  checkList(project.scenes, 'scenes')
-  checkList(project.actors, 'actors')
-  if (!project.scenes.length) throw new Error('project.json needs at least one scene.')
-  if (!project.scenes.includes(project.firstScene)) {
-    throw new Error('In project.json, firstScene must name a file listed in scenes.')
-  }
+  const project = await readFile('project.json', project => {
+    if (project?.format === 1) {
+      throw new Error('This project uses format 1, from before Granular v0.0.25. This version opens format 2, where each main object names a .glb file.')
+    }
+    if (project?.format !== 2) throw new Error('The format in project.json must be 2.')
+    checkName(project, 'project.json')
+    checkList(project.scenes, 'scenes')
+    checkList(project.actors, 'actors')
+    if (!project.scenes.length) throw new Error('project.json needs at least one scene.')
+    if (!project.scenes.includes(project.firstScene)) {
+      throw new Error('In project.json, firstScene must name a file listed in scenes.')
+    }
+    return project
+  })
+  const scenePath = id => `scenes/${id}.json`
+  const actorPath = id => `actors/${id}.json`
+  log.expect([...project.scenes.map(scenePath), ...project.actors.map(actorPath)])
 
   const items = []
   for (const id of project.scenes) {
-    const path = `scenes/${id}.json`
-    const scene = await readFile(path)
-    checkName(scene, path)
-    if (!Array.isArray(scene.actors)) throw new Error(`${path} needs an array of actors.`)
-    const actors = scene.actors.map((actor, index) => {
-      const where = `Actor ${index + 1} in ${path}`
-      checkName(actor, where)
-      checkKeys(actor, ['name', 'main', ...vectors], where)
-      const { name, main } = actor
-      if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
-      if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
-      const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
-      return { group: 'Actors', name, main, values: { ...start, ...readValues(actor, vectors, where) } }
-    })
-    items.push({ group: 'Scenes', name: scene.name, values: {}, actors })
+    const path = scenePath(id)
+    items.push(await readFile(path, scene => {
+      checkName(scene, path)
+      if (!Array.isArray(scene.actors)) throw new Error(`${path} needs an array of actors.`)
+      const actors = scene.actors.map((actor, index) => {
+        const where = `Actor ${index + 1} in ${path}`
+        checkName(actor, where)
+        checkKeys(actor, ['name', 'main', ...vectors], where)
+        const { name, main } = actor
+        if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
+        if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
+        const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
+        return { group: 'Actors', name, main, values: { ...start, ...readValues(actor, vectors, where) } }
+      })
+      return { group: 'Scenes', name: scene.name, values: {}, actors }
+    }))
   }
 
   const firstScene = items[project.scenes.indexOf(project.firstScene)]
   const shapes = new Map() // Main objects that name the same file share one shape.
   for (const id of project.actors) {
-    const path = `actors/${id}.json`
-    const actor = await readFile(path)
-    checkName(actor, path)
-    checkKeys(actor, ['name', 'file', 'rotation', 'scale'], path)
-    const { name, file } = actor
-    checkModelPath(file, path)
-    if (!shapes.has(file)) shapes.set(file, readGlb(await read(file), file))
-    const values = {
-      'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0,
-      'scale.x': 1, 'scale.y': 1, 'scale.z': 1,
-      ...readValues(actor, ['rotation', 'scale'], path)
+    const path = actorPath(id)
+    const { name, file, values } = await readFile(path, actor => {
+      checkName(actor, path)
+      checkKeys(actor, ['name', 'file', 'rotation', 'scale'], path)
+      checkModelPath(actor.file, path)
+      const values = {
+        'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0,
+        'scale.x': 1, 'scale.y': 1, 'scale.z': 1,
+        ...readValues(actor, ['rotation', 'scale'], path)
+      }
+      return { name: actor.name, file: actor.file, values }
+    })
+    if (!shapes.has(file)) {
+      shapes.set(file, await log.run(file, async arrived => readGlb(await read(file, arrived), file)))
     }
     items.push({ id, group: 'Gallery', name, file, shape: shapes.get(file), values })
     // A placed Actor keeps only what differs from its main object.
@@ -147,5 +179,5 @@ async function loadProject(read) {
       }
     }
   }
-  return { name: project.name, firstScene, items }
+  return { name: project.name, firstScene, items, shapes: [...shapes.values()] }
 }

@@ -9,10 +9,11 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 **Empty start and loading**
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
-2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Project lists its items and Stage opens its first scene.
+2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Stage shows the loading log, and Project then lists the items. No scene opens by itself: double-click one in Project, or use Open in Stage.
 3. Open it again after an edit. The project comes back as its files describe it.
-4. While the dialog is up or a project is loading, nothing else reacts to the mouse, touch, wheel or keyboard. Closing the dialog gives up on the load.
-5. Break or rename one of its files and open it. The dialog names the file and the problem, whatever was open before stays as it was, and you can choose again.
+4. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
+5. Break or rename one of its files and open it. The log stays in front with that file's line, the reason, and "project not loaded". Whatever was open before stays as it was, and you can open a project again.
+6. The log's tab stays until you close it. Loading again reuses it.
 
 **Workspace**
 
@@ -66,6 +67,13 @@ scenes/planes.json   placed references: which main object, position, and only wh
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
 - `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That, New project and saving are not built.
 
+## The loading log
+
+- One line per real step, in the order it happens: project.json, each scene, each Actor followed by its model if no earlier Actor used it, then preparing for drawing. Each line starts with the local time at which its step started.
+- A bar only fills by what is known. GitHub Pages compresses files, so their size can't be compared with what arrives. A .glb file says its own length, so models still show a percentage. A .json file goes from loading to done.
+- Nothing is slowed down to be seen. The sample takes a blink.
+- The log is drawn by the Stage's renderer. `draw.page(marks)` in render.js takes text and boxes in pixels. text.js draws them through any matrix, so Scenes can use it later. There is no text Actor yet, and text only runs from left to right.
+
 ## 3D files
 
 Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +x, in meters. The engine's axes are the same, so nothing is converted.
@@ -110,6 +118,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [projects/](docs/projects) | The sample project's files. Only the lobby's example and the Open project list name the folder. The loader and the workspace don't |
+| [log.js](docs/log.js) | The loading log: its lines, and how they look |
+| [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
 | [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object in a box, and the open one's model |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |

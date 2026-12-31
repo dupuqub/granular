@@ -120,6 +120,19 @@ function hardEdges(part) {
   return result
 }
 
+// Finds every edge before the first picture needs them. Lets the page draw in between when it takes long.
+async function prepareShapes(shapes, arrived) {
+  const parts = shapes.flatMap(shape => shape.parts)
+  let rested = performance.now()
+  for (const [i, part] of parts.entries()) {
+    hardEdges(part)
+    arrived((i + 1) / parts.length)
+    if (performance.now() - rested < 16) continue
+    await new Promise(resolve => setTimeout(resolve))
+    rested = performance.now()
+  }
+}
+
 function flatAxis(shape) {
   const { min, max } = shape.box
   const sizes = max.map((value, i) => value - min[i])
