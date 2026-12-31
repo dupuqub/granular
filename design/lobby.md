@@ -2,6 +2,12 @@
 
 The lobby is a sketch of the first screen a person sees after opening Granular. Everything here is provisional.
 
+## Inside the engine
+
+The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View, Help and Appearance. The footer reports the project state and the current collection size. Keep design discussions in the repository.
+
+The dark palette pairs mint controls with the orange square character. Nunito carries the main labels, and JetBrains Mono identifies commands and status. Both fonts are bundled with their OFL licenses in [fonts](../docs/fonts). Appearance previews three provisional logos. Only the logo preference is saved locally, when browser storage is available.
+
 ## What the placement is testing
 
 | Visitor's intention | Current placement | Question |
@@ -25,7 +31,9 @@ The lobby offers examples first because a new visitor has no project history. Th
 2. Open each example. Read both cases, then use Escape or Close to return to the same card.
 3. Switch between grid and list. Check that the same examples remain available.
 4. Open Recent projects, then return using Browse examples.
-5. Check link destinations, keyboard focus and horizontal overflow on a narrow display.
+5. Check File, View and Help with the keyboard. Press 1 or 2 to switch collections, V to switch the example layout, and ? for keyboard help.
+6. Open Appearance, try Buddy, Terminal and Tiles, and reload to check the local preference.
+7. Check keyboard focus and horizontal overflow on a narrow display. Scroll the workspace and confirm the header and footer stay visible.
 
 ## Unresolved
 

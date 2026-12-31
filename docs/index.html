@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css">
-  <script src="lobby.js" defer></script>
+  <link rel="icon" href="mark.svg?v=2">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="lobby.js?v=2" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v9q0 2-2 2h-4v-7H9v7H5q-2 0-2-2Z"/></symbol>
+    <symbol id="palette" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 1 10-10c0 6-8 2-8 6 0 1 2 4-2 4Z"/><path stroke-width="3" d="M7 13h.1M9 8h.1M14 7h.1M18 11h.1"/></symbol>
+    <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.2M9 9h.2M13 9h.2M17 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
     <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8v4M2 19l3-8h18l-3 9H2Z"/></symbol>
@@ -19,23 +22,53 @@
     <symbol id="list" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></symbol>
   </svg>
   <header>
-    <nav aria-label="Project">
-      <div class="brand"><img src="mark.svg" alt="" width="30" height="30">Granular</div>
-      <a href="https://github.com/dupuqub/granular/blob/main/design/intent.md"><svg aria-hidden="true"><use href="#book"/></svg>Design notes</a>
-      <a href="https://github.com/dupuqub/granular">GitHub<svg aria-hidden="true"><use href="#external"/></svg></a>
+    <nav aria-label="Engine">
+      <button class="brand buddy" id="logo" aria-label="Granular logo options" aria-haspopup="dialog">
+        <img src="mark.svg?v=2" alt=""><span>granular</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menus">
+        <details>
+          <summary>File</summary>
+          <div>
+            <button disabled>New project <small>WIP</small></button>
+            <button disabled>Open project <small>WIP</small></button>
+          </div>
+        </details>
+        <details>
+          <summary>View</summary>
+          <div>
+            <button data-action="examples">Examples <kbd>1</kbd></button>
+            <button data-action="recent">Recent projects <kbd>2</kbd></button>
+            <button data-action="layout">Switch layout <kbd>V</kbd></button>
+            <button data-action="appearance">Appearance</button>
+          </div>
+        </details>
+        <details>
+          <summary>Help</summary>
+          <div>
+            <button data-action="shortcuts">Keyboard shortcuts <kbd>?</kbd></button>
+            <a href="https://github.com/dupuqub/granular">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+          </div>
+        </details>
+      </div>
+      <div class="workspace"><svg aria-hidden="true"><use href="#home"/></svg>Lobby</div>
+      <button class="icon" data-action="shortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg aria-hidden="true"><use href="#keys"/></svg></button>
+      <button class="appearance" data-action="appearance" aria-label="Appearance" title="Appearance">
+        <svg aria-hidden="true"><use href="#palette"/></svg><span>Appearance</span>
+      </button>
     </nav>
   </header>
   <main>
     <section class="intro" aria-labelledby="welcome">
       <div>
-        <h1 id="welcome">Welcome to Granular<span>.</span></h1>
-        <p>A browser-first game engine in development. Explore how the order of events can change a single game step.</p>
+        <h1 id="welcome">Start a project<span>.</span></h1>
         <div class="actions">
           <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project <small>WIP</small></button>
           <button disabled><svg aria-hidden="true"><use href="#folder"/></svg>Open project <small>WIP</small></button>
         </div>
       </div>
-      <img class="assembly" src="assembly.svg" alt="" width="460" height="280">
+      <img class="assembly" src="assembly.svg?v=2" alt="" width="460" height="280">
     </section>
     <section class="shelf" aria-label="Project browser">
       <div class="bar">
@@ -58,8 +91,38 @@
       </div>
     </section>
   </main>
-  <footer><span>Lobby prototype</span><a href="https://github.com/dupuqub/granular/blob/main/design/lobby.md">About this layout <svg aria-hidden="true"><use href="#external"/></svg></a></footer>
-  <dialog aria-labelledby="topic">
+  <footer>
+    <span><svg aria-hidden="true"><use href="#folder"/></svg>No project open</span>
+    <span id="count" role="status"></span>
+    <span class="build">Granular <b>Prototype</b></span>
+  </footer>
+  <dialog id="appearance" aria-labelledby="look">
+    <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
+    <article>
+      <h2 id="look">Appearance</h2>
+      <p>Choose a logo for the engine header.</p>
+      <div class="choices">
+        <button class="brand buddy" data-logo="buddy"><img src="mark.svg?v=2" alt=""><span>granular</span><em>Buddy</em></button>
+        <button class="brand prompt" data-logo="prompt"><img src="prompt.svg" alt=""><span>Granular</span><em>Terminal</em></button>
+        <button class="brand tiles" data-logo="tiles"><img src="tiles.svg" alt=""><span>Granular</span><em>Tiles</em></button>
+      </div>
+      <button class="done" data-action="done">Done</button>
+    </article>
+  </dialog>
+  <dialog id="shortcuts" aria-labelledby="keys-title">
+    <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
+    <article>
+      <h2 id="keys-title">Keyboard shortcuts</h2>
+      <dl>
+        <dt>Show examples <kbd>1</kbd></dt>
+        <dt>Show recent projects <kbd>2</kbd></dt>
+        <dt>Switch grid and list <kbd>V</kbd></dt>
+        <dt>Keyboard shortcuts <kbd>?</kbd></dt>
+        <dt>Close dialog or menu <kbd>Esc</kbd></dt>
+      </dl>
+    </article>
+  </dialog>
+  <dialog id="study" aria-labelledby="topic">
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
     <img alt="">
     <article>

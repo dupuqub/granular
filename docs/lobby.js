@@ -34,14 +34,14 @@ const examples = [
 
 const find = selector => document.querySelector(selector)
 const cards = find('#cards')
-const modal = find('dialog')
+const modal = find('#study')
 const views = find('.views')
 
 function showExample(example) {
-  modal.querySelector('img').src = example.image
+  modal.querySelector('img').src = example.image + '?v=2'
   find('#topic').textContent = example.title
-  find('article p').textContent = example.setup
-  const cases = find('article dl')
+  modal.querySelector('article p').textContent = example.setup
+  const cases = modal.querySelector('article dl')
   cases.replaceChildren()
   for (const [name, explanation] of example.cases) {
     const term = document.createElement('dt')
@@ -59,7 +59,7 @@ for (const example of examples) {
   card.className = 'card'
   card.setAttribute('aria-haspopup', 'dialog')
   card.innerHTML = `
-    <img alt="" src="${example.image}">
+    <img alt="" src="${example.image}?v=2">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => showExample(example)
@@ -71,6 +71,7 @@ function selectSection(recent) {
   find('#examples').setAttribute('aria-pressed', !recent)
   find('#empty').hidden = !recent
   cards.hidden = views.hidden = recent
+  find("#count").textContent = recent ? "0 recent projects" : examples.length + " examples"
 }
 
 find('#examples').onclick = () => selectSection(false)
@@ -89,3 +90,59 @@ function selectView(isList) {
 
 grid.onclick = () => selectView(false)
 list.onclick = () => selectView(true)
+
+selectSection(false)
+
+// Logo choices affect the shell only. The lobby has no project storage.
+const logo = find('#logo')
+const choices = [...document.querySelectorAll('[data-logo]')]
+function setLogo(name) {
+  const option = choices.find(button => button.dataset.logo === name) || choices[0]
+  logo.className = option.className
+  logo.querySelector('span').textContent = option.querySelector('span').textContent
+  logo.querySelector('img').src = option.querySelector('img').src
+  find('link[rel=icon]').href = option.querySelector('img').src
+  for (const button of choices) button.setAttribute('aria-pressed', button === option)
+}
+for (const button of choices) {
+  button.onclick = () => {
+    setLogo(button.dataset.logo)
+    try { localStorage.setItem('granular.logo', button.dataset.logo) } catch {}
+  }
+}
+let savedLogo
+try { savedLogo = localStorage.getItem('granular.logo') } catch {}
+setLogo(savedLogo)
+
+const actions = {
+  examples: () => selectSection(false),
+  recent: () => selectSection(true),
+  layout: () => {
+    selectSection(false)
+    selectView(!cards.classList.contains('list'))
+  },
+  appearance: () => find('#appearance').showModal(),
+  shortcuts: () => find('#shortcuts').showModal(),
+  done: () => find('#appearance').close()
+}
+logo.onclick = actions.appearance
+
+function closeMenus(except) {
+  for (const menu of document.querySelectorAll('details[open]')) {
+    if (menu === except) continue
+    if (menu.contains(document.activeElement)) menu.querySelector('summary').focus()
+    menu.open = false
+  }
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]')
+  closeMenus(button ? null : event.target.closest('details'))
+  if (button) actions[button.dataset.action]()
+})
+document.addEventListener('focusin', event => closeMenus(event.target.closest('details')))
+document.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || find('dialog[open]')) return
+  const action = { '1': 'examples', '2': 'recent', v: 'layout', '?': 'shortcuts' }[event.key.toLowerCase()]
+  if (action || event.key === 'Escape') closeMenus()
+  if (action) actions[action]()
+})
