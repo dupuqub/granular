@@ -70,7 +70,12 @@
     </aside>
     <div class="split" role="separator" tabindex="0" aria-label="Project width" aria-orientation="vertical"></div>
     <section id="stage">
-      <h2>Stage</h2>
+      <div class="stage-head">
+        <h2>Stage</h2>
+        <div id="dimensions" role="group" aria-label="View in 2D or 3D" hidden>
+          <button data-depth="0">2D</button><button data-depth="1">3D</button>
+        </div>
+      </div>
       <div id="tabs" hidden></div>
       <div id="editor" hidden></div>
       <div id="lobby" aria-labelledby="welcome">

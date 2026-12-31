@@ -1,12 +1,8 @@
-// Shows a scene's actors in Stage, flat or in perspective.
+// Shows a scene's actors in Stage. setDepth(0) is the flat 2D view, setDepth(1) is 3D with perspective.
 function createSceneView(scene) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
-    <div class="scene-bar">
-      <button data-depth="0">Flat 2D</button>
-      <button data-depth="1" title="Drag the scene, or use the arrow keys on it, to look around">Perspective</button>
-    </div>
     <div class="scene-picture"><canvas tabindex="0" aria-label="Scene view"></canvas></div>`
   const picture = root.querySelector('.scene-picture')
   const canvas = root.querySelector('canvas')
@@ -33,14 +29,11 @@ function createSceneView(scene) {
     requestAnimationFrame(drawFrame)
   }
 
-  const buttons = [...root.querySelectorAll('button')]
   function setDepth(depth) {
     targetDepth = depth
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) view.depth = depth
-    for (const button of buttons) button.setAttribute('aria-pressed', Number(button.dataset.depth) === depth)
     queueDraw()
   }
-  for (const button of buttons) button.onclick = () => setDepth(Number(button.dataset.depth))
 
   // The camera stays in front of the planes, so farthest-first drawing remains right.
   function turn(yaw, pitch) {
@@ -61,7 +54,6 @@ function createSceneView(scene) {
     turn(...angles)
   }
   new ResizeObserver(queueDraw).observe(picture)
-  setDepth(0)
 
   // Call after an actor changes or another one is selected.
   function refresh(selected) {
@@ -69,5 +61,5 @@ function createSceneView(scene) {
     outlined = planes[scene.actors.indexOf(selected)] || null
     queueDraw()
   }
-  return { root, refresh }
+  return { root, refresh, setDepth, getDepth: () => targetDepth }
 }

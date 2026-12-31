@@ -17,7 +17,7 @@ What works now is a workspace with Project, Stage and Vision, one scene of still
 **Planes, for a world in layers**
 
 1. Double-click Planes. Stage draws its four actors flat, so they look like they overlap.
-2. Choose Perspective, then drag. The planes sit at z 0, 1, 2 and 3, so none of them are in contact.
+2. Choose 3D at the right of the Stage header, then drag or use the arrow keys. The planes sit at z 0, 1, 2 and 3, so none of them are in contact.
 3. Select a plane and change its Z. It moves to another depth.
 
 **Gallery, for references**
@@ -48,9 +48,9 @@ What works now is a workspace with Project, Stage and Vision, one scene of still
 | [references.js](docs/references.js) | Which values are a reference's own and which come from its main object |
 | [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object |
 | [render.js](docs/render.js) | WebGL 2 drawing and the camera. Knows nothing about contact |
-| [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing |
-| [scene.js](docs/scene.js) | A scene in Stage: its picture, labels and view controls |
-| [workspace.js](docs/workspace.js) | Selected item, active document, open tabs, property fields and resizing |
+| [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
+| [scene.js](docs/scene.js) | A scene in Stage: its picture and its 2D and 3D views |
+| [workspace.js](docs/workspace.js) | Selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
 | [lobby.js](docs/lobby.js) | Mechanic studies, collections, keyboard shortcuts and menu dismissal |
 | [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |
@@ -64,4 +64,4 @@ The scripts are deferred classic scripts. Load lobby.js first because workspace.
 3. For a UI release, raise the patch version in the footer and in every `?v=` in index.html and lobby.js. Documentation-only changes leave it alone. Use relative asset paths.
 4. After Pages deploys, check the footer version on the live site.
 
-Not yet checked: browsers other than Chrome, a real phone, and arrow keys in the perspective view.
+Not yet checked: browsers other than Chrome, and a real phone.

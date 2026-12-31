@@ -6,14 +6,20 @@
 }
 #workspace > aside, #stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #workspace > aside { background: #14181e; }
-#workspace > * > h2, .caption {
+#workspace > * > h2, .stage-head h2, .caption {
   font: 600 11px/32px var(--mono);
   text-transform: uppercase;
   letter-spacing: .09em;
   padding-inline: 14px;
   color: var(--muted);
 }
-#workspace > * > h2 { border-bottom: 1px solid var(--line); background: #191e25; color: var(--ink); }
+#workspace > * > h2, .stage-head { border-bottom: 1px solid var(--line); background: #191e25; color: var(--ink); }
+.stage-head { display: flex; justify-content: space-between; align-items: center; }
+.stage-head h2 { color: var(--ink); }
+#dimensions { display: flex; margin-right: 10px; border: 1px solid var(--line); }
+#dimensions button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
+#dimensions button + button { border-left: 1px solid var(--line); }
+#dimensions button[aria-pressed=true] { background: #19322c; color: var(--mint); }
 .pane, #editor, #lobby { overflow: auto; flex: 1; }
 .split { background: linear-gradient(90deg,transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: col-resize; touch-action: none; }
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
@@ -60,18 +66,21 @@
   #workspace { display: flex; flex-direction: column; }
   #switcher { display: flex; border-bottom: 1px solid var(--line); }
   #switcher button { flex: 1; padding: 10px; justify-content: center; }
-  .split, #workspace > * > h2, #workspace:not([data-zone=project]) #project,
+  .split, #workspace > * > h2, .stage-head h2, #workspace:not([data-zone=project]) #project,
   #workspace:not([data-zone=vision]) #vision, #workspace:not([data-zone=stage]) #stage { display: none; }
   #workspace > aside, #stage { flex: 1; }
   #count { display: none; }
+  /* The header is hidden here, so the toggle sits at the right of the tabs. */
+  #stage { position: relative; }
+  .stage-head { border: 0; }
+  #dimensions { position: absolute; top: 0; right: 0; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
+  #dimensions button { padding: 0 14px; }
+  .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 84px; }
 }
 #tree .nested { padding-left: 47px; }
 #editor.has-scene { padding: 0; }
 .scene { height: 100%; display: flex; flex-direction: column; }
-.scene-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; }
-.scene-bar button { border: 1px solid var(--line); padding: 7px 12px; font-size: 12px; }
-.scene-bar button[aria-pressed=true] { background: #19322c; color: var(--mint); border-color: #42655b; }
-.scene-picture { position: relative; flex: 1; min-height: 200px; overflow: hidden; border-top: 1px solid var(--line); }
+.scene-picture { position: relative; flex: 1; min-height: 200px; overflow: hidden; }
 .scene-picture canvas { position: absolute; width: 100%; height: 100%; touch-action: none; }
 .scene-picture canvas:focus-visible { outline-offset: -2px; }
 .fields input[type=color] { height: 31px; padding: 3px; cursor: pointer; }

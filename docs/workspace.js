@@ -167,6 +167,23 @@ for (const item of projectItems) {
 inspect(selected)
 find('#open-item').onclick = () => openItem(selected)
 
+// The 2D | 3D toggle appears only when the open tab can be seen both ways.
+const dimensions = find('#dimensions')
+function showDimensions() {
+  const view = active && pieces.get(active).view
+  dimensions.hidden = !view?.setDepth
+  if (dimensions.hidden) return
+  for (const button of dimensions.children) {
+    button.setAttribute('aria-pressed', Number(button.dataset.depth) === view.getDepth())
+  }
+}
+for (const button of dimensions.children) {
+  button.onclick = () => {
+    pieces.get(active).view.setDepth(Number(button.dataset.depth))
+    showDimensions()
+  }
+}
+
 function activate(item) {
   active = item
   find('#lobby').hidden = !!item
@@ -180,6 +197,7 @@ function activate(item) {
     showInStage(item)
     pieces.get(item).tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   } else find('#editor').replaceChildren()
+  showDimensions()
 }
 function openItem(item) {
   if (item.id) item = gallery // A main object is seen in the Gallery.
