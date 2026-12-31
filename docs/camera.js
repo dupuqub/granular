@@ -140,7 +140,7 @@ function edgeForward(camera, placement, point) {
   return best
 }
 
-// What a screen point touches first, and how far forward it is.
+// What a screen point touches first, how far forward it is, and which way the face there points.
 // On empty space use the center of the nearest box in the picture.
 function placementAt(camera, placements, point) {
   const origin = camera.pointAt(point, 0)
@@ -148,6 +148,7 @@ function placementAt(camera, placements, point) {
   let closest = Infinity
   let nearby = 0
   let best = null
+  let normal = null
   let forward = -Infinity
 
   function nearer(t, previous) {
@@ -155,7 +156,8 @@ function placementAt(camera, placements, point) {
   }
 
   for (const placement of placements) {
-    let hit = hitShape(placement, origin, direction, nearer)
+    const surface = hitShape(placement, origin, direction, nearer)
+    let hit = surface && surface.distance
     if (hit === null) {
       const corners = placement.corners.map(camera.project)
       if (corners.some(corner => corner.w <= .01)) continue
@@ -171,9 +173,10 @@ function placementAt(camera, placements, point) {
     if (hit !== null && hit >= forward - 1e-9) {
       best = placement
       forward = hit
+      normal = surface && surface.normal
     }
   }
-  return { placement: best, forward: best ? forward : nearby }
+  return { placement: best, forward: best ? forward : nearby, normal }
 }
 
 // Whatever is at this distance forward follows the pointer exactly.

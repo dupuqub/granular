@@ -230,7 +230,13 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
 
   function handleAt(point, touch) {
     if (!frame.outlined || frame.outlined.actor !== outlined?.actor) return null
-    return pickArrow(frame.parts, point, touch)
+    const arrow = pickArrow(frame.parts, point, touch)
+    if (arrow) return arrow
+
+    // Only the selected Actor can be dragged by itself. Over anything else a drag turns the view.
+    const { placement, forward, normal } = under(frame.camera, point)
+    if (placement?.actor !== outlined.actor) return null
+    return grabShape(frame.camera, forward, normal, point)
   }
 
   function showHover(handle) {
@@ -300,25 +306,33 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
       start: point,
       last: point,
       moved: false,
-      handle: handle && grabArrow(frame.camera, frame.outlined, handle, point),
+      handle: handle && (handle.slide ? handle : grabArrow(frame.camera, frame.outlined, handle, point)),
       actor: handle ? frame.outlined.actor : under(frame.camera, point).placement?.actor,
       camera: frame.camera,
       placement: frame.outlined
     }
 
-    if (handle) {
-      drag.key = handle.property
-      drag.owned = Object.hasOwn(drag.actor.values, drag.key)
-      drag.original = drag.actor.values[drag.key]
-    }
+    if (handle) drag.original = { ...drag.actor.values }
     showHover(handle)
   }
 
   function moveHandle(across, down) {
-    const { camera, placement, handle, actor, key } = drag
-    const value = arrowValue(camera, placement, handle, across, down)
-    if (valuesOf(actor)[key] === value) return
-    setValue(actor, key, value)
+    const { camera, placement, handle, actor, start } = drag
+    const next = {}
+    if (handle.slide) {
+      const position = slidePosition(camera, placement, handle, { x: start.x + across, y: start.y + down })
+      if (!position) return
+      for (const [i, axis] of axisNames.entries()) {
+        if (i !== handle.fixed) next[`position.${axis}`] = position[i]
+      }
+    } else {
+      next[handle.property] = arrowValue(camera, placement, handle, across, down)
+    }
+
+    const values = valuesOf(actor)
+    const keys = Object.keys(next).filter(key => values[key] !== next[key])
+    if (!keys.length) return
+    for (const key of keys) setValue(actor, key, next[key])
     changed(actor)
   }
 
@@ -389,19 +403,18 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
     const { pan, moved, handle, actor } = drag
     releaseDrag()
     if (pan || moved) return
-    if (!handle) select(actor || scene)
+    if (!handle || handle.slide) select(actor || scene)
     countClick(event, point)
   }
 
   function cancelDrag() {
     if (!drag) return
-    const { actor, handle, key, owned, original, moved } = drag
+    const { actor, handle, original, moved } = drag
     releaseDrag()
     if (!handle || !moved) return
 
-    // Deleting a new key lets the actor follow its main object again.
-    if (owned) actor.values[key] = original
-    else delete actor.values[key]
+    // Only its own values come back, so the rest follows its main object again.
+    actor.values = original
     changed(actor)
   }
 

@@ -127,6 +127,7 @@ function flatAxis(shape) {
   return sizes.findIndex(size => size <= limit)
 }
 
+// Where a line meets the shape, and which way the face there points.
 // By default take the smallest signed hit. A camera can choose which hits to keep.
 function hitShape(placement, origin, direction, prefer = (t, best) => best === null || t < best) {
   const { position, axes, scale, shape } = placement
@@ -156,6 +157,7 @@ function hitShape(placement, origin, direction, prefer = (t, best) => best === n
   const [sx, sy, sz] = scale
   const epsilon = 1e-10
   let best = null
+  let face = null
   for (const { positions: v, indices } of shape.parts) {
     let next = 0
     while (next < indices.length) {
@@ -187,8 +189,14 @@ function hitShape(placement, origin, direction, prefer = (t, best) => best === n
       const w = (dx * qx + dy * qy + dz * qz) / det
       if (w < -epsilon || u + w > 1 + epsilon) continue
       const t = (vx * qx + vy * qy + vz * qz) / det
-      if (Number.isFinite(t) && prefer(t, best)) best = t
+      if (Number.isFinite(t) && prefer(t, best)) {
+        best = t
+        face = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+      }
     }
   }
-  return best
+  if (best === null) return null
+  const length = Math.hypot(...face)
+  const normal = [0, 1, 2].map(i => axes.reduce((sum, axis, j) => sum + axis[i] * face[j], 0) / length)
+  return { distance: best, normal }
 }

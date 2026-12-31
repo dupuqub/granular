@@ -298,10 +298,48 @@ function arrowValue(camera, placement, handle, across, down) {
   const distance = distanceAlongAxis(camera, placement, handle, across, down)
   const original = handle.resize ? placement.scale[handle.axis] : placement.position[handle.axis]
   const reach = handle.resize ? scaleReach(placement, handle.axis) || .5 : 1
-  const value = original + distance / reach
-  // Closer views round more finely, so the shape still follows the pointer.
-  const scale = camera.scale / camera.project(placement.position).w
-  const digits = Math.max(1, Math.min(6, Math.round(Math.log10(scale / 10))))
-  const rounded = Number(value.toFixed(digits)) + 0
+  const digits = dragDigits(camera, placement)
+  const rounded = roundDrag(original + distance / reach, digits)
   return handle.resize ? Math.max(10 ** -digits, rounded) : rounded
+}
+
+// Closer views round more finely, so the shape still follows the pointer.
+function dragDigits(camera, placement) {
+  const scale = camera.scale / camera.project(placement.position).w
+  return Math.max(1, Math.min(6, Math.round(Math.log10(scale / 10))))
+}
+
+function roundDrag(value, digits) {
+  return Number(value.toFixed(digits)) + 0
+}
+
+// Grabbing the shape itself slides it along two of the world's axes and leaves the third alone.
+// A flat face that lines up with the world slides along itself: a front in x and y, a top in x and z.
+// Any other face, or one seen almost edge-on, slides along the two axes that face the viewer most.
+function grabShape(camera, forward, normal, point) {
+  const spot = camera.pointAt(point, forward)
+  const toward = camera.eye ? glbUnit(camera.eye.map((value, i) => value - spot[i])) : camera.near
+  let fixed = normal ? normal.findIndex(value => Math.abs(value) > .999) : -1
+  if (fixed < 0 || Math.abs(toward[fixed]) < .33) {
+    const facing = toward.map(Math.abs)
+    fixed = facing.indexOf(Math.max(...facing))
+  }
+  return { slide: true, spot, fixed, cursor: 'move' }
+}
+
+// The position that keeps the grabbed spot under the pointer, or null where the pointer is past the horizon.
+function slidePosition(camera, placement, handle, point) {
+  const { spot, fixed } = handle
+  const start = camera.pointAt(point, 0)
+  const step = camera.pointAt(point, 1).map((value, i) => value - start[i])
+  const forward = (spot[fixed] - start[fixed]) / step[fixed]
+  if (!Number.isFinite(forward) || 1 - camera.shrink * forward <= .01) return null
+
+  const farthest = 2000 * camera.project(placement.position).w / camera.scale
+  const digits = dragDigits(camera, placement)
+  return placement.position.map((value, i) => {
+    if (i === fixed) return value
+    const distance = start[i] + step[i] * forward - spot[i]
+    return roundDrag(value + Math.max(-farthest, Math.min(farthest, distance)), digits)
+  })
 }

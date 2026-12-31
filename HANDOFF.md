@@ -30,7 +30,8 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 1. Open the Planes project. The bird in the corner turns with the camera: red looks front, orange back, green up, blue down (with lighter blue legs and feet), white to its left (x grows) and yellow to its right.
 2. Drag the bird to turn the view, or click one of its sides to look from there. Clicking the side you already face goes to the opposite one. From 2D, either one goes to 3D.
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
-4. Drag an arrow to move the plane, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
+4. Drag the selected plane itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
+5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
 
 **Moving around a scene**
 
@@ -85,6 +86,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
 - Where the camera is isn't part of the project. A scene opens showing everything.
 - Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
+- Dragging an Actor itself moves it along two of the world's axes. A face that lines up with the world slides along itself. Any other face, or one seen almost edge-on, uses the two axes that face the viewer most.
 - Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
 - A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
