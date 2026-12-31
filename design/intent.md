@@ -11,7 +11,7 @@ This is the home for decisions and open questions about the engine. The needs be
 ## Decided
 
 - **Browser first.** The core workflow never requires a desktop installation.
-- **Good for every project, or not in Granular.** If something isn't good for every project, it isn't good for any project. A list of contact pairs under one example scene fails this test. Tools that work in any scene pass it.
+- **Good for every project, or not in Granular.** If something isn't good for every project, it isn't good for any project. A list of contact pairs under one example scene fails this test.
 - **The owner leads UI and interaction.** Use a concrete interaction to discuss what the engine must expose.
 - **Simulation and rendering have separate jobs.** JavaScript game logic owns the state. A renderer reads a description of the world, and logic never depends on WebGL objects. The first renderer uses WebGL 2.
 - **The world is always 3D.** A 2D game is that world flattened into layers, like a cake: x and y form the plane, and each layer sits at a z distance. The camera shows it flat or in true perspective.
