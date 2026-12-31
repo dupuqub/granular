@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 168">
+<defs>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#263039"/></pattern>
+  <style>text { font: 11px monospace; fill: #bbc8d2; stroke: none; text-anchor: middle; }</style>
+</defs>
+<rect width="360" height="168" fill="#10161b"/>
+<rect width="360" height="168" fill="url(#grid)"/>
+<g stroke="#87e9bf" stroke-width="1.6" fill="#87e9bf22">
+<path d="M84 42L132 24V126L84 144Z"/>
+<path d="M144 54L180 40V112L144 126Z"/>
+<path d="M204 66L228 57V101L204 110Z"/>
+<path d="M258 60L282 51V83L258 92Z"/>
+<path d="M48 156H312m-8-8 8 8-8 8" fill="none" stroke="#abb4bf"/>
+<text x="330" y="160">Z</text>
+</g>
+</svg>

@@ -3,26 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Granular, a browser-first game engine project.">
-  <title>Granular</title>
-  <link rel="icon" href="prompt.svg?v=0.0.23">
-  <link rel="stylesheet" href="style.css?v=0.0.23">
-  <script src="lobby.js?v=0.0.23" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.23">
-  <script src="project.js?v=0.0.23" defer></script>
-  <script src="references.js?v=0.0.23" defer></script>
-  <script src="camera.js?v=0.0.23" defer></script>
-  <script src="render.js?v=0.0.23" defer></script>
-  <script src="bird.js?v=0.0.23" defer></script>
-  <script src="arrows.js?v=0.0.23" defer></script>
-  <script src="scene.js?v=0.0.23" defer></script>
-  <script src="gallery.js?v=0.0.23" defer></script>
-  <script src="workspace.js?v=0.0.23" defer></script>
+  <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
+  <title>Granular · Lobby</title>
+  <link rel="icon" href="prompt.svg?v=0.0.24">
+  <link rel="stylesheet" href="style.css?v=0.0.24">
+  <script src="lobby.js?v=0.0.24" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.24">
+  <script src="project.js?v=0.0.24" defer></script>
+  <script src="references.js?v=0.0.24" defer></script>
+  <script src="camera.js?v=0.0.24" defer></script>
+  <script src="render.js?v=0.0.24" defer></script>
+  <script src="bird.js?v=0.0.24" defer></script>
+  <script src="arrows.js?v=0.0.24" defer></script>
+  <script src="scene.js?v=0.0.24" defer></script>
+  <script src="gallery.js?v=0.0.24" defer></script>
+  <script src="workspace.js?v=0.0.24" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
     <symbol id="shared" viewBox="0 0 24 24"><path d="M7 12 17 5M7 12l10 7"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8v4M2 19l3-8h18l-3 9H2Z"/></symbol>
   </svg>
   <header>
@@ -55,7 +58,7 @@
           </div>
         </details>
       </div>
-      <span class="version">v0.0.23</span>
+      <span class="version">v0.0.24</span>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -79,16 +82,37 @@
       </div>
       <div id="tabs" hidden></div>
       <div id="editor" hidden></div>
-      <div id="lobby">
-        <section class="intro" aria-labelledby="welcome">
-          <h1 id="welcome">Welcome to Granular<span>.</span></h1>
-          <p>A browser-first game engine. Control everything.</p>
-          <div class="actions">
-            <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project <small>WIP</small></button>
-            <button data-open-project aria-haspopup="dialog"><svg aria-hidden="true"><use href="#folder"/></svg>Open project</button>
-          </div>
-          <noscript>Enable JavaScript to open projects.</noscript>
-        </section>
+      <div id="lobby" aria-labelledby="welcome">
+    <section class="intro" aria-labelledby="welcome">
+      <div>
+        <h1 id="welcome">Welcome to Granular<span>.</span></h1>
+        <p>A browser-first game engine. Control everything.</p>
+      </div>
+      <div class="actions">
+          <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project <small>WIP</small></button>
+          <button data-open-project aria-haspopup="dialog"><svg aria-hidden="true"><use href="#folder"/></svg>Open project</button>
+      </div>
+    </section>
+    <section class="shelf" aria-label="Project browser">
+      <div class="bar">
+        <div class="sections">
+          <button id="examples" aria-pressed="true" aria-controls="cards">Examples</button>
+          <button id="recent" aria-pressed="false" aria-controls="empty">Recent projects</button>
+        </div>
+        <div class="views" role="group" aria-label="Example layout">
+          <button aria-label="Grid view" title="Grid view" aria-pressed="true"><svg aria-hidden="true"><use href="#grid"/></svg></button>
+          <button aria-label="List view" title="List view" aria-pressed="false"><svg aria-hidden="true"><use href="#list"/></svg></button>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to browse examples.</noscript>
+      <div id="cards"></div>
+      <div id="empty" hidden>
+        <svg aria-hidden="true"><use href="#folder"/></svg>
+        <h2>No recent projects</h2>
+        <p>Project files are still in development. Explore a mechanic in the meantime.</p>
+        <button id="browse">Browse examples <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </section>
       </div>
     </section>
     <div class="split" role="separator" tabindex="0" aria-label="Vision width" aria-orientation="vertical"></div>
@@ -118,10 +142,23 @@
     <article>
       <h2 id="keys-title">Keyboard shortcuts</h2>
       <dl>
+        <dt>Show examples <kbd>1</kbd></dt>
+        <dt>Show recent projects <kbd>2</kbd></dt>
+        <dt>Switch grid and list <kbd>V</kbd></dt>
         <dt>Show the whole scene <kbd>F</kbd></dt>
         <dt>Keyboard shortcuts <kbd>?</kbd></dt>
         <dt>Close dialog or menu <kbd>Esc</kbd></dt>
       </dl>
+    </article>
+  </dialog>
+  <dialog id="study" aria-labelledby="topic">
+    <form method="dialog"><button aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+    <img alt="">
+    <article>
+      <h2 id="topic"></h2>
+      <p></p>
+      <dl></dl>
+      <button disabled>Open in editor <small>WIP</small></button>
     </article>
   </dialog>
 </body>

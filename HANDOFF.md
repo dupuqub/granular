@@ -9,7 +9,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 **Empty start and loading**
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
-2. Choose Open project, in the lobby or in the File menu, then Planes. Project lists its items and Stage opens its first scene.
+2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Project lists its items and Stage opens its first scene.
 3. Open it again after an edit. The project comes back as its files describe it.
 4. Break or rename one of its files and open it. The dialog names the file and the problem, and whatever was open before stays as it was.
 
@@ -84,7 +84,7 @@ scenes/planes.json   placed references: which main object, position, and only wh
 | --- | --- |
 | [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
 | [project.js](docs/project.js) | The open project's items, read by all three zones, and the loader that reads and checks a project folder |
-| [projects/](docs/projects) | The sample project's files. No script names them; index.html lists the folder |
+| [projects/](docs/projects) | The sample project's files. Only the lobby's example and the Open project list name the folder. The loader and the workspace don't |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
 | [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
@@ -95,7 +95,7 @@ scenes/planes.json   placed references: which main object, position, and only wh
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
 | [workspace.js](docs/workspace.js) | Showing a loaded project, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
-| [lobby.js](docs/lobby.js) | The Open project dialog, keyboard shortcuts and menu dismissal |
+| [lobby.js](docs/lobby.js) | Examples, collections, opening a project, keyboard shortcuts and menu dismissal |
 | [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |
 
 The scripts are deferred classic scripts. Load lobby.js first because workspace.js uses its find helper, and workspace.js last because it uses all the others. Keep editor focus separate from lobby shortcuts. The selected item and the active document are independent.
@@ -104,7 +104,7 @@ The scripts are deferred classic scripts. Load lobby.js first because workspace.
 
 1. Run `git diff --check`, and `node --check` on each script in docs/.
 2. Follow the steps above and the [lobby walkthrough](design/lobby.md#walkthrough) at desktop and phone widths.
-3. For a UI release, raise the patch version in the header and in every `?v=` in index.html. Project files have no version because the loader always asks for the latest. Documentation-only changes leave it alone. Use relative asset paths.
+3. For a UI release, raise the patch version in the header and in every `?v=` in index.html and lobby.js. Project files have no version because the loader always asks for the latest. Documentation-only changes leave it alone. Use relative asset paths.
 4. After Pages deploys, check the header version on the live site.
 
 Not yet checked: browsers other than Chrome, and a real phone.

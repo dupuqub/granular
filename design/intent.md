@@ -35,7 +35,7 @@ Use these to discuss any step tool. A player touches the left face of a wall and
 
 **The wall moves left, with the jump.** The wall could carry the player before launch, and the jump could also inherit some of its velocity. Two orders could give the same position after one step but different velocities entering the next. A useful explanation separates the wall's movement, the player's movement while in contact, the launch, and any correction after it.
 
-**The wall moves right, away from the player.** This is the first of the [mechanic studies](studies/README.md). A contact check before the wall moves finds the wall. A check afterwards can find a gap. The jump may read either one.
+**The wall moves right, away from the player.** This is the example in the lobby. A contact check before the wall moves finds the wall. A check afterwards can find a gap. The jump may read either one.
 
 Which contact allows the jump, and when the wall affects the player, are choices for each game's author. Granular's job is to make them visible and changeable.
 
