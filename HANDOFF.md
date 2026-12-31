@@ -2,7 +2,7 @@
 
 [Live workspace](https://dupuqub.github.io/granular/) · [UI baseline v0.0.9](https://github.com/dupuqub/granular/commit/e3a4115d52ab5d90e34cc2de0f2199faf8209dc9)
 
-The current milestone is a working browser UI prototype, plus one scene of still planes (v0.0.10) for looking at render and collision as two separate works. Start with [collaboration rules](AGENTS.md), [design intent](design/intent.md) and the current branch diff. Keep this snapshot current when behavior changes.
+The current milestone is a working browser UI prototype, plus one scene of still planes and a first Gallery (v0.0.11) for looking at render and collision as two separate works. Start with [collaboration rules](AGENTS.md), [design intent](design/intent.md) and the current branch diff. Keep this snapshot current when behavior changes.
 
 ## Reproduce the key interaction
 
@@ -20,7 +20,15 @@ The v0.0.9 Chrome check covered startup, independent selection, a shared Speed e
 2. Choose Perspective, then drag. The planes sit at z 0, 1, 2 and 3. A higher z is closer to the camera.
 3. Select Plane B and change Z to 2. It is now in contact with Plane C. Changing the view never changes a contact answer.
 
-Contact requires planes to meet in x, y and z. Flattening z for collision is not built and is still being discussed. Vision shows only name, position, z and size. What else an actor or a scene should show is open.
+Contact requires planes to meet in x, y and z. Flattening z for collision is not built and is still being discussed. What else an actor or a scene should show is open.
+
+## Change every plane at once
+
+1. With Planes open, select Plane B. Vision separates its own values (position, z, size) from the color, which comes from the main Plane.
+2. Choose Go to Plane in Gallery. Vision shows the main Plane's initial values and how many references each one changes.
+3. Change Color and return to the Planes tab. All four planes have the new color and kept their own position, z and size.
+
+A reference holds only its own values. Whether an author can edit the main object's values from inside a scene is open, so there they are shown and not editable. Player and Moving wall are older samples and have no main object.
 
 ## Where to work
 
@@ -28,6 +36,8 @@ Contact requires planes to meet in x, y and z. Flattening z for collision is not
 | --- | --- |
 | [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
 | [project.js](docs/project.js) | The sample project as plain data, read by all three zones |
+| [references.js](docs/references.js) | Which values are a reference's own and which come from its main object |
+| [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object |
 | [render.js](docs/render.js) | WebGL 2 drawing and the camera. Knows nothing about contact |
 | [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing |
 | [scene.js](docs/scene.js) | A scene in Stage: passes the same planes to render and collision |

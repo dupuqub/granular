@@ -4,6 +4,9 @@ const workspace = document.querySelector('#workspace')
 const allItems = projectItems.flatMap(item => [item, ...(item.actors || [])])
 // The interface pieces that belong to an item: its button, its tab and its picture.
 const pieces = new Map(allItems.map(item => [item, {}]))
+// The Gallery is a place in Stage, not part of the project's data. It shows every main object.
+const gallery = { name: 'Gallery' }
+pieces.set(gallery, {})
 let selected = projectItems[0]
 let active = null
 const opened = []
@@ -35,7 +38,7 @@ function showFields(target, item) {
   function field(label, object, key) {
     const row = element('label', label)
     const input = document.createElement('input')
-    input.type = typeof object[key] === 'number' ? 'number' : 'text'
+    input.type = key === 'Color' ? 'color' : typeof object[key] === 'number' ? 'number' : 'text'
     input.step = 'any'
     input.value = object[key]
     if (key === 'Width' || key === 'Height') input.min = 0
@@ -52,9 +55,27 @@ function showFields(target, item) {
         if (target === find('#editor')) showFields(find('#inspector'), item)
         else showInStage(item)
       }
-      refreshScene()
+      refreshStage()
     }
+    if (input.type === 'color') input.oninput = input.onchange // Show the color while it is being picked.
     row.append(input)
+    const fields = element('div', '')
+    fields.className = 'fields'
+    fields.append(row)
+    target.append(fields)
+    return fields
+  }
+  // A value that comes from the main object is shown here and changed there.
+  function given(key, value) {
+    const row = element('label', key)
+    const shown = element('span', value)
+    shown.className = 'given'
+    if (key === 'Color') {
+      const swatch = document.createElement('i')
+      swatch.style.background = value
+      shown.prepend(swatch)
+    }
+    row.append(shown)
     const fields = element('div', '')
     fields.className = 'fields'
     fields.append(row)
@@ -63,27 +84,56 @@ function showFields(target, item) {
   heading(item.group)
   field('Name', item, 'name')
   if (item.section) heading(item.section)
-  for (const key of Object.keys(item.values)) field(key, item.values, key)
+  for (const key of Object.keys(item.values)) {
+    const fields = field(key, item.values, key)
+    if (item.id) {
+      const total = referencesTo(item).length
+      const following = followersOf(item, key).length
+      fields.append(element('small', following ? `Changes ${following} of ${total} references` : `Changes none: all ${total} have their own`))
+    }
+  }
+  const main = mainOf(item)
+  if (!main) return
+  heading('From ' + main.name)
+  for (const key of Object.keys(main.values)) {
+    if (!(key in item.values)) given(key, main.values[key])
+  }
+  const go = element('button', `Go to ${main.name} in Gallery →`)
+  go.className = 'go-main'
+  go.onclick = () => {
+    inspect(main)
+    openItem(main)
+  }
+  target.append(go)
 }
 
-function refreshScene() {
-  if (active?.actors) pieces.get(active).view.refresh(selected)
+function refreshStage() {
+  if (!active) return
+  if (pieces.get(active).view) pieces.get(active).view.refresh(selected)
+  else if (selected.id && mainOf(active) === selected) showFields(find('#editor'), active)
 }
-// A scene shows its actors. Everything else still shows its fields.
+// A scene shows its actors and the Gallery shows main objects. Everything else still shows its fields.
 function showInStage(item) {
   const editor = find('#editor')
-  editor.classList.toggle('has-scene', !!item.actors)
-  if (!item.actors) return showFields(editor, item)
-  pieces.get(item).view ||= createSceneView(item)
+  const drawn = !!item.actors || item === gallery
+  editor.classList.toggle('has-scene', drawn)
+  if (!drawn) return showFields(editor, item)
+  pieces.get(item).view ||= item.actors ? createSceneView(item)
+    : createGalleryView(projectItems.filter(other => other.id), chooseInGallery)
   if (pieces.get(item).view.root.parentNode !== editor) editor.replaceChildren(pieces.get(item).view.root)
-  refreshScene()
+  refreshStage()
+}
+
+function chooseInGallery(main) {
+  inspect(main)
+  if (narrow.matches) showZone('vision')
 }
 
 function inspect(item) {
   selected = item
   for (const entry of allItems) pieces.get(entry).button.setAttribute('aria-pressed', entry === selected)
   showFields(find('#inspector'), item)
-  refreshScene()
+  refreshStage()
 }
 const groups = new Map()
 function addToTree(item, groupName, nested) {
@@ -132,6 +182,7 @@ function activate(item) {
   } else find('#editor').replaceChildren()
 }
 function openItem(item) {
+  if (item.id) item = gallery // A main object is seen in the Gallery.
   showZone('stage')
   if (!opened.includes(item)) {
     opened.push(item)
