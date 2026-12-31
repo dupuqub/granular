@@ -14,6 +14,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Good for every project, or not in Granular.** If something isn't good for every project, it isn't good for any project. A list of contact pairs under one example scene fails this test.
 - **The owner leads UI and interaction.** Use a concrete interaction to discuss what the engine must expose.
 - **Simulation and rendering have separate jobs.** JavaScript game logic owns the state. A renderer reads a description of the world, and logic never depends on WebGL objects. The first renderer uses WebGL 2.
+- **Granular is a 3D engine.** 3D shapes the foundations now. It needs to be super capable of handling 2D in the future, so keep 2D possible.
 - **The world is always 3D.** A 2D game is that world flattened into layers, like a cake: x and y form the plane, and each layer sits at a z distance. The camera shows it flat or in true perspective.
 - **A project is a folder of small, manageable files,** so it is easy to record, maintain and load.
 - **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position and size. Changing the main object changes every reference, and the interface must make that clear. A forest is many trees that share one main tree.

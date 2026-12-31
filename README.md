@@ -2,7 +2,7 @@
 
 [Open the live site](https://dupuqub.github.io/granular/) · [Design brief](design/intent.md) · [Handoff](HANDOFF.md) · [AI collaboration guide](AGENTS.md)
 
-Granular is a browser-first JavaScript game engine project. Authors know when each thing happens inside a simulation step, and control it. Players who are curious can investigate it.
+Granular is a browser-first 3D game engine project in JavaScript. Authors know when each thing happens inside a simulation step, and control it. Players who are curious can investigate it.
 
 **Today** the site is a prototype of the workspace. It has a scene of still planes, a first Gallery and three mechanic studies to read. Nothing moves on its own, and no project is saved or loaded.
 
