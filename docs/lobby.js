@@ -38,7 +38,7 @@ const modal = find('#study')
 const views = find('.views')
 
 function showExample(example) {
-  modal.querySelector('img').src = example.image + '?v=0.0.8'
+  modal.querySelector('img').src = example.image + '?v=0.0.9'
   find('#topic').textContent = example.title
   modal.querySelector('article p').textContent = example.setup
   const cases = modal.querySelector('article dl')
@@ -59,7 +59,7 @@ for (const example of examples) {
   card.className = 'card'
   card.setAttribute('aria-haspopup', 'dialog')
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.8">
+    <img alt="" src="${example.image}?v=0.0.9">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => showExample(example)
@@ -104,7 +104,7 @@ const actions = {
 }
 
 function closeMenus(except) {
-  for (const menu of document.querySelectorAll('details[open]')) {
+  for (const menu of document.querySelectorAll('.menus details[open]')) {
     if (menu === except) continue
     if (menu.contains(document.activeElement)) menu.querySelector('summary').focus()
     menu.open = false
@@ -115,6 +115,8 @@ document.addEventListener('click', event => {
 })
 document.addEventListener('focusin', event => closeMenus(event.target.closest('details')))
 document.addEventListener('keydown', event => {
+  if (event.key === "Escape") closeMenus()
+  if (event.target.matches("input, textarea, select") || (!find("#editor").hidden && event.key !== "?")) return
   if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || find('dialog[open]')) return
   const action = { '1': 'examples', '2': 'recent', v: 'layout', '?': 'shortcuts' }[event.key.toLowerCase()]
   if (action || event.key === 'Escape') closeMenus()

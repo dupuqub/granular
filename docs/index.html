@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.8">
-  <link rel="stylesheet" href="style.css?v=0.0.8">
-  <script src="lobby.js?v=0.0.8" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.9">
+  <link rel="stylesheet" href="style.css?v=0.0.9">
+  <script src="lobby.js?v=0.0.9" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.9">
+  <script src="workspace.js?v=0.0.9" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -49,7 +51,24 @@
       </div>
     </nav>
   </header>
-  <main id="lobby" aria-labelledby="welcome">
+  <main id="workspace" data-zone="stage">
+    <div id="switcher">
+      <button data-show="project">Project</button><button data-show="stage">Stage</button><button data-show="vision">Vision</button>
+    </div>
+    <aside id="project">
+      <h2>Project</h2>
+      <div class="pane">
+        <div class="caption">Sample project</div>
+        <div id="tree"></div>
+        <p class="hint">Select to inspect.<br>Double-click or press Enter to open in Stage.</p>
+      </div>
+    </aside>
+    <div class="split" role="separator" tabindex="0" aria-label="Project width" aria-orientation="vertical"></div>
+    <section id="stage">
+      <h2>Stage</h2>
+      <div id="tabs" hidden></div>
+      <div id="editor" hidden></div>
+      <div id="lobby" aria-labelledby="welcome">
     <section class="intro" aria-labelledby="welcome">
       <div>
         <h1 id="welcome">Welcome to Granular<span>.</span></h1>
@@ -80,11 +99,22 @@
         <button id="browse">Browse examples <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
     </section>
+      </div>
+    </section>
+    <div class="split" role="separator" tabindex="0" aria-label="Vision width" aria-orientation="vertical"></div>
+    <aside id="vision">
+      <h2>Vision</h2>
+      <div class="pane">
+        <div id="inspector"></div>
+        <button id="open-item">Open in Stage →</button>
+        <p class="hint">Sample edits reset on reload.</p>
+      </div>
+    </aside>
   </main>
   <footer>
-    <span><svg aria-hidden="true"><use href="#folder"/></svg>No project open</span>
+    <span><svg aria-hidden="true"><use href="#folder"/></svg>Sample project</span>
     <span id="count" role="status"></span>
-    <span class="build">Granular <b>[v0.0.8]</b></span>
+    <span class="build">Granular <b>[v0.0.9]</b></span>
   </footer>
   <dialog id="shortcuts" aria-labelledby="keys-title">
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>

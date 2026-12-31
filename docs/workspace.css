@@ -1,0 +1,67 @@
+#workspace {
+  padding: 0;
+  display: grid;
+  grid-template-columns: var(--left, 210px) 5px minmax(0,1fr) 5px var(--right, 252px);
+  overflow: hidden;
+}
+#workspace > aside, #stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+#workspace > aside { background: #14181e; }
+#workspace > * > h2, .caption {
+  font: 600 11px/32px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  padding-inline: 14px;
+  color: var(--muted);
+}
+#workspace > * > h2 { border-bottom: 1px solid var(--line); background: #191e25; color: var(--ink); }
+.pane, #editor, #lobby { overflow: auto; flex: 1; }
+.split { background: linear-gradient(90deg,transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: col-resize; touch-action: none; }
+.split:is(:hover,:focus-visible,:active) { background: var(--mint); }
+#switcher { display: none; }
+.caption { color: var(--mint); margin-top: 12px; }
+.hint { font-size: 11px; margin: 22px 14px; color: var(--muted); }
+#tree summary { height: 32px; padding-inline: 14px; color: var(--muted); font-size: 12px; background: transparent; }
+#tree summary::before { content: '+'; margin-right: 9px; }
+#tree details[open] summary::before { content: '−'; }
+#tree button { padding: 8px 12px 8px 31px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
+#tree button::before { content: none; }
+#tree button[aria-pressed=true], #switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
+#workspace button:hover:enabled { color: var(--mint); }
+.fields { padding: 0 14px; }
+.fields label { display: grid; grid-template-columns: 42% minmax(0,1fr); align-items: center; font-size: 12px; margin: 8px 0; }
+.fields input { min-width: 0; width: 100%; background: #0e1216; color: var(--ink); font: 12px var(--mono); border: 1px solid var(--line); padding: 7px; }
+.fields input:focus { outline: 1px solid var(--mint); }
+#open-item, #tabs button { font-size: 12px; padding: 9px 12px; }
+#open-item { margin: 18px 14px; border: 1px solid #42655b; color: var(--mint); }
+#tabs { display: flex; overflow-x: auto; flex: none; border-bottom: 1px solid var(--line); }
+#tabs > div { display: flex; white-space: nowrap; border-right: 1px solid var(--line); }
+#tabs .active { box-shadow: inset 0 2px var(--mint); background: var(--panel); }
+#editor { padding: 5%; }
+#editor .fields { max-width: 520px; }
+#lobby { container-type: inline-size; padding: 0 5%; }
+@container (max-width: 970px) {
+  .intro { display: block; }
+  .actions { margin-top: 20px; flex-wrap: wrap; }
+  #cards { gap: 10px; }
+  .card span { padding: 15px 0 15px 12px; font-size: 12px; }
+  .card strong { font-size: 14px; }
+  .card svg { margin-right: 8px; }
+}
+@container (max-width: 680px) {
+  #cards { grid-template-columns: 1fr; }
+  .card, .list .card { grid-template-columns: 26% 1fr auto; }
+  .card img { grid-column: 1; }
+  h1 { font-size: 24px; }
+  .sections { gap: 12px; }
+  .sections button { font-size: 12px; }
+  .views button { padding: 6px; }
+}
+@media(max-width: 800px) {
+  #workspace { display: flex; flex-direction: column; }
+  #switcher { display: flex; border-bottom: 1px solid var(--line); }
+  #switcher button { flex: 1; padding: 10px; justify-content: center; }
+  .split, #workspace > * > h2, #workspace:not([data-zone=project]) #project,
+  #workspace:not([data-zone=vision]) #vision, #workspace:not([data-zone=stage]) #stage { display: none; }
+  #workspace > aside, #stage { flex: 1; }
+  #count { display: none; }
+}

@@ -75,8 +75,8 @@ summary {
   font: 500 13px var(--mono);
 }
 summary:hover { background: #19322c; color: var(--mint); }
-details[open] summary { background: var(--mint); color: #10191c; }
-details > div {
+.menus details[open] summary { background: var(--mint); color: #10191c; }
+.menus details > div {
   position: absolute;
   left: 0;
   top: 100%;
@@ -219,7 +219,7 @@ dt { font-weight: 600; margin-top: 18px; }
 
   .menus { margin-left: 6px; padding-left: 6px; }
   summary { padding: 10px 8px; }
-  details > div { position: fixed; top: 34px; width: 100%; }
+  .menus details > div { position: fixed; top: 34px; width: 100%; }
   .intro { display: block; padding: 36px 0 24px; }
   h1 { font-size: clamp(21px,6vw,30px); }
   .actions { flex-wrap: wrap; margin-top: 20px; }

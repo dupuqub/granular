@@ -4,7 +4,7 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 
 ## Inside the engine
 
-The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View and Help. The lobby appears whenever zero tabs are open, including after closing the last tab. Opening a tab replaces the lobby. The lobby itself never enters the tab list. The current prototype only implements the zero-tab state. Press ? for shortcuts. The footer reports the loaded version, project state and current collection size. Keep design discussions in the repository.
+The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View and Help. The lobby appears whenever zero tabs are open, including after closing the last tab. Opening a tab replaces the lobby. The lobby itself never enters the tab list. Project and Vision flank Stage. Select a sample item to inspect it, double-click to open it. Stage tabs and Vision selection are independent. Edits to sample properties last until reload. On narrow screens switch zones using the zone names. Press ? for shortcuts. The footer reports the loaded version, project state and current collection size. Keep design discussions in the repository.
 
 The header uses a text wordmark. JetBrains Mono carries the interface. The diagrams show positions and timing with simple geometry. File, View and Help preview disabled commands. View groups inspection tools and Help groups learning resources. These are proposals.
 
