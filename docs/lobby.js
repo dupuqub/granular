@@ -97,7 +97,7 @@ selectSection(false)
 const logo = find('#logo')
 const choices = [...document.querySelectorAll('[data-logo]')]
 function setLogo(name) {
-  const option = choices.find(button => button.dataset.logo === name) || choices[0]
+  const option = choices.find(button => button.dataset.logo === name) || find('[data-logo="prompt"]')
   logo.className = option.className
   logo.querySelector('span').textContent = option.querySelector('span').textContent
   logo.querySelector('img').src = option.querySelector('img').src
@@ -107,11 +107,11 @@ function setLogo(name) {
 for (const button of choices) {
   button.onclick = () => {
     setLogo(button.dataset.logo)
-    try { localStorage.setItem('granular.logo', button.dataset.logo) } catch {}
+    try { localStorage.setItem('granular.logo.v2', button.dataset.logo) } catch {}
   }
 }
 let savedLogo
-try { savedLogo = localStorage.getItem('granular.logo') } catch {}
+try { savedLogo = localStorage.getItem('granular.logo.v2') } catch {}
 setLogo(savedLogo)
 
 const actions = {

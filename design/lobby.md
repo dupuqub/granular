@@ -6,7 +6,7 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 
 The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View, Help and Appearance. The footer reports the project state and the current collection size. Keep design discussions in the repository.
 
-The dark palette pairs mint controls with the orange square character. Nunito carries the main labels, and JetBrains Mono identifies commands and status. Both fonts are bundled with their OFL licenses in [fonts](../docs/fonts). Appearance previews three provisional logos. Only the logo preference is saved locally, when browser storage is available.
+The dark palette pairs mint controls with the orange square character. Nunito carries the main labels, and JetBrains Mono identifies commands and status. Both fonts are bundled with their OFL licenses in [fonts](../docs/fonts). Terminal is the default. Its >_ prompt doubles as a winking face. Appearance keeps Buddy and Tiles available. File, View and Help preview disabled commands. View groups inspection tools and Help groups learning resources. These are proposals. Only the logo preference is saved locally, when browser storage is available.
 
 ## What the placement is testing
 

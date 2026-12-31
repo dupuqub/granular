@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="mark.svg?v=2">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="lobby.js?v=2" defer></script>
+  <link rel="icon" href="prompt.svg?v=3">
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="lobby.js?v=3" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -23,8 +23,8 @@
   </svg>
   <header>
     <nav aria-label="Engine">
-      <button class="brand buddy" id="logo" aria-label="Granular logo options" aria-haspopup="dialog">
-        <img src="mark.svg?v=2" alt=""><span>granular</span>
+      <button class="brand prompt" id="logo" aria-label="Granular logo options" aria-haspopup="dialog">
+        <img src="prompt.svg?v=3" alt=""><span>Granular</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="menus">
@@ -38,17 +38,19 @@
         <details>
           <summary>View</summary>
           <div>
-            <button data-action="examples">Examples <kbd>1</kbd></button>
-            <button data-action="recent">Recent projects <kbd>2</kbd></button>
-            <button data-action="layout">Switch layout <kbd>V</kbd></button>
-            <button data-action="appearance">Appearance</button>
+            <button disabled>Scene tree <small>WIP</small></button>
+            <button disabled>Object inspector <small>WIP</small></button>
+            <button disabled>Step timeline <small>WIP</small></button>
+            <button disabled>Collision overlay <small>WIP</small></button>
           </div>
         </details>
         <details>
           <summary>Help</summary>
           <div>
-            <button data-action="shortcuts">Keyboard shortcuts <kbd>?</kbd></button>
-            <a href="https://github.com/dupuqub/granular">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+            <button disabled>Getting started <small>WIP</small></button>
+            <button disabled>Event reference <small>WIP</small></button>
+            <button disabled>Reading a step trace <small>WIP</small></button>
+            <button disabled>Troubleshooting <small>WIP</small></button>
           </div>
         </details>
       </div>
@@ -68,7 +70,7 @@
           <button disabled><svg aria-hidden="true"><use href="#folder"/></svg>Open project <small>WIP</small></button>
         </div>
       </div>
-      <img class="assembly" src="assembly.svg?v=2" alt="" width="460" height="280">
+      <img class="assembly" src="assembly.svg?v=3" alt="" width="460" height="280">
     </section>
     <section class="shelf" aria-label="Project browser">
       <div class="bar">
@@ -102,8 +104,8 @@
       <h2 id="look">Appearance</h2>
       <p>Choose a logo for the engine header.</p>
       <div class="choices">
-        <button class="brand buddy" data-logo="buddy"><img src="mark.svg?v=2" alt=""><span>granular</span><em>Buddy</em></button>
-        <button class="brand prompt" data-logo="prompt"><img src="prompt.svg" alt=""><span>Granular</span><em>Terminal</em></button>
+        <button class="brand buddy" data-logo="buddy"><img src="mark.svg?v=3" alt=""><span>granular</span><em>Buddy</em></button>
+        <button class="brand prompt" data-logo="prompt"><img src="prompt.svg?v=3" alt=""><span>Granular</span><em>Terminal</em></button>
         <button class="brand tiles" data-logo="tiles"><img src="tiles.svg" alt=""><span>Granular</span><em>Tiles</em></button>
       </div>
       <button class="done" data-action="done">Done</button>
