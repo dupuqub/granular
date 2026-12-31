@@ -4,9 +4,9 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 
 ## Inside the engine
 
-The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View and Help. Lobby is the first workspace tab. Press ? for shortcuts. The footer reports the loaded version, project state and current collection size. Keep design discussions in the repository.
+The lobby occupies the workspace between a persistent menu bar and a status bar. Only the workspace scrolls. The header provides File, View and Help. The lobby appears whenever zero tabs are open, including after closing the last tab. Opening a tab replaces the lobby. The lobby itself never enters the tab list. The current prototype only implements the zero-tab state. Press ? for shortcuts. The footer reports the loaded version, project state and current collection size. Keep design discussions in the repository.
 
-The dark palette pairs mint controls with the orange square character. Nunito carries the main labels, and JetBrains Mono identifies commands and status. Both fonts are bundled with their OFL licenses in [fonts](../docs/fonts). The header uses a mint text wordmark. The winking prompt remains the favicon. File, View and Help preview disabled commands. View groups inspection tools and Help groups learning resources. These are proposals.
+The header uses a text wordmark. JetBrains Mono carries the interface. The diagrams show positions and timing with simple geometry. File, View and Help preview disabled commands. View groups inspection tools and Help groups learning resources. These are proposals.
 
 ## What the placement is testing
 
@@ -32,7 +32,7 @@ The lobby offers examples first because a new visitor has no project history. Th
 3. Switch between grid and list. Check that the same examples remain available.
 4. Open Recent projects, then return using Browse examples.
 5. Check File, View and Help with the keyboard. Press 1 or 2 to switch collections, V to switch the example layout, and ? for keyboard help.
-6. Check the Lobby tab, welcome message and footer version.
+6. Check the absence of a tab strip, welcome message and footer version.
 7. Check keyboard focus and horizontal overflow on a narrow display. Scroll the workspace and confirm the header and footer stay visible.
 
 ## Unresolved

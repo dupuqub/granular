@@ -1,28 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 168" stroke="#c6afff" stroke-linejoin="round" stroke-width="1.8">
-  <defs>
-    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
-      <path d="M0 16V0H16" fill="none" stroke="#49416a" stroke-width="1" opacity=".65"/>
-    </pattern>
-    <pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse">
-      <path d="M-1 1 1-1M0 6 6 0M5 7 7 5" stroke="#c6afff" stroke-width="1" opacity=".65"/>
-    </pattern>
-    <g id="player" stroke-linecap="round">
-      <rect x="-15" y="-15" width="30" height="30" rx="9" fill="#ff8957" stroke="#171719" stroke-width="1.3"/>
-      <path d="M-11-7q1-4 6-4" stroke="#ffcea3" fill="none"/>
-      <path d="M-3-4v6M6-4v6" stroke="#231f23" stroke-width="3.7"/>
-      <path d="M-9 5h2M9 5h2" stroke="#f55239" stroke-width="2.6"/>
-    </g>
-  </defs>
-  <path fill="#25223b" stroke="none" d="M0 0H360V168H0z"/>
-  <path fill="url(#grid)" stroke="none" d="M0 0H360V168H0z"/>
-  <path d="M25 134h310v37H25z" fill="#3e3759"/>
-  <path d="M25 144h310v27H25z" fill="url(#stripe)"/>
-  <path d="M20 39Q101 22 148 118Q201-26 297 76" stroke-dasharray="5 5" fill="none"/>
-  <path d="m284 73 14 4-1-14" fill="none" stroke-width="2"/>
-  <rect x="134" y="105" width="28" height="28" rx="9" fill="none" stroke-dasharray="4 4" opacity=".6"/>
-  <use href="#player" x="116" y="70"/>
-  <rect x="183" y="78" width="75" height="32" rx="6" fill="#c6afff"/>
-  <rect x="183" y="75" width="75" height="30" rx="6" fill="#3e3759"/>
-  <text x="220" y="95" stroke="none" fill="#c6afff" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="13" letter-spacing="1">SPACE</text>
-  <path d="m114 111 10 10m-17 2 12 4m65-16-11 10m19 2-14 4" stroke="#ffb08d" stroke-width="2.5" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 168">
+<defs>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#263039"/></pattern>
+  <pattern id="solid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#559a81"/></pattern>
+  <style>text { font: 11px monospace; fill: #bbc8d2; stroke: none; text-anchor: middle; }</style>
+</defs>
+<rect width="360" height="168" fill="#10161b"/>
+<rect width="360" height="168" fill="url(#grid)"/>
+<g stroke="#87e9bf" stroke-width="1.6" fill="none">
+<path d="M45 128H315M45 68H315" stroke="#697989"/>
+<path d="M105 42V142M232 42V142" stroke-dasharray="4 4" stroke="#abb4bf"/>
+<path d="M45 68H105V48H128V68H315M45 128H232V108H315"/>
+<rect x="105" y="78" width="127" height="20" fill="#87e9bf22" stroke-dasharray="3 3"/>
+<text x="105" y="32">INPUT</text><text x="232" y="32">CONTACT</text>
+</g>
 </svg>

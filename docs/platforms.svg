@@ -1,31 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 168" stroke="#84e9c6" stroke-linejoin="round" stroke-width="1.8">
-  <defs>
-    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
-      <path d="M0 16V0H16" fill="none" stroke="#29554e" stroke-width="1" opacity=".65"/>
-    </pattern>
-    <pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse">
-      <path d="M-1 1 1-1M0 6 6 0M5 7 7 5" stroke="#84e9c6" stroke-width="1" opacity=".65"/>
-    </pattern>
-    <g id="player" stroke-linecap="round">
-      <rect x="-15" y="-15" width="30" height="30" rx="9" fill="#ff8957" stroke="#171719" stroke-width="1.3"/>
-      <path d="M-11-7q1-4 6-4" stroke="#ffcea3" fill="none"/>
-      <path d="M-3-4v6M6-4v6" stroke="#231f23" stroke-width="3.7"/>
-      <path d="M-9 5h2M9 5h2" stroke="#f55239" stroke-width="2.6"/>
-    </g>
-  </defs>
-  <path fill="#152d2b" stroke="none" d="M0 0H360V168H0z"/>
-  <path fill="url(#grid)" stroke="none" d="M0 0H360V168H0z"/>
-  <g fill="#224c40">
-    <path d="M50 49h155v12H50zM146 116h164v12H146z"/>
-    <path d="M50 55h155M146 122h164" stroke-dasharray="3 5" stroke-width="1.2"/>
-  </g>
-  <g stroke-dasharray="4 4" fill="none">
-    <rect x="161" y="20" width="28" height="28" rx="9" opacity=".6"/>
-    <path d="M175 64v81"/>
-  </g>
-  <path d="m166 139 9 10 9-10" fill="none" stroke-width="2"/>
-  <use href="#player" x="175" y="87"/>
-  <g fill="#84e9c6" stroke="none">
-    <path d="M73 68h11l-5.5 6zM95 68h11l-5.5 6zM117 68h11l-5.5 6zM226 135h11l-5.5 6zM248 135h11l-5.5 6zM270 135h11l-5.5 6z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 168">
+<defs>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#263039"/></pattern>
+  <pattern id="solid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#559a81"/></pattern>
+  <style>text { font: 11px monospace; fill: #bbc8d2; stroke: none; text-anchor: middle; }</style>
+</defs>
+<rect width="360" height="168" fill="#10161b"/>
+<rect width="360" height="168" fill="url(#grid)"/>
+<g stroke="#87e9bf" stroke-width="1.6" fill="none">
+<rect x="162" y="14" width="36" height="36" fill="#87e9bf33"/>
+<path d="M72 50H288M72 112H288" stroke="#abb4bf" stroke-width="3"/>
+<path d="M180 60V148m-8-8 8 8 8-8"/>
+<text x="51" y="54">01</text><text x="51" y="116">02</text>
+</g>
 </svg>

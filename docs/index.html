@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.7">
-  <link rel="stylesheet" href="style.css?v=0.0.7">
-  <script src="lobby.js?v=0.0.7" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.8">
+  <link rel="stylesheet" href="style.css?v=0.0.8">
+  <script src="lobby.js?v=0.0.8" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -49,20 +49,16 @@
       </div>
     </nav>
   </header>
-  <div role="tablist" aria-label="Workspace">
-    <button role="tab" id="lobby-tab" aria-selected="true" aria-controls="lobby">Lobby</button>
-  </div>
-  <main><div role="tabpanel" id="lobby" tabindex="0" aria-labelledby="lobby-tab">
+  <main id="lobby" aria-labelledby="welcome">
     <section class="intro" aria-labelledby="welcome">
       <div>
         <h1 id="welcome">Welcome to Granular<span>.</span></h1>
         <p>A browser-first game engine. Control everything.</p>
-        <div class="actions">
+      </div>
+      <div class="actions">
           <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project <small>WIP</small></button>
           <button disabled><svg aria-hidden="true"><use href="#folder"/></svg>Open project <small>WIP</small></button>
-        </div>
       </div>
-      <img class="assembly" src="assembly.svg?v=0.0.7" alt="" width="460" height="280">
     </section>
     <section class="shelf" aria-label="Project browser">
       <div class="bar">
@@ -84,11 +80,11 @@
         <button id="browse">Browse examples <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
     </section>
-  </div></main>
+  </main>
   <footer>
     <span><svg aria-hidden="true"><use href="#folder"/></svg>No project open</span>
     <span id="count" role="status"></span>
-    <span class="build">Granular <b>[v0.0.7]</b></span>
+    <span class="build">Granular <b>[v0.0.8]</b></span>
   </footer>
   <dialog id="shortcuts" aria-labelledby="keys-title">
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
