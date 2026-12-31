@@ -188,8 +188,8 @@ function birdVertices() {
     }
 
     toe(0, .23)
-    toe(.48, .18)
-    toe(-.48, .18)
+    toe(.75, .18)
+    toe(-.75, .18)
     toe(Math.PI, .14)
   }
 
