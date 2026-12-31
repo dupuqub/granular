@@ -79,3 +79,14 @@
 .scene-contact { padding: 12px 14px; font-size: 12px; }
 .scene-contact ul { margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); }
 .scene-contact .contact { color: var(--mint); }
+.fields input[type=color] { height: 31px; padding: 3px; cursor: pointer; }
+.fields small, .fields .given { font-size: 11px; color: var(--muted); }
+.fields small { display: block; border: 0; padding: 0; margin-top: -4px; }
+.fields .given { display: flex; align-items: center; gap: 8px; }
+.fields .given i { width: 22px; height: 22px; border: 1px solid var(--line); }
+.go-main { margin: 6px 14px 0; border: 1px solid var(--line); padding: 7px 12px; font-size: 12px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 14px; }
+.gallery button { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
+.gallery button[aria-pressed=true] { border-color: var(--mint); }
+.gallery canvas { width: 100%; aspect-ratio: 9 / 5.8; }
+.gallery span { color: var(--muted); }

@@ -97,9 +97,7 @@ function createSceneView(scene) {
 
   // Call after an actor changes or another one is selected.
   function refresh(selected) {
-    planes = scene.actors.map(({ name, values }) => (
-      { name, x: values.X, y: values.Y, z: values.Z, width: values.Width, height: values.Height }
-    ))
+    planes = scene.actors.map(planeFrom)
     outlined = planes[scene.actors.indexOf(selected)] || null
     showContact()
     queueDraw()

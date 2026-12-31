@@ -1,5 +1,7 @@
 // Rendering draws the planes it is given with WebGL 2. It knows nothing about contact.
-const planeColours = [[.36, .62, 1], [1, .68, .3], [.8, .52, 1], [.53, .91, .75]]
+function toRgb(hex) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+}
 
 // view.depth goes from 0, flat, to 1, perspective.
 // Flat means the camera doesn't turn and distance doesn't change size.
@@ -73,12 +75,15 @@ function createRenderer(canvas) {
     gl.uniformMatrix4fv(camera, false, matrix)
 
     // Lowest z first, so nearer planes cover farther ones.
-    const farthestFirst = planes.map((plane, i) => ({ plane, i })).sort((a, b) => a.plane.z - b.plane.z)
-    for (const { plane, i } of farthestFirst) {
+    const farthestFirst = [...planes].sort((a, b) => a.z - b.z)
+    for (const plane of farthestFirst) {
       gl.uniform3f(centre, plane.x, plane.y, plane.z)
       gl.uniform2f(size, plane.width, plane.height)
-      gl.uniform4f(colour, ...planeColours[i % planeColours.length], .8)
+      gl.uniform4f(colour, ...toRgb(plane.color), .8)
       gl.drawArrays(gl.TRIANGLE_FAN, 0, 4)
+      // A dark edge keeps planes of the same color apart. The selected one gets a thick white edge.
+      gl.uniform4f(colour, .063, .075, .09, 1)
+      gl.drawArrays(gl.LINE_LOOP, 0, 4)
       if (plane !== outlined) continue
       gl.uniform4f(colour, 1, 1, 1, 1)
       // WebGL lines are one pixel wide, so a thick outline is several of them.
