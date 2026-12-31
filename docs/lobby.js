@@ -16,7 +16,7 @@ for (const example of examples) {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.31">
+    <img alt="" src="${example.image}?v=0.0.32">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openExample(example.project)
