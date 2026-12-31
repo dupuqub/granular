@@ -4,7 +4,7 @@
 
 Granular is a browser-first 3D game engine project in JavaScript. Authors know when each thing happens inside a simulation step, and control it. Players who are curious can investigate it.
 
-**Today** the site is a prototype of the workspace. It has a scene of still planes, a first Gallery and three mechanic studies to read. Nothing moves on its own, and no project is saved or loaded.
+**Today** the site is a prototype of the workspace. It opens empty and loads a sample project, with a scene of still planes and a first Gallery. Nothing moves on its own, and no project is saved.
 
 ## Where to read
 
@@ -13,6 +13,7 @@ Granular is a browser-first 3D game engine project in JavaScript. Authors know w
 | What is decided, and what is open? | [Design brief](design/intent.md) |
 | What works now, and where is the code? | [Handoff](HANDOFF.md) |
 | What is the first screen testing? | [Lobby notes](design/lobby.md) |
+| Which mechanics raise questions about order? | [Mechanic studies](design/studies/README.md) |
 | How should an AI assistant work here? | [AGENTS.md](AGENTS.md) |
 
 ## Preview
@@ -23,6 +24,6 @@ From the repository root, run
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Open [localhost:8000](http://127.0.0.1:8000/). Opening `docs/index.html` directly also works. There is no installation or build step.
+Open [localhost:8000](http://127.0.0.1:8000/). Opening `docs/index.html` directly shows the page, but the browser won't let it read project files. There is no installation or build step.
 
 GitHub Pages publishes `docs/` from `main`. Everything in this repository is public, including the design notes. Before publishing, follow the [release checks](HANDOFF.md#release-checks).

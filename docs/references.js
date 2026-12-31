@@ -11,7 +11,7 @@ function referencesTo(main) {
 }
 // The references that would change if this value of the main object changed.
 function followersOf(main, key) {
-  return referencesTo(main).filter(actor => !(key in actor.values))
+  return referencesTo(main).filter(actor => !Object.hasOwn(actor.values, key))
 }
 // What rendering reads, and what collision will read: one complete plane, whoever owns each value.
 function planeFrom(item) {

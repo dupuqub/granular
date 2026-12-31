@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "name": "Planes",
+  "firstScene": "planes",
+  "scenes": ["planes"],
+  "actors": ["plane"]
+}

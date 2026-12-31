@@ -18,6 +18,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **The world is always 3D.** A 2D game is that world flattened into layers, like a cake: x and y form the plane, and each layer sits at a z distance. The camera shows it flat or in true perspective.
 - **A bird shows which way the camera looks.** Color tells direction, as on the faces of a cube, with a Rubik's Cube's colors. Its half-open wings keep left and right visible from the front, which is what the 2D view shows.
 - **A project is a folder of small, manageable files,** so it is easy to record, maintain and load.
+- **Granular opens with no project.** The sample is a project like any other, and the author loads it.
 - **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position and size. Changing the main object changes every reference, and the interface must make that clear. A forest is many trees that share one main tree.
 - **The Gallery shows every main object, and is their source.** Authors use it to check that shaders, textures, lights and behaviors work, and to see an object's initial values.
 - **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
@@ -34,7 +35,7 @@ Use these to discuss any step tool. A player touches the left face of a wall and
 
 **The wall moves left, with the jump.** The wall could carry the player before launch, and the jump could also inherit some of its velocity. Two orders could give the same position after one step but different velocities entering the next. A useful explanation separates the wall's movement, the player's movement while in contact, the launch, and any correction after it.
 
-**The wall moves right, away from the player.** This is the example in the lobby. A contact check before the wall moves finds the wall. A check afterwards can find a gap. The jump may read either one.
+**The wall moves right, away from the player.** This is the first of the [mechanic studies](studies/README.md). A contact check before the wall moves finds the wall. A check afterwards can find a gap. The jump may read either one.
 
 Which contact allows the jump, and when the wall affects the player, are choices for each game's author. Granular's job is to make them visible and changeable.
 
@@ -45,5 +46,5 @@ Which contact allows the jump, and when the wall affects the player, are choices
 3. What can a player explore without becoming an author?
 4. Is a main object edited only in the Gallery, or also from inside a scene with a clear warning?
 5. Is flattened collision set for a group, or carried by each actor?
-6. What are the project's file format and timing model?
+6. What is the project's timing model, and is the [first file format](../HANDOFF.md#project-folder) right?
 7. What should Vision show for a scene or an actor, and what should Stage show for items that aren't drawn yet?

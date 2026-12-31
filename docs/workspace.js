@@ -1,13 +1,10 @@
-// UI sample only. Selection and open documents are independent.
-const workspace = document.querySelector('#workspace')
-// Everything Project lists, with a scene's actors right after it.
-const allItems = projectItems.flatMap(item => [item, ...(item.actors || [])])
+// Selection and open documents are independent.
+const workspace = find('#workspace')
 // The interface pieces that belong to an item: its button, its tab and its picture.
-const pieces = new Map(allItems.map(item => [item, {}]))
+const pieces = new Map()
 // The Gallery is a place in Stage, not part of the project's data. It shows every main object.
 const gallery = { name: 'Gallery' }
-pieces.set(gallery, {})
-let selected = projectItems[0]
+let selected = null
 let active = null
 const opened = []
 const narrow = matchMedia('(max-width: 800px)')
@@ -30,6 +27,7 @@ showZone('stage')
 
 function showFields(target, item) {
   target.replaceChildren()
+  if (!item) return
   function heading(text) {
     const title = element('div', text)
     title.className = 'caption'
@@ -96,7 +94,7 @@ function showFields(target, item) {
   if (!main) return
   heading('From ' + main.name)
   for (const key of Object.keys(main.values)) {
-    if (!(key in item.values)) given(key, main.values[key])
+    if (!Object.hasOwn(item.values, key)) given(key, main.values[key])
   }
   const go = element('button', `Go to ${main.name} in Gallery →`)
   go.className = 'go-main'
@@ -109,8 +107,9 @@ function showFields(target, item) {
 
 function refreshStage() {
   if (!active) return
-  if (pieces.get(active).view) pieces.get(active).view.refresh(selected)
-  else if (selected.id && mainOf(active) === selected) showFields(find('#editor'), active)
+  const view = pieces.get(active).view
+  if (view) view.refresh(selected)
+  else if (selected?.id && mainOf(active) === selected) showFields(find('#editor'), active)
 }
 // A scene shows its actors and the Gallery shows main objects. Everything else still shows its fields.
 function showInStage(item) {
@@ -118,10 +117,11 @@ function showInStage(item) {
   const drawn = !!item.actors || item === gallery
   editor.classList.toggle('has-scene', drawn)
   if (!drawn) return showFields(editor, item)
-  pieces.get(item).view ||= item.actors
+  const piece = pieces.get(item)
+  piece.view ||= item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, depthChanged: showDimensions })
     : createGalleryView(projectItems.filter(other => other.id), chooseInGallery)
-  if (pieces.get(item).view.root.parentNode !== editor) editor.replaceChildren(pieces.get(item).view.root)
+  if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
 }
 
@@ -137,21 +137,17 @@ function chooseInGallery(main) {
 
 function inspect(item) {
   selected = item
-  for (const entry of allItems) pieces.get(entry).button.setAttribute('aria-pressed', entry === selected)
+  for (const [entry, piece] of pieces) {
+    piece.button?.setAttribute('aria-pressed', entry === selected)
+  }
   showFields(find('#inspector'), item)
+  find('#open-item').hidden = !item
   refreshStage()
 }
-const groups = new Map()
-function addToTree(item, groupName, nested) {
-  if (!groups.has(groupName)) {
-    const group = document.createElement('details')
-    group.open = true
-    group.append(element('summary', groupName))
-    groups.set(groupName, group)
-    find('#tree').append(group)
-  }
+
+function addToTree(item, group, nested) {
   const button = element('button', item.name)
-  pieces.get(item).button = button
+  pieces.set(item, { button })
   button.classList.toggle('nested', nested)
   button.onclick = () => {
     inspect(item)
@@ -164,13 +160,47 @@ function addToTree(item, groupName, nested) {
       openItem(item)
     }
   }
-  groups.get(groupName).append(button)
+  group.append(button)
 }
-for (const item of projectItems) {
-  addToTree(item, item.group, false)
-  for (const actor of item.actors || []) addToTree(actor, item.group, true)
+
+// Replaces whatever is open with a project that loadProject has already checked.
+function showProject(project) {
+  // Browsers limit how many WebGL pictures exist at once, so free the old project's, closed tabs included.
+  for (const { view } of pieces.values()) {
+    if (!view) continue
+    for (const canvas of view.root.querySelectorAll('canvas')) {
+      const gl = canvas.getContext('webgl2')
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    }
+  }
+  active = null
+  selected = null
+  opened.length = 0
+  pieces.clear()
+  pieces.set(gallery, {})
+  find('#tabs').replaceChildren()
+  find('#editor').replaceChildren()
+  find('#tree').replaceChildren()
+
+  projectItems = project.items
+  find('#project .caption').textContent = project.name
+  const groups = new Map()
+  for (const item of projectItems) {
+    if (!groups.has(item.group)) {
+      const group = document.createElement('details')
+      group.open = true
+      group.append(element('summary', item.group))
+      groups.set(item.group, group)
+      find('#tree').append(group)
+    }
+    const group = groups.get(item.group)
+    addToTree(item, group, false)
+    for (const actor of item.actors || []) addToTree(actor, group, true)
+  }
+  workspace.classList.add('has-project')
+  inspect(project.firstScene)
+  openItem(project.firstScene)
 }
-inspect(selected)
 find('#open-item').onclick = () => openItem(selected)
 
 // The 2D | 3D toggle appears only when the open tab can be seen both ways.
@@ -202,6 +232,7 @@ function activate(item) {
   showDimensions()
 }
 function openItem(item) {
+  if (!item) return
   if (item.id) item = gallery // A main object is seen in the Gallery.
   showZone('stage')
   if (!opened.includes(item)) {
