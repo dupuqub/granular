@@ -1,40 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" stroke="#202929" stroke-width="1.6" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 280" stroke="#222a29" stroke-width="1.6" stroke-linejoin="round">
   <defs>
-    <g id="unit">
-      <path fill="#faf9f2" d="M0 0 52 -30 104 0 52 30Z"/>
-      <path fill="#dce0d9" d="M0 0 52 30V90L0 60Z"/>
-      <path fill="#899794" d="M52 30 104 0V60L52 90Z"/>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="1" fill="#c7cbc2" stroke="none"/>
+    </pattern>
+    <g id="block">
+      <path d="M0 0 42-23 84 0 42 23Z" fill="#fafbf5"/>
+      <path d="M0 0v46l42 23V23Z" fill="#dce1d9"/>
+      <path d="M42 23 84 0v46L42 69Z" fill="#9caba4"/>
     </g>
-    <g id="base">
-      <use href="#unit" x="0" y="0"/>
-      <use href="#unit" x="-60" y="35"/>
-      <use href="#unit" x="60" y="35"/>
-      <use href="#unit" x="-120" y="70"/>
-      <use href="#unit" x="0" y="70"/>
-      <use href="#unit" x="120" y="70"/>
-      <use href="#unit" x="-60" y="105"/>
-      <use href="#unit" x="60" y="105"/>
-    </g>
-    <g id="layer">
-      <use href="#base"/>
-      <use href="#unit" y="140"/>
-    </g>
-    <path id="cross" d="M-6 0H6M0 -6V6"/>
+    <path id="plus" d="M-5 0H5M0-5V5"/>
   </defs>
-  <g stroke="#77827f" stroke-width="1">
-    <use href="#cross" x="26" y="26"/><use href="#cross" x="494" y="26"/>
-    <use href="#cross" x="26" y="494"/><use href="#cross" x="494" y="494"/>
-    <path fill="none" stroke-dasharray="5 5" d="m26 313 468 270M26 583 494 313M88 415V67M432 415V67M26 210 362 16M494 210 158 16"/>
+  <path d="M36 10h408v257H36z" fill="url(#dots)" stroke="none"/>
+  <g fill="none" stroke="#96a19b" stroke-width="1">
+    <path stroke-dasharray="4 5" d="m27 171 181 99m-106-12L437 75M54 134l196 107m20 33 175-96M361 53v172M103 77v163"/>
+    <use href="#plus" x="26" y="171"/><use href="#plus" x="438" y="75"/>
+    <use href="#plus" x="103" y="76"/><use href="#plus" x="266" y="240"/>
   </g>
-  <g transform="translate(208 238)">
-    <use href="#layer"/>
-    <use href="#layer" y="-72"/>
-    <use href="#base" y="-144"/>
-    <path fill="none" stroke="#c84418" stroke-dasharray="4 4" d="M0 -73V-4M104 -73V-4M52 -43V26"/>
-    <g transform="translate(0 -133)">
-      <path fill="#ff8853" d="M0 0 52 -30 104 0 52 30Z"/>
-      <path fill="#ff5926" d="M0 0 52 30V90L0 60Z"/>
-      <path fill="#d84219" d="M52 30 104 0V60L52 90Z"/>
-    </g>
+  <g fill="#d8ddd6" stroke="none">
+    <path d="m60 199 84-46 103 56-84 46Z"/>
+    <path d="m276 182 84-46 68 37-84 46Z"/>
   </g>
+  <use href="#block" x="102" y="129"/>
+  <use href="#block" x="60" y="152"/>
+  <use href="#block" x="144" y="152"/>
+  <use href="#block" x="102" y="175"/>
+  <use href="#block" x="318" y="94"/>
+  <use href="#block" x="276" y="117"/>
+  <use href="#block" x="318" y="48"/>
+  <use href="#block" x="276" y="71"/>
+  <path d="M144 130Q208-51 319 68" stroke-width="2" stroke-dasharray="5 5" fill="none"/>
+  <path d="m308 66 12 3-2-12" fill="none" stroke-width="2"/>
+  <g transform="translate(178 42)">
+    <path d="M0 0 37-20 74 0 37 20Z" fill="#ff9867"/>
+    <path d="M0 0v40l37 20V20Z" fill="#ff5926"/>
+    <path d="M37 20 74 0v40L37 60Z" fill="#d64014"/>
+  </g>
+  <path d="m171 57-20 22m25-7-12 16" fill="none" stroke="#f65825" stroke-linecap="round" stroke-width="2.5"/>
 </svg>

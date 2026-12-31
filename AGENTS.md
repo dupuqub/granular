@@ -17,3 +17,9 @@ Use a concrete step. Identify the input, the state each operation reads, what it
 A contact query, a response to contact, and an update to position can happen at different times. Preserve those distinctions while discussing a mechanic. Do not assume a particular update loop, physics library, clock or event format.
 
 When behavior is eventually implemented, verify intermediate states as well as the end result. Describe exactly what was tested and what remains unverified. For the current static site, use the checks in the README.
+
+## Current boundaries
+
+Browser-first is a project constraint. WebGL 2 is the starting renderer target. Keep rendering concerns out of game logic. Favor code a returning human can follow and edit.
+
+For the first screen, read [design/lobby.md](design/lobby.md). WIP controls show where an interaction might live. Their presence does not authorize implementing an editor, runtime, file format or storage system.

@@ -1,4 +1,16 @@
-# What happens inside a step?
+# Granular design brief
+
+## Working direction
+
+**Browser first.** Granular should be usable from a browser. A desktop installation cannot be a prerequisite for the core workflow.
+
+**Comfort matters.** A developer returning after six months should be able to find a rule, read its conditions and change it without tracing unrelated systems. When two designs work, consider which one is easier to understand and maintain. Give performance concerns a concrete example before trading away clarity.
+
+**Simulation and rendering have separate jobs.** JavaScript game logic owns the state of the game. The initial 3D renderer will target WebGL 2. A renderer should be able to read a description of the world without game logic depending on WebGL objects. The renderer library, data format, timing model and handling of 2D scenes are open questions.
+
+**One repository for now.** Keep changes to the two sides easy to review together. Keep their responsibilities distinct even while they live here. There is no engine implementation yet.
+
+**Design the experience together.** The project owner leads UI and interaction decisions. Use a concrete interaction to discuss what the engine must expose. A sketch can change without committing the engine to a particular architecture.
 
 ## Established goals
 

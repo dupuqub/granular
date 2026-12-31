@@ -1,16 +1,18 @@
 # Granular
 
-[Project page](https://dupuqub.github.io/granular/) · [Design brief](design/intent.md) · [AI collaboration guide](AGENTS.md)
+[Open the lobby](https://dupuqub.github.io/granular/) · [Design brief](design/intent.md) · [Lobby notes](design/lobby.md) · [AI collaboration guide](AGENTS.md)
 
-Granular is an early investigation into how a developer can control the order of operations inside a game step and how a player can inspect what happened.
+Granular is a browser-first JavaScript game engine project. We want authors to control what happens inside a simulation step and players to be able to investigate it.
 
-**Current scope** — a place to discuss the design. No runtime, editor, physics model or dependencies have been selected.
+**Today** you can explore a first-visit lobby and read three mechanic studies. The site is a UI prototype. It runs no game simulation and reads or writes no project files.
 
-## Working here
+## Start here
 
-Read the [design brief](design/intent.md) first. It records what is established, one concrete example, and the questions that example raises. Keep open questions open until the project owner resolves them.
+- Read [the design brief](design/intent.md) for agreed direction and questions we still need to answer.
+- Read [the lobby notes](design/lobby.md) for what the current interface is testing.
+- Read [AGENTS.md](AGENTS.md) before making changes with an AI assistant.
 
-## Preview the site
+## Preview
 
 From the repository root, run
 
@@ -18,11 +20,10 @@ From the repository root, run
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Open [localhost:8000](http://127.0.0.1:8000/). Opening `docs/index.html` directly works too. There is no install or build step.
+Open [localhost:8000](http://127.0.0.1:8000/). Opening `docs/index.html` directly also works. There is no installation or build step.
 
 ## Check changes
 
 - Run `git diff --check` and review `git status --short`.
-- For site edits, check narrow and wide screens, keyboard focus, and the destinations of both links.
-- GitHub Pages serves `main` → `/docs` at the project URL above. Use relative asset paths. A push to main can publish changes.
-- Everything committed to this repository is public, including files outside the Pages directory.
+- Check the [first-visit walkthrough](design/lobby.md#walkthrough) at desktop and phone widths.
+- GitHub Pages publishes `main` → `/docs`. Use relative asset paths. Everything in this repository is public, including design notes outside the Pages directory.

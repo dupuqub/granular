@@ -3,25 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Granular explores how developers control the order of events inside a game step and how players can inspect it.">
-  <title>Granular</title>
+  <meta name="description" content="Explore Granular, a browser-first game engine project, through three questions about game logic.">
+  <title>Granular · Lobby</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
+  <script src="lobby.js" defer></script>
 </head>
 <body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8v4M2 19l3-8h18l-3 9H2Z"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></symbol>
+  </svg>
   <header>
-    <div class="brand"><img src="mark.svg" alt="" width="32" height="32">Granular</div>
-    <a href="https://github.com/dupuqub/granular">GitHub <span aria-hidden="true">↗</span></a>
+    <nav aria-label="Project">
+      <div class="brand"><img src="mark.svg" alt="" width="30" height="30">Granular</div>
+      <a href="https://github.com/dupuqub/granular/blob/main/design/intent.md"><svg aria-hidden="true"><use href="#book"/></svg>Design notes</a>
+      <a href="https://github.com/dupuqub/granular">GitHub<svg aria-hidden="true"><use href="#external"/></svg></a>
+    </nav>
   </header>
   <main>
-    <section>
-      <small><i></i> Design phase</small>
-      <h1>Granular<span>.</span></h1>
-      <p>What happens inside a single game step? We’re exploring how developers can control the order of events and how players can see what triggered, and when.</p>
-      <a class="brief" href="https://github.com/dupuqub/granular/blob/main/design/intent.md">Read the design brief <span aria-hidden="true">↗</span></a>
+    <section class="intro" aria-labelledby="welcome">
+      <div>
+        <h1 id="welcome">Welcome to Granular<span>.</span></h1>
+        <p>A browser-first game engine in development. Explore how the order of events can change a single game step.</p>
+        <div class="actions">
+          <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project <small>WIP</small></button>
+          <button disabled><svg aria-hidden="true"><use href="#folder"/></svg>Open project <small>WIP</small></button>
+        </div>
+      </div>
+      <img class="assembly" src="assembly.svg" alt="" width="460" height="280">
     </section>
-    <figure aria-hidden="true"><img src="assembly.svg" alt="" width="520" height="520"></figure>
+    <section class="shelf" aria-label="Project browser">
+      <div class="bar">
+        <div class="sections">
+          <button id="examples" aria-pressed="true" aria-controls="cards">Examples</button>
+          <button id="recent" aria-pressed="false" aria-controls="empty">Recent projects</button>
+        </div>
+        <div class="views" role="group" aria-label="Example layout">
+          <button aria-label="Grid view" title="Grid view" aria-pressed="true"><svg aria-hidden="true"><use href="#grid"/></svg></button>
+          <button aria-label="List view" title="List view" aria-pressed="false"><svg aria-hidden="true"><use href="#list"/></svg></button>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to browse examples, or read the design notes above.</noscript>
+      <div id="cards"></div>
+      <div id="empty" hidden>
+        <svg aria-hidden="true"><use href="#folder"/></svg>
+        <h2>No recent projects</h2>
+        <p>Project files are still in development. Explore a mechanic in the meantime.</p>
+        <button id="browse">Browse examples <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </section>
   </main>
-  <footer><span>dupuqub / granular</span><span>01 &nbsp; — &nbsp; Foundations</span></footer>
+  <footer><span>Lobby prototype</span><a href="https://github.com/dupuqub/granular/blob/main/design/lobby.md">About this layout <svg aria-hidden="true"><use href="#external"/></svg></a></footer>
+  <dialog aria-labelledby="topic">
+    <form method="dialog"><button aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+    <img alt="">
+    <article>
+      <h2 id="topic"></h2>
+      <p></p>
+      <dl></dl>
+      <button disabled>Open in editor <small>WIP</small></button>
+    </article>
+  </dialog>
 </body>
 </html>
