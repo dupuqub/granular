@@ -9,20 +9,20 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 **Empty start and loading**
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
-2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Stage shows the loading log, and Project then lists the items. No scene opens by itself: double-click one in Project, or tap it on a narrow screen.
-3. Open the example again after an edit. It comes back as its files describe it, even if you saved a copy.
+2. Choose Planes in Recent projects, or Open project in the lobby or the File menu, which lists the same projects. Stage shows the loading log, and Project then lists the items. No scene opens by itself: double-click one in Project, or tap it on a narrow screen.
+3. Planes is the owner's working project, not an example. A browser that never saved it gets it from docs/projects/planes. After the first save, its saved copies take that place and the folder isn't read again there, so a change to the folder doesn't reach them.
 4. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
 5. Break or rename one of its files and open it. The log stays in front with that file's line, the reason, and "project not loaded". Whatever was open before stays as it was, and you can open a project again.
 6. The log's tab stays until you close it. Loading again reuses it.
 
 **Saving**
 
-1. Open the Planes example. Save project, in the File menu or with Ctrl S, keeps a copy in this browser. The log adds "project saved" and Save goes dim.
+1. Open Planes. Save project, in the File menu or with Ctrl S, keeps it in this browser. The log adds "project saved" and Save goes dim.
 2. Change a value. Save lights up again. Put the value back and it goes dim.
-3. Reload, then choose Recent projects or Open project. The copy is there with the time it was saved. Saving it again replaces it.
+3. Reload. Recent projects and Open project show Planes with the time it was saved. Opening it continues from there, and saving replaces it.
 4. Change a value. F5 and Ctrl R do nothing while a project is open. The browser's reload button, closing the tab or going back bring the browser's own question, only when something isn't saved.
 5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened.
-6. Saving the example again makes another copy. There is no way to delete or rename one yet.
+6. Browsers used before v0.0.53 may have several copies called Planes. All are kept, the newest first. There is no way to delete or rename one yet.
 
 **New version**
 
@@ -172,7 +172,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
-| [projects/](docs/projects) | The sample project's files. Only the lobby's example and the Open project list name the folder. The loader and the workspace don't |
+| [projects/](docs/projects) | The sample project's files. Only the starter in lobby.js names the folder. The loader and the workspace don't |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |
 | [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |

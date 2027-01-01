@@ -1,12 +1,9 @@
-// Each example is a project folder.
-const examples = [
-  {
-    title: 'Planes',
-    image: 'planes.svg',
-    question: 'Do planes that overlap touch?',
-    project: 'projects/planes/'
-  }
-]
+// Each example is a project folder: { title, image, question, project }. There are none yet.
+const examples = []
+
+// The owner's working project. Recent projects has it from the start, as its folder on the site describes it.
+// Once saved it is like any other, and the folder is never read or offered again in that browser.
+const starter = { name: 'Planes', project: 'projects/planes/' }
 
 const find = selector => document.querySelector(selector)
 const cards = find('#cards')
@@ -17,7 +14,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.52">
+    <img alt="" src="${example.image}?v=0.0.53">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -25,46 +22,49 @@ const exampleCards = examples.map(example => {
 })
 
 // Projects saved in this browser, in Recent projects and in the Open project dialog.
-let savedList = []
+let recentList = null // Null until the browser has answered, so the starter never shows in place of a saved one.
 let showingRecent = false
 
-function savedButton({ id, name, saved }, className) {
+function recentButton({ id, name, saved, project }, className) {
   const button = document.createElement('button')
   button.className = className
   button.innerHTML = '<span><strong></strong><time></time></span>'
   button.querySelector('strong').textContent = name
-  const time = button.querySelector('time')
-  time.dateTime = saved.toISOString()
-  time.textContent = saved.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  if (saved) {
+    const time = button.querySelector('time')
+    time.dateTime = saved.toISOString()
+    time.textContent = saved.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  }
   button.onclick = () => {
     projectDialog.close()
-    openProject(savedFolder(id), id)
+    if (project) openProject(webFolder(project))
+    else openProject(savedFolder(id), id)
   }
   return button
 }
 
-async function listSaved() {
+async function listRecent() {
+  let list = []
   try {
-    savedList = await savedProjects()
-  } catch {
-    savedList = [] // Some browsers block storage. Saving then says so.
-  }
+    list = await savedProjects()
+  } catch {} // Some browsers block storage. Saving then says so.
+  recentList = list.some(item => item.name === starter.name) ? list : [...list, starter]
   if (showingRecent) selectSection(true)
-  projectDialog.querySelector('#saved-projects').replaceChildren(...savedList.map(item => savedButton(item, '')))
+  projectDialog.querySelector('fieldset').replaceChildren(...recentList.map(item => recentButton(item, '')))
 }
 
 function selectSection(recent) {
   find('#recent').setAttribute('aria-pressed', recent)
   find('#examples').setAttribute('aria-pressed', !recent)
   showingRecent = recent
-  const shown = recent ? savedList.map(item => {
-    const card = savedButton(item, 'card')
+  const shown = recent ? (recentList || []).map(item => {
+    const card = recentButton(item, 'card')
     card.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
     return card
   }) : exampleCards
   cards.replaceChildren(...shown)
   cards.hidden = views.hidden = !shown.length
-  find('#empty').hidden = shown.length > 0
+  find('#empty').hidden = recent || shown.length > 0
 }
 
 const [grid, list] = views.querySelectorAll('button')
@@ -82,7 +82,7 @@ const actions = {
   // Another tab may have saved since.
   recent: () => {
     selectSection(true)
-    listSaved()
+    listRecent()
   },
   layout: () => {
     if (views.hidden) selectSection(false)
@@ -93,10 +93,6 @@ const actions = {
 
 find('#examples').onclick = () => selectSection(false)
 find('#recent').onclick = actions.recent
-find('#browse').onclick = () => {
-  selectSection(false)
-  find('#examples').focus()
-}
 
 function closeMenus(except) {
   for (const menu of document.querySelectorAll('.menus details[open]')) {
@@ -110,19 +106,12 @@ for (const button of document.querySelectorAll('[data-open-project]')) {
   button.onclick = () => {
     closeMenus()
     projectDialog.showModal()
-    listSaved()
+    listRecent()
   }
 }
 
-for (const button of projectDialog.querySelectorAll('[data-project]')) {
-  button.onclick = () => {
-    projectDialog.close()
-    openProject(webFolder(button.dataset.project))
-  }
-}
-
-selectSection(false)
-listSaved()
+selectSection(true)
+listRecent()
 
 // Closing the question without an answer cancels.
 function ask(dialog) {

@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.52">
-  <link rel="stylesheet" href="style.css?v=0.0.52">
-  <script src="storage.js?v=0.0.52" defer></script>
-  <script src="lobby.js?v=0.0.52" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.52">
-  <script src="glb.js?v=0.0.52" defer></script>
-  <script src="shape.js?v=0.0.52" defer></script>
-  <script src="project.js?v=0.0.52" defer></script>
-  <script src="references.js?v=0.0.52" defer></script>
-  <script src="history.js?v=0.0.52" defer></script>
-  <script src="camera.js?v=0.0.52" defer></script>
-  <script src="text.js?v=0.0.52" defer></script>
-  <script src="render.js?v=0.0.52" defer></script>
-  <script src="log.js?v=0.0.52" defer></script>
-  <script src="bird.js?v=0.0.52" defer></script>
-  <script src="arrows.js?v=0.0.52" defer></script>
-  <script src="scene.js?v=0.0.52" defer></script>
-  <script src="assets.js?v=0.0.52" defer></script>
-  <script src="workspace.js?v=0.0.52" defer></script>
-  <script src="version.js?v=0.0.52" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.53">
+  <link rel="stylesheet" href="style.css?v=0.0.53">
+  <script src="storage.js?v=0.0.53" defer></script>
+  <script src="lobby.js?v=0.0.53" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.53">
+  <script src="glb.js?v=0.0.53" defer></script>
+  <script src="shape.js?v=0.0.53" defer></script>
+  <script src="project.js?v=0.0.53" defer></script>
+  <script src="references.js?v=0.0.53" defer></script>
+  <script src="history.js?v=0.0.53" defer></script>
+  <script src="camera.js?v=0.0.53" defer></script>
+  <script src="text.js?v=0.0.53" defer></script>
+  <script src="render.js?v=0.0.53" defer></script>
+  <script src="log.js?v=0.0.53" defer></script>
+  <script src="bird.js?v=0.0.53" defer></script>
+  <script src="arrows.js?v=0.0.53" defer></script>
+  <script src="scene.js?v=0.0.53" defer></script>
+  <script src="assets.js?v=0.0.53" defer></script>
+  <script src="workspace.js?v=0.0.53" defer></script>
+  <script src="version.js?v=0.0.53" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -66,7 +66,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.52</button>
+      <button id="version" disabled>v0.0.53</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -117,21 +117,19 @@
     <section class="shelf" aria-label="Project browser">
       <div class="bar">
         <div class="sections">
-          <button id="examples" aria-pressed="true" aria-controls="cards">Examples</button>
-          <button id="recent" aria-pressed="false" aria-controls="cards">Recent projects</button>
+          <button id="examples" aria-pressed="false" aria-controls="cards">Examples</button>
+          <button id="recent" aria-pressed="true" aria-controls="cards">Recent projects</button>
         </div>
-        <div class="views" role="group" aria-label="Example layout">
+        <div class="views" role="group" aria-label="Layout">
           <button aria-label="Grid view" title="Grid view" aria-pressed="true"><svg aria-hidden="true"><use href="#grid"/></svg></button>
           <button aria-label="List view" title="List view" aria-pressed="false"><svg aria-hidden="true"><use href="#list"/></svg></button>
         </div>
       </div>
-      <noscript>Enable JavaScript to browse examples.</noscript>
+      <noscript>Enable JavaScript to open projects.</noscript>
       <div id="cards"></div>
       <div id="empty" hidden>
         <svg aria-hidden="true"><use href="#folder"/></svg>
-        <h2>No recent projects</h2>
-        <p>Projects you save show up here.</p>
-        <button id="browse">Browse examples <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <h2>No examples yet</h2>
       </div>
     </section>
       </div>
@@ -152,10 +150,7 @@
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
     <article>
       <h2 id="open-title">Open project</h2>
-      <fieldset aria-label="Projects">
-        <button data-project="projects/planes/">Planes</button>
-        <div id="saved-projects"></div>
-      </fieldset>
+      <fieldset aria-label="Projects"></fieldset>
     </article>
   </dialog>
   <dialog id="unsaved" aria-labelledby="unsaved-title">

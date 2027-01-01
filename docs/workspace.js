@@ -794,7 +794,7 @@ function showIdle() {
   }))
 }
 
-// Save can be used while the project differs from its saved copy. An example has none until the first save.
+// Save can be used while the project differs from its saved copy. One that was never saved here has none.
 const saveButton = find('#save-project')
 const everyText = () => [...Object.values(projectTexts(project)), ...projectItems.filter(isAsset).map(asset => asset.number)].join('')
 let saving = false
@@ -807,7 +807,7 @@ function finishField() {
   field.focus()
 }
 
-// Whether closing the project now would lose something. An example nobody changed has nothing to lose.
+// Whether closing the project now would lose something. A project nobody changed has nothing to lose.
 function hasUnsaved() {
   return !!project && project.keptText !== everyText()
 }
@@ -862,7 +862,7 @@ async function saveProject() {
   }
   saving = false
   showSaved()
-  listSaved()
+  listRecent()
   return kept
 }
 saveButton.onclick = saveProject
