@@ -32,7 +32,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 1. Open the Planes project, then choose Assets and Models in Project. Go to Scenes and single-click Plane B. Stage stays on Models while Vision shows Plane B, because selecting and opening are independent.
 2. Close every tab. Stage shows only the project's name, its scenes, which open from there, and Close project. That one goes back to the lobby, and asks first if something isn't saved. Reloading the page discards every edit that wasn't saved and starts empty.
-3. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
+3. Drag a tab by its name to move it, Log included. Escape puts it back. On a phone, hold it first. The order isn't saved.
+4. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
 **Planes, for a world in layers**
 
@@ -174,6 +175,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [projects/](docs/projects) | The sample project's files. Only the starter in lobby.js names the folder. The loader and the workspace don't |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |
+| [tabs.js](docs/tabs.js) | Dragging a tab along its strip. Knows nothing about what the tabs open |
 | [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |

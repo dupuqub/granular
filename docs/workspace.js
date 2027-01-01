@@ -925,6 +925,10 @@ function openItem(item) {
     close.setAttribute('aria-label', 'Close ' + item.name)
     close.onclick = () => item === logItem && loading ? giveUp() : closeTab(item)
     pieces.get(item).tab.append(title, close)
+    makeDraggable(pieces.get(item).tab, title, {
+      allowed: () => !loading,
+      done: tabs => opened.sort((a, b) => tabs.indexOf(pieces.get(a).tab) - tabs.indexOf(pieces.get(b).tab))
+    })
     find('#tabs').append(pieces.get(item).tab)
   }
   activate(item)
