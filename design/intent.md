@@ -17,6 +17,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Granular is a 3D engine.** 3D shapes the foundations now. It needs to be super capable of handling 2D in the future, so keep 2D possible.
 - **The world is always 3D.** A 2D game is that world flattened into layers, like a cake: x and y form the plane, and each layer sits at a z distance. The camera shows it flat or in true perspective.
 - **A bird shows which way the camera looks.** Color tells direction, as on the faces of a cube, with a Rubik's Cube's colors. Its half-open wings keep left and right visible from the front, which is what the 2D view shows.
+- **A grid's cell can have any size,** in meters. 0.1, 1 and 10 are only shortcuts. There is no automatic size, because that says nothing about what it measures.
 - **A project is a folder of small, manageable files,** so it is easy to record, maintain and load.
 - **Granular opens with no project.** The sample is a project like any other, and the author loads it.
 - **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position, rotation and scale. An edit in a scene changes only that reference, and a small mark shows each value that differs from the main object. Changing the main object changes every reference whose value isn't marked. A forest is many trees that share one main tree.

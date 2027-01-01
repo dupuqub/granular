@@ -22,10 +22,25 @@
 #project-name { min-width: 0; color: var(--mint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #unsaved-dot { flex: none; align-self: center; width: 6px; height: 6px; margin-left: -2px; border-radius: 50%; background: var(--ink); }
 #unsaved-dot[hidden] { display: none; }
-#dimensions { display: flex; margin-right: 10px; border: 1px solid var(--line); }
-#dimensions button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
-#dimensions button + button { border-left: 1px solid var(--line); }
-#dimensions button[aria-pressed=true] { background: #19322c; color: var(--mint); }
+.segments { display: flex; border: 1px solid var(--line); }
+.segments button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
+.segments > * + * { border-left: 1px solid var(--line); }
+.segments button[aria-pressed=true] { background: #19322c; color: var(--mint); }
+#dimensions { margin-right: 10px; }
+#grids { margin: 0 8px 0 auto; }
+#grids svg { width: 14px; height: 14px; margin: 3px 0; }
+#grids [popovertarget] { padding: 0 3px; }
+#grids [popovertarget] svg { width: 12px; }
+#grid-menu { position: fixed; inset: auto; margin: 0; padding: 6px 10px; border: 1px solid #42655b; background: #10191c; color: var(--muted); font-size: 11px; }
+#grid-menu > div { display: flex; align-items: center; gap: 14px; height: 30px; }
+#grid-menu span { width: 66px; }
+#grid-menu .segments { width: 172px; }
+#grid-menu .segments button { flex: 1; justify-content: center; white-space: nowrap; }
+#grid-menu .segments :focus-visible { outline-offset: -2px; }
+#grid-menu input { margin: 0; accent-color: var(--mint); }
+#grid-menu [type=range] { width: 172px; }
+#grid-menu [type=number] { width: 72px; padding: 0 7px; border-width: 0; border-radius: 0; background: #0e1216; color: var(--ink); font: 12px var(--mono); appearance: textfield; }
+#grid-menu [type=number]::-webkit-inner-spin-button { appearance: none; }
 .pane, #editor, #lobby, #idle { overflow: auto; flex: 1; }
 .split { background: linear-gradient(90deg,transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: col-resize; touch-action: none; }
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
@@ -52,6 +67,8 @@
   #lists button { padding: 12px 0; }
   #lists :is(#add, #remove) { flex-basis: 46px; font-size: 18px; }
   #choices button { padding: 13px 14px; }
+  #grid-menu > div { height: 42px; }
+  #grid-menu .segments button { line-height: 32px; }
 }
 #tree button[aria-pressed=true], #switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
 #workspace button:hover:enabled { color: var(--mint); }
@@ -101,7 +118,10 @@
   .stage-head { border: 0; }
   #dimensions { position: absolute; top: 0; right: 0; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
   #dimensions button { padding: 0 14px; }
-  .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 84px; }
+  #grids { position: absolute; top: 0; right: 83px; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
+  #grids button { padding: 0 11px; }
+  #grids [popovertarget] { padding: 0 8px; }
+  .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 148px; }
 }
 #tree .nested { padding-left: 30px; }
 .scene { height: 100%; display: flex; flex-direction: column; }

@@ -5,27 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.56">
-  <link rel="stylesheet" href="style.css?v=0.0.56">
-  <script src="storage.js?v=0.0.56" defer></script>
-  <script src="lobby.js?v=0.0.56" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.56">
-  <script src="glb.js?v=0.0.56" defer></script>
-  <script src="shape.js?v=0.0.56" defer></script>
-  <script src="project.js?v=0.0.56" defer></script>
-  <script src="references.js?v=0.0.56" defer></script>
-  <script src="history.js?v=0.0.56" defer></script>
-  <script src="camera.js?v=0.0.56" defer></script>
-  <script src="text.js?v=0.0.56" defer></script>
-  <script src="render.js?v=0.0.56" defer></script>
-  <script src="log.js?v=0.0.56" defer></script>
-  <script src="bird.js?v=0.0.56" defer></script>
-  <script src="arrows.js?v=0.0.56" defer></script>
-  <script src="scene.js?v=0.0.56" defer></script>
-  <script src="assets.js?v=0.0.56" defer></script>
-  <script src="tabs.js?v=0.0.56" defer></script>
-  <script src="workspace.js?v=0.0.56" defer></script>
-  <script src="version.js?v=0.0.56" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.57">
+  <link rel="stylesheet" href="style.css?v=0.0.57">
+  <script src="storage.js?v=0.0.57" defer></script>
+  <script src="lobby.js?v=0.0.57" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.57">
+  <script src="glb.js?v=0.0.57" defer></script>
+  <script src="shape.js?v=0.0.57" defer></script>
+  <script src="project.js?v=0.0.57" defer></script>
+  <script src="references.js?v=0.0.57" defer></script>
+  <script src="history.js?v=0.0.57" defer></script>
+  <script src="camera.js?v=0.0.57" defer></script>
+  <script src="text.js?v=0.0.57" defer></script>
+  <script src="render.js?v=0.0.57" defer></script>
+  <script src="log.js?v=0.0.57" defer></script>
+  <script src="bird.js?v=0.0.57" defer></script>
+  <script src="arrows.js?v=0.0.57" defer></script>
+  <script src="grid.js?v=0.0.57" defer></script>
+  <script src="grid-menu.js?v=0.0.57" defer></script>
+  <script src="scene.js?v=0.0.57" defer></script>
+  <script src="assets.js?v=0.0.57" defer></script>
+  <script src="tabs.js?v=0.0.57" defer></script>
+  <script src="workspace.js?v=0.0.57" defer></script>
+  <script src="version.js?v=0.0.57" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -66,7 +68,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.56</button>
+      <button id="version" disabled>v0.0.57</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -92,7 +94,10 @@
     <section id="stage">
       <div class="stage-head">
         <h2>Stage</h2>
-        <div id="dimensions" role="group" aria-label="View in 2D or 3D" hidden>
+        <div id="grids" class="segments" hidden>
+          <button data-grid="on" aria-label="Grid" title="Grid"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button><button popovertarget="grid-menu" aria-label="Grid settings" title="Grid settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+        <div id="dimensions" class="segments" role="group" aria-label="View in 2D or 3D" hidden>
           <button data-depth="0">2D</button><button data-depth="1">3D</button>
         </div>
       </div>
@@ -175,6 +180,13 @@
     </article>
   </dialog>
   <div id="choices" popover></div>
+  <div id="grid-menu" popover aria-label="Grid settings">
+    <div class="grid-planes"><span>Planes</span><div class="segments"><button data-grid="floor">Floor</button><button data-grid="front">Front</button><button data-grid="side">Side</button></div></div>
+    <div><span>Through</span><div class="segments"><button data-grid="through" data-value="zero">Zero</button><button data-grid="through" data-value="selected">Selected</button></div></div>
+    <div><span>Cells (m)</span><div class="segments"><input type="number" step="any" aria-label="Cell size in meters"><button data-grid="cell" data-value="0.1">0.1</button><button data-grid="cell" data-value="1">1</button><button data-grid="cell" data-value="10">10</button></div></div>
+    <div><span>Strength</span><input type="range" min="10" max="150" aria-label="Strength"></div>
+    <div><span>Draw</span><div class="segments"><button data-grid="draw" data-value="behind">Behind</button><button data-grid="draw" data-value="top">On top</button></div></div>
+  </div>
   <dialog id="shortcuts" aria-labelledby="keys-title">
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
     <article>

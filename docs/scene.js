@@ -96,7 +96,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     }
     advanceView()
 
-    const { camera } = draw(guest ? [...placements, guest] : placements, view, outlined, { wireframe, lit })
+    const { camera } = draw(guest ? [...placements, guest] : placements, view, outlined, { wireframe, lit, ...gridsFor(view.depth, outlined?.position) })
     const parts = outlined ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 

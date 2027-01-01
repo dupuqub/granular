@@ -861,14 +861,17 @@ async function saveProject() {
 }
 saveButton.onclick = saveProject
 
-// The 2D | 3D toggle appears only when the open tab can be seen both ways.
+// The grid's button and the 2D | 3D toggle appear only when the open tab can be seen both ways.
 const dimensions = find('#dimensions')
+const showGridsFor = createGridMenu(refreshStage)
 function showDimensions() {
   const view = active && pieces.get(active).view
-  dimensions.hidden = (view?.getDepth?.() ?? null) === null
+  const depth = view?.getDepth?.() ?? null
+  showGridsFor(depth)
+  dimensions.hidden = depth === null
   if (dimensions.hidden) return
   for (const button of dimensions.children) {
-    button.setAttribute('aria-pressed', Number(button.dataset.depth) === view.getDepth())
+    button.setAttribute('aria-pressed', Number(button.dataset.depth) === depth)
   }
 }
 for (const button of dimensions.children) {

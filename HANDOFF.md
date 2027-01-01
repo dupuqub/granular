@@ -72,6 +72,16 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Pan or zoom, then turn with the bird. The view turns around what is in the middle of the picture.
 4. Press F, or double-click anywhere in the scene, to see everything again.
 
+**Grids**
+
+1. Open the Planes scene. The grid's button, beside 2D | 3D, turns it on and off. 2D shows the front (x and y). 3D starts with the floor (x and z), and the arrow beside the button opens a menu that also offers the front and the side.
+2. The lines through zero have the bird's colors. Each half of an axis has the color of the side it goes toward.
+3. Type any cell size above zero, in meters, or use the shortcuts 0.1, 1 and 10. Every tenth line is stronger. An empty field or zero goes back to the last size.
+4. Type 0.001. Lines too close to see are skipped ten at a time, and come back when you zoom in. The number stays as typed.
+5. Select a plane and choose Selected beside Through. The grid passes through that Actor's position, and follows it while it is dragged.
+6. Strength makes the lines fainter or stronger. Draw puts them behind things or on top of everything.
+7. Reload. The browser remembers the grid, and a project doesn't hold it.
+
 **Project's three lists**
 
 1. Assets, Actors and Scenes are tabs in Project, with the look of Stage's tabs and level with them, and one list shows at a time. The project's name is in the header row above. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
@@ -150,6 +160,9 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Where the camera is isn't part of the project. A scene opens showing everything.
 - Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
 - Dragging an Actor itself moves it along two of the world's axes. A face that lines up with the world slides along itself. Any other face, or one seen almost edge-on, uses the two axes that face the viewer most.
+- The grid is one setting for every scene, model and main Actor. It only shows, so nothing snaps to it.
+- Something lying exactly on a grid's plane covers it, unless the grid is drawn on top.
+- Pixels have no size in meters yet. A value for the whole project, starting at 10 pixels per meter, is planned together with images.
 - Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
 - Where a dropped Actor lands is decided in one function, `restingPosition` in arrows.js. dupuqub hasn't confirmed the depth rule. A plane dropped on a plane gets exactly the same z.
@@ -184,6 +197,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [assets.js](docs/assets.js) | Models in Stage: every model in a box, and the open one alone |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
+| [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
+| [grid-menu.js](docs/grid-menu.js) | The grid's settings, its button and its menu, and which grids a view gets |
 | [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |
 | [bird.glb](docs/bird.glb) | The bird's model. Its materials are named after the sides in `sideColors` |
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |

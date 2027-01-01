@@ -314,7 +314,16 @@ function createRenderer(canvas) {
   function draw(placements, view, outlined, options = {}) {
     const { width, height } = fitCanvas(options.bounds)
     const camera = createCamera(view, width, height)
-    gl.uniformMatrix4fv(cameraUniform, false, depthMatrix(placements, camera))
+    const matrix = depthMatrix(placements, camera)
+    gl.uniformMatrix4fv(cameraUniform, false, matrix)
+
+    const { grids = [], gridsOnTop = false } = options
+    function showGrids() {
+      if (!grids.length) return
+      drawGrids ||= createGridDrawing(gl)
+      drawGrids(grids, camera, matrix)
+      gl.useProgram(program)
+    }
 
     const transparent = []
     for (const placement of placements) {
@@ -325,16 +334,23 @@ function createRenderer(canvas) {
     }
 
     gl.depthMask(false)
+    if (!gridsOnTop) showGrids()
     if (outlined && placements.includes(outlined) && !transparent.includes(outlined)) drawSelection(outlined)
     for (const placement of drawingOrder(transparent, camera)) {
       drawParts(placement, camera, true, options)
       if (placement === outlined) drawSelection(placement)
+    }
+    if (gridsOnTop) {
+      gl.disable(gl.DEPTH_TEST)
+      showGrids()
+      gl.enable(gl.DEPTH_TEST)
     }
     gl.depthMask(true)
 
     return { camera }
   }
 
+  let drawGrids = null
   let flat = null
   const flatDrawing = () => flat ||= createFlatDrawing(gl)
 

@@ -80,7 +80,7 @@ function createCamera(view, width, height) {
     return position.reduce((sum, value, axis) => sum + (value - look[axis]) * near[axis], 0)
   }
 
-  return { right, up, near, matrix, eye, scale, shrink, width, height, project, pointAt, forwardOf }
+  return { right, up, near, look, matrix, eye, scale, shrink, width, height, project, pointAt, forwardOf }
 }
 
 function projectedHull(points) {
