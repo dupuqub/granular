@@ -1,22 +1,25 @@
 #workspace {
   padding: 0;
   display: grid;
-  grid-template-columns: var(--left, 210px) 5px minmax(0,1fr) 5px var(--right, 252px);
+  grid-template-columns: var(--left, 236px) 5px minmax(0,1fr) 5px var(--right, 252px);
   overflow: hidden;
 }
 #workspace > aside, #stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #workspace > aside { background: #14181e; }
 #workspace:not(.has-project) .pane { display: none; }
-#workspace > * > h2, .stage-head h2, .caption {
+#workspace > * > h2, .project-head, .stage-head h2, .caption {
   font: 600 11px/32px var(--mono);
   text-transform: uppercase;
   letter-spacing: .09em;
   padding-inline: 14px;
   color: var(--muted);
 }
-#workspace > * > h2, .stage-head { border-bottom: 1px solid var(--line); background: #191e25; color: var(--ink); }
+#workspace > * > h2, .project-head, .stage-head { border-bottom: 1px solid var(--line); background: #191e25; color: var(--ink); }
 .stage-head { display: flex; justify-content: space-between; align-items: center; }
 .stage-head h2 { color: var(--ink); }
+.project-head { display: flex; gap: 10px; }
+.project-head h2 { font: inherit; letter-spacing: inherit; }
+#project-name { min-width: 0; color: var(--mint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dimensions { display: flex; margin-right: 10px; border: 1px solid var(--line); }
 #dimensions button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
 #dimensions button + button { border-left: 1px solid var(--line); }
@@ -26,11 +29,15 @@
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
 #switcher { display: none; }
 .caption { color: var(--mint); margin-top: 12px; overflow-wrap: anywhere; }
-#lists { display: flex; border-bottom: 1px solid var(--line); }
-#lists button { padding: 7px 0; flex: 1 1 auto; justify-content: center; font-size: 11px; color: var(--muted); }
-#lists [data-list][aria-pressed=true] { color: var(--mint); box-shadow: inset 0 -2px var(--mint); }
-#lists :is(#add, #remove) { flex: 0 0 24px; font-size: 15px; color: var(--mint); }
-#lists #add { border-left: 1px solid var(--line); }
+/* The same look as Stage's tabs, and level with them. Only the list under them scrolls. */
+#project .pane { display: flex; flex-direction: column; overflow: hidden; }
+#tree { flex: 1; overflow: auto; }
+#lists { display: flex; flex: none; border-bottom: 1px solid var(--line); background: var(--bg); }
+#lists button { padding: 9px 0; flex: 1 1 auto; justify-content: center; font-size: 12px; }
+#lists [data-list] { border-right: 1px solid var(--line); }
+#lists [data-list][aria-pressed=true] { box-shadow: inset 0 2px var(--mint); background: var(--panel); }
+#lists :is(#add, #remove) { flex: 0 0 22px; font-size: 15px; line-height: 1; color: var(--mint); }
+#lists button:focus-visible { outline-offset: -2px; }
 #lists #remove:disabled { color: #59616c; }
 .receiving { outline: 2px solid var(--mint); outline-offset: -2px; }
 #tree button { padding: 8px 12px 8px 14px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
@@ -40,7 +47,7 @@
 #choices button { width: 100%; padding: 8px 12px; font-size: 12px; }
 #choices button:is(:hover, :focus-visible) { background: #19322c; color: var(--mint); outline: 0; }
 @media(pointer: coarse) {
-  #lists button { padding: 12px 0; font-size: 12px; }
+  #lists button { padding: 12px 0; }
   #lists :is(#add, #remove) { flex-basis: 46px; font-size: 18px; }
   #choices button { padding: 13px 14px; }
 }
@@ -74,7 +81,7 @@
   #workspace { display: flex; flex-direction: column; }
   #workspace.has-project #switcher { display: flex; border-bottom: 1px solid var(--line); }
   #switcher button { flex: 1; padding: 10px; justify-content: center; }
-  .split, #workspace > * > h2, .stage-head h2, #workspace:not([data-zone=project]) #project,
+  .split, #workspace > * > h2, .project-head h2, .stage-head h2, #workspace:not([data-zone=project]) #project,
   #workspace:not([data-zone=vision]) #vision, #workspace:not([data-zone=stage]) #stage { display: none; }
   #workspace > aside, #stage { flex: 1; }
   /* The header is hidden here, so the toggle sits at the right of the tabs. */

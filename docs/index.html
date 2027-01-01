@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.49">
-  <link rel="stylesheet" href="style.css?v=0.0.49">
-  <script src="storage.js?v=0.0.49" defer></script>
-  <script src="lobby.js?v=0.0.49" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.49">
-  <script src="glb.js?v=0.0.49" defer></script>
-  <script src="shape.js?v=0.0.49" defer></script>
-  <script src="project.js?v=0.0.49" defer></script>
-  <script src="references.js?v=0.0.49" defer></script>
-  <script src="history.js?v=0.0.49" defer></script>
-  <script src="camera.js?v=0.0.49" defer></script>
-  <script src="text.js?v=0.0.49" defer></script>
-  <script src="render.js?v=0.0.49" defer></script>
-  <script src="log.js?v=0.0.49" defer></script>
-  <script src="bird.js?v=0.0.49" defer></script>
-  <script src="arrows.js?v=0.0.49" defer></script>
-  <script src="scene.js?v=0.0.49" defer></script>
-  <script src="assets.js?v=0.0.49" defer></script>
-  <script src="workspace.js?v=0.0.49" defer></script>
-  <script src="version.js?v=0.0.49" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.50">
+  <link rel="stylesheet" href="style.css?v=0.0.50">
+  <script src="storage.js?v=0.0.50" defer></script>
+  <script src="lobby.js?v=0.0.50" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.50">
+  <script src="glb.js?v=0.0.50" defer></script>
+  <script src="shape.js?v=0.0.50" defer></script>
+  <script src="project.js?v=0.0.50" defer></script>
+  <script src="references.js?v=0.0.50" defer></script>
+  <script src="history.js?v=0.0.50" defer></script>
+  <script src="camera.js?v=0.0.50" defer></script>
+  <script src="text.js?v=0.0.50" defer></script>
+  <script src="render.js?v=0.0.50" defer></script>
+  <script src="log.js?v=0.0.50" defer></script>
+  <script src="bird.js?v=0.0.50" defer></script>
+  <script src="arrows.js?v=0.0.50" defer></script>
+  <script src="scene.js?v=0.0.50" defer></script>
+  <script src="assets.js?v=0.0.50" defer></script>
+  <script src="workspace.js?v=0.0.50" defer></script>
+  <script src="version.js?v=0.0.50" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -66,7 +66,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.49</button>
+      <button id="version" disabled>v0.0.50</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -74,9 +74,11 @@
       <button data-show="project">Project</button><button data-show="stage">Stage</button><button data-show="vision">Vision</button>
     </div>
     <aside id="project">
-      <h2>Project</h2>
+      <div class="project-head">
+        <h2>Project</h2>
+        <span id="project-name"></span>
+      </div>
       <div class="pane">
-        <div id="project-name" class="caption"></div>
         <div id="lists" role="group" aria-label="What Project lists">
           <button data-list="Assets">Assets</button><button data-list="Actors">Actors</button><button data-list="Scenes">Scenes</button>
           <button id="add">+</button><button id="remove">−</button>

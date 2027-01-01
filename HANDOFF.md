@@ -73,7 +73,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Project's three lists**
 
-1. Assets, Actors and Scenes are tabs in Project, and one list shows at a time. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
+1. Assets, Actors and Scenes are tabs in Project, with the look of Stage's tabs and level with them, and one list shows at a time. The project's name is in the header row above. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
 2. + in Assets imports .glb files from the computer. Dropping files on Project does the same. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
 3. + in Actors asks for a model, or None. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
 4. + in Scenes makes an empty scene and opens it.

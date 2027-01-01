@@ -737,7 +737,7 @@ function showProject(loaded) {
   project = loaded
   projectItems = project.items
   project.keptText = everyText()
-  find('#project-name').textContent = project.name
+  find('#project-name').textContent = find('#project-name').title = project.name
   for (const title of ['Assets', 'Actors', 'Scenes']) {
     const group = document.createElement('div')
     group.dataset.title = title
@@ -897,7 +897,7 @@ function openModels() {
 }
 
 // Reserve enough room for Stage even when both panels are expanded.
-const widths = [210, 252]
+const widths = [236, 252]
 const dividers = [...workspace.querySelectorAll('.split')]
 function resizePane(index, width) {
   const max = workspace.clientWidth - widths[1-index] - 360
