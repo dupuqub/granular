@@ -9,7 +9,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 **Empty start and loading**
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
-2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Stage shows the loading log, and Project then lists the items. No scene opens by itself: double-click one in Project, or use Open in Stage.
+2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Stage shows the loading log, and Project then lists the items. No scene opens by itself: double-click one in Project, or tap it on a narrow screen.
 3. Open the example again after an edit. It comes back as its files describe it, even if you saved a copy.
 4. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
 5. Break or rename one of its files and open it. The log stays in front with that file's line, the reason, and "project not loaded". Whatever was open before stays as it was, and you can open a project again.
@@ -89,7 +89,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 1. Select Plane B. Vision shows its name, position, rotation in degrees, scale and file. A dot takes the place of the x, y or z of each number that is different from the main Plane's. Position has no dots because the main Plane has none.
 2. Change its Rotation z. Only Plane B turns, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
-3. Choose the Plane heading in Vision to open the main Plane in Stage with its starting values. Change its Rotation z. Every plane without a dot there turns.
+3. Choose the main Plane in Actors. Change its Rotation z. Every plane without a dot there turns.
 4. Drag a square on Plane B. That axis of Scale gets a dot when it differs from the main Plane.
 
 ## Project folder
@@ -156,14 +156,13 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
-- A placed Actor opened in its own tab still shows a plain form. A main Actor shows its model with its rotation and scale, without arrows.
+- On narrow screens, one tap in Project opens a scene, and switches to Vision for anything else. Tapping what is already selected opens it.
+- Show in Assets, in Vision, goes from an Actor, placed or not, to its model's box among the others. It is left out when there is no model. Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
 - Each open scene has two WebGL pictures, one for its bird. Assets has three, however many boxes it shows. An open main Actor has two, freed when its tab closes. Many open scenes at once will need to share.
 
 ## Known problems
 
 - Phones may close a page without asking, so unsaved changes can still be lost there. A page can't prevent it.
-- After editing a value in Vision, the first click on a Stage field doesn't focus it.
-- On narrow screens, one tap in Project switches to Vision, so double-clicking to open doesn't work there. Use Open in Stage.
 
 ## Where to work
 

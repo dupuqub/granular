@@ -37,20 +37,13 @@ function tidy(number) {
 }
 
 // One table of values. A placed Actor can change any of them, for itself alone.
-function showFields(target, item) {
+function showFields(item) {
+  const target = find('#inspector')
   target.replaceChildren()
   if (!item) return
   const main = mainOf(item)
-  const heading = element(main ? 'button' : 'div', main ? main.name + ' →' : item.group)
+  const heading = element('div', main ? main.name : item.group)
   heading.className = 'caption'
-  if (main) {
-    heading.title = `Go to ${main.name} in Actors`
-    heading.onclick = () => {
-      showList('Actors')
-      inspect(main)
-      openItem(main)
-    }
-  }
   target.append(heading)
 
   function addRow(name, ...cells) {
@@ -86,7 +79,7 @@ function showFields(target, item) {
     input.onchange = () => {
       item.name = input.value.trim() || item.name
       input.value = item.name
-      showChange(target, item)
+      showChange(item)
       recordStep(item)
     }
     return input
@@ -123,7 +116,7 @@ function showFields(target, item) {
     }
     function changed() {
       show()
-      showChange(target, item)
+      showChange(item)
     }
     // Escape goes back to how the value was when the field was entered, or at the last Enter.
     let before = null
@@ -144,7 +137,7 @@ function showFields(target, item) {
       if (!input.value || !input.validity.valid) return
       setValue(item, key, Number(input.value))
       showDifference()
-      showChange(target, item)
+      showChange(item)
     }
     input.onkeydown = event => {
       if (event.key === 'Enter') finish()
@@ -206,12 +199,8 @@ function showName(item) {
 }
 
 // Everything else that shows an item, after one of its fields changed.
-function showChange(target, item) {
+function showChange(item) {
   showName(item)
-  if (active === selected && item === active) {
-    if (target === find('#editor')) showFields(find('#inspector'), item)
-    else showInStage(item)
-  }
   refreshStage()
   checkSaved()
 }
@@ -222,19 +211,14 @@ function showWholeScene() {
 
 function refreshStage() {
   if (!active) return
-  const view = pieces.get(active).view
-  if (view) {
-    view.refresh(selected)
-    if (view.title) pieces.get(active).tab.firstChild.textContent = view.title()
-  }
-  else if (selected?.id && mainOf(active) === selected) showFields(find('#editor'), active)
+  const { view, tab } = pieces.get(active)
+  view.refresh(selected)
+  if (view.title) tab.firstChild.textContent = view.title()
 }
-// A scene shows its actors, Models every model and a main Actor itself. A placed Actor still shows its fields.
+
+// A scene shows its actors, Models every model and a main Actor itself.
 function showInStage(item) {
   const editor = find('#editor')
-  const drawn = !!item.actors || !!item.id || item === assets || item === logItem
-  editor.classList.toggle('has-scene', drawn)
-  if (!drawn) return showFields(editor, item)
   const piece = pieces.get(item)
   piece.view ||= item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, finished: recordStep, remove: removeActor, depthChanged: showDimensions })
@@ -264,7 +248,7 @@ function assetsChanged() {
 }
 
 function actorChanged(actor) {
-  if (actor === selected) showFields(find('#inspector'), actor)
+  if (actor === selected) showFields(actor)
   refreshStage()
   checkSaved()
 }
@@ -274,10 +258,21 @@ function inspect(item) {
   for (const [entry, piece] of pieces) {
     piece.button?.setAttribute('aria-pressed', entry === selected)
   }
-  showFields(find('#inspector'), item)
-  find('#open-item').hidden = !item
+  showFields(item)
   showRemove()
   refreshStage()
+  find('#show-asset').hidden = !modelOf(item)
+}
+
+const modelOf = item => item && (isAsset(item) ? item : projectItems.find(other => isAsset(other) && other.file === (mainOf(item) || item).file))
+
+// From anything that has a model to that model's box, among the others.
+find('#show-asset').onclick = () => {
+  const model = modelOf(selected)
+  showList('Assets')
+  inspect(model)
+  openModels()
+  pieces.get(assets).view.focus(model)
 }
 
 function isDelete(event) {
@@ -544,7 +539,7 @@ function duplicateActor(actor) {
   if (!scene || pieces.get(active)?.view?.isDragging?.()) return
   const { button } = pieces.get(actor)
   const wasFocused = button === document.activeElement
-  if (document.activeElement.matches('#inspector input, #editor input')) document.activeElement.blur()
+  if (document.activeElement.matches('#inspector input')) document.activeElement.blur()
   const { corners } = placementFrom(actor)
   const sizes = axisNames.map((_, i) => Math.max(...corners.map(corner => corner[i])) - Math.min(...corners.map(corner => corner[i])))
   const i = Math.max(0, sizes.findIndex(size => size > .001))
@@ -654,7 +649,7 @@ function bringScene() {
 function undoOrRedo(direction) {
   if (!project || pieces.get(active)?.view?.isDragging?.()) return
   // Leaving the field finishes what was being changed in it, which makes that a step too.
-  if (document.activeElement.matches('#inspector input, #editor input')) document.activeElement.blur()
+  if (document.activeElement.matches('#inspector input')) document.activeElement.blur()
   recordStep(selected)
   const moved = moveInHistory(direction)
   if (!moved) return
@@ -663,7 +658,6 @@ function undoOrRedo(direction) {
   matchTree()
   for (const entry of pieces.keys()) if (pieces.get(entry).button) showName(entry)
   inspect(item)
-  if (active && !pieces.get(active).view) showInStage(active)
   checkSaved()
 }
 
@@ -672,9 +666,14 @@ function addToTree(item, group, nested) {
   const button = element('button', item.name)
   pieces.set(item, { button })
   button.classList.toggle('nested', nested)
+  // On narrow screens Vision takes Project's place, so a double click can't happen. A scene opens at once there,
+  // and anything else when it is already selected.
   button.onclick = () => {
+    const again = selected === item
     inspect(item)
-    if (narrow.matches) showZone('vision')
+    if (!narrow.matches) return
+    if (item.actors || again) openItem(item)
+    else showZone('vision')
   }
   button.ondblclick = () => openItem(item)
   button.onkeydown = event => {
@@ -803,7 +802,7 @@ let saving = false
 // A name counts from when its field is left.
 function finishField() {
   const field = document.activeElement
-  if (!field.matches('#inspector input, #editor input')) return
+  if (!field.matches('#inspector input')) return
   field.blur()
   field.focus()
 }
@@ -867,7 +866,6 @@ async function saveProject() {
   return kept
 }
 saveButton.onclick = saveProject
-find('#open-item').onclick = () => openItem(selected)
 
 // The 2D | 3D toggle appears only when the open tab can be seen both ways.
 const dimensions = find('#dimensions')
@@ -911,6 +909,7 @@ function closeTab(item) {
 }
 function openItem(item) {
   if (!item) return
+  if (item.main) return openItem(projectItems.find(other => other.actors?.includes(item))) // It is seen in its scene.
   if (isAsset(item)) {
     openItem(assets)
     pieces.get(assets).view.open(item)

@@ -53,12 +53,11 @@
 }
 #tree button[aria-pressed=true], #switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
 #workspace button:hover:enabled { color: var(--mint); }
-#open-item, #tabs button { font-size: 12px; padding: 9px 12px; }
-#open-item { margin: 12px 14px; border: 1px solid #42655b; color: var(--mint); }
+#show-asset, #tabs button { font-size: 12px; padding: 9px 12px; }
+#show-asset { margin: 12px 14px; border: 1px solid #42655b; color: var(--mint); }
 #tabs { display: flex; overflow-x: auto; flex: none; border-bottom: 1px solid var(--line); }
 #tabs > div { display: flex; white-space: nowrap; border-right: 1px solid var(--line); }
 #tabs .active { box-shadow: inset 0 2px var(--mint); background: var(--panel); }
-#editor { padding: 5%; }
 /* An open project with no tabs. */
 #idle { padding: 24px 5%; }
 #idle > * { width: min(100%, 320px); margin-inline: auto; }
@@ -103,7 +102,6 @@
   .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 84px; }
 }
 #tree .nested { padding-left: 30px; }
-#editor.has-scene { padding: 0; }
 .scene { height: 100%; display: flex; flex-direction: column; }
 .scene-picture { position: relative; flex: 1; min-height: 200px; overflow: hidden; }
 .scene-picture > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -141,7 +139,7 @@
 .assets-cards button > span { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--muted); }
 /* Names on the left, values on the right. One divider crosses every row and hides behind the headings. */
 #table { position: relative; border-bottom: 1px solid var(--line); }
-:is(#inspector, #editor) > .caption {
+#inspector > .caption {
   display: block;
   width: 100%;
   margin: 0;
@@ -152,7 +150,6 @@
   white-space: nowrap;
 }
 #inspector > .caption { position: relative; z-index: 2; background: #191e25; }
-#inspector > button.caption:focus-visible { outline-offset: -2px; }
 .row {
   position: relative;
   display: grid;
@@ -180,7 +177,6 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .different::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
 .different:is(:hover,:focus-visible)::before { width: 10px; height: 10px; }
 .different:focus-visible { outline-offset: -2px; }
-#editor > :is(.row, .caption) { max-width: 520px; }
 #names-divider {
   position: absolute;
   z-index: 1;
