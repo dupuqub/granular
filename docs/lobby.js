@@ -17,7 +17,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.45">
+    <img alt="" src="${example.image}?v=0.0.46">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -124,9 +124,29 @@ for (const button of projectDialog.querySelectorAll('[data-project]')) {
 selectSection(false)
 listSaved()
 
+// Closing the question without an answer cancels.
+function askToSave() {
+  const dialog = find('#unsaved')
+  let answer = 'cancel'
+  for (const button of dialog.querySelectorAll('button')) {
+    button.onclick = () => {
+      answer = button.value
+      dialog.close()
+    }
+  }
+  return new Promise(resolve => {
+    dialog.onclose = () => resolve(answer)
+    dialog.showModal()
+  })
+}
+
 // The log in Stage tells what happens. If anything fails, what was open before stays as it was.
 // A saved project keeps its id, so saving it again replaces its copy.
 async function openProject(read, savedId = null) {
+  if (hasUnsaved()) {
+    const answer = await askToSave()
+    if (answer === 'cancel' || answer === 'save' && !await saveProject()) return
+  }
   const log = startLoading()
   try {
     const prepare = 'prepare for drawing'
@@ -134,7 +154,7 @@ async function openProject(read, savedId = null) {
     const project = await loadProject(read, log)
     await log.run(prepare, arrived => prepareShapes(project.shapes, arrived))
     if (log.stopped) return
-    if (savedId) Object.assign(project, { savedId, savedText: Object.values(projectTexts(project)).join('') })
+    project.savedId = savedId
     showProject(project)
     log.say('project loaded')
   } catch (error) {
@@ -157,6 +177,8 @@ document.addEventListener('input', event => { typingIn = event.target })
 for (const type of ['change', 'focusout']) document.addEventListener(type, () => { typingIn = null })
 
 document.addEventListener('keydown', event => {
+  const reload = event.key === 'F5' || (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'r'
+  if (reload && (project || loading)) return event.preventDefault()
   if (event.key === 'Enter' || event.key === 'Escape') typingIn = null
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
     event.preventDefault() // The browser would save the page.

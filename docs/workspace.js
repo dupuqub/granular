@@ -396,6 +396,7 @@ function showProject(loaded) {
 
   project = loaded
   projectItems = project.items
+  project.keptText = everyText()
   find('#project-name').textContent = project.name
   for (const title of ['Assets', 'Actors', 'Scenes']) {
     const group = document.createElement('details')
@@ -428,10 +429,30 @@ function showProject(loaded) {
 const saveButton = find('#save-project')
 const everyText = () => Object.values(projectTexts(project)).join('')
 let saving = false
+
+// A name counts from when its field is left.
+function finishField() {
+  const field = document.activeElement
+  if (!field.matches('#inspector input, #editor input')) return
+  field.blur()
+  field.focus()
+}
+
+// Whether closing the project now would lose something. An example nobody changed has nothing to lose.
+function hasUnsaved() {
+  return !!project && project.keptText !== everyText()
+}
+
+// The browser asks with its own words, for every way out that a page can't block.
+window.addEventListener('beforeunload', event => {
+  finishField()
+  if (hasUnsaved()) event.preventDefault()
+})
+
 let checking = null
 
 function showSaved() {
-  saveButton.disabled = saving || project.savedText === everyText()
+  saveButton.disabled = saving || !!project.savedId && !hasUnsaved()
 }
 
 // A drag changes values many times a second, and looking once after it is enough.
@@ -440,19 +461,16 @@ function checkSaved() {
   checking = setTimeout(showSaved, 150)
 }
 
+// Answers whether the project is safely kept.
 async function saveProject() {
   closeMenus()
-  if (!project || saving || loading) return
-  // A name counts from when its field is left.
-  const field = document.activeElement
-  if (field.matches('#inspector input, #editor input')) {
-    field.blur()
-    field.focus()
-  }
+  if (!project || saving || loading) return false
+  finishField()
   const saved = project
   const text = everyText()
-  if (saved.savedText === text) return
+  if (saved.savedId && saved.keptText === text) return true
   saving = true
+  let kept = false
   showSaved()
   const { view, log } = pieces.get(logItem)
   try {
@@ -461,7 +479,8 @@ async function saveProject() {
     const id = saved.savedId || Date.now().toString(36) + Math.random().toString(36).slice(2)
     await saveFiles(id, saved.name, { ...saved.models, ...Object.fromEntries(texts) })
     saved.savedId = id
-    saved.savedText = text
+    saved.keptText = text
+    kept = true
     log.say('project saved')
   } catch (error) {
     log.say(error.message, true)
@@ -472,6 +491,7 @@ async function saveProject() {
   saving = false
   showSaved()
   listSaved()
+  return kept
 }
 saveButton.onclick = saveProject
 find('#open-item').onclick = () => openItem(selected)

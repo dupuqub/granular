@@ -20,7 +20,9 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 1. Open the Planes example. Save project, in the File menu or with Ctrl S, keeps a copy in this browser. The log adds "project saved" and Save goes dim.
 2. Change a value. Save lights up again. Put the value back and it goes dim.
 3. Reload, then choose Recent projects or Open project. The copy is there with the time it was saved. Saving it again replaces it.
-4. Saving the example again makes another copy. There is no way to delete or rename one yet.
+4. Change a value. F5 and Ctrl R do nothing while a project is open. The browser's reload button, closing the tab or going back bring the browser's own question, only when something isn't saved.
+5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened.
+6. Saving the example again makes another copy. There is no way to delete or rename one yet.
 
 **Workspace**
 
@@ -137,6 +139,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 ## Known problems
 
+- Phones may close a page without asking, so unsaved changes can still be lost there. A page can't prevent it.
 - After editing a value in Vision, the first click on a Stage field doesn't focus it.
 - On narrow screens, one tap in Project switches to Vision, so double-clicking to open doesn't work there. Use Open in Stage.
 
