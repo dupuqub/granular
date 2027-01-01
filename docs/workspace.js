@@ -417,13 +417,13 @@ function showProject(loaded) {
 }
 
 // Save can be used while the project differs from its saved copy. An example has none until the first save.
-const saveButtons = document.querySelectorAll('[data-save]')
+const saveButton = find('#save-project')
 const everyText = () => Object.values(projectTexts(project)).join('')
 let saving = false
 let checking = null
 
 function showSaved() {
-  for (const button of saveButtons) button.disabled = saving || project.savedText === everyText()
+  saveButton.disabled = saving || project.savedText === everyText()
 }
 
 // A drag changes values many times a second, and looking once after it is enough.
@@ -465,7 +465,7 @@ async function saveProject() {
   showSaved()
   listSaved()
 }
-for (const button of saveButtons) button.onclick = saveProject
+saveButton.onclick = saveProject
 find('#open-item').onclick = () => openItem(selected)
 
 // The 2D | 3D toggle appears only when the open tab can be seen both ways.

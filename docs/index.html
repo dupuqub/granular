@@ -5,25 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.43">
-  <link rel="stylesheet" href="style.css?v=0.0.43">
-  <script src="storage.js?v=0.0.43" defer></script>
-  <script src="lobby.js?v=0.0.43" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.43">
-  <script src="glb.js?v=0.0.43" defer></script>
-  <script src="shape.js?v=0.0.43" defer></script>
-  <script src="project.js?v=0.0.43" defer></script>
-  <script src="references.js?v=0.0.43" defer></script>
-  <script src="history.js?v=0.0.43" defer></script>
-  <script src="camera.js?v=0.0.43" defer></script>
-  <script src="text.js?v=0.0.43" defer></script>
-  <script src="render.js?v=0.0.43" defer></script>
-  <script src="log.js?v=0.0.43" defer></script>
-  <script src="bird.js?v=0.0.43" defer></script>
-  <script src="arrows.js?v=0.0.43" defer></script>
-  <script src="scene.js?v=0.0.43" defer></script>
-  <script src="gallery.js?v=0.0.43" defer></script>
-  <script src="workspace.js?v=0.0.43" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.44">
+  <link rel="stylesheet" href="style.css?v=0.0.44">
+  <script src="storage.js?v=0.0.44" defer></script>
+  <script src="lobby.js?v=0.0.44" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.44">
+  <script src="glb.js?v=0.0.44" defer></script>
+  <script src="shape.js?v=0.0.44" defer></script>
+  <script src="project.js?v=0.0.44" defer></script>
+  <script src="references.js?v=0.0.44" defer></script>
+  <script src="history.js?v=0.0.44" defer></script>
+  <script src="camera.js?v=0.0.44" defer></script>
+  <script src="text.js?v=0.0.44" defer></script>
+  <script src="render.js?v=0.0.44" defer></script>
+  <script src="log.js?v=0.0.44" defer></script>
+  <script src="bird.js?v=0.0.44" defer></script>
+  <script src="arrows.js?v=0.0.44" defer></script>
+  <script src="scene.js?v=0.0.44" defer></script>
+  <script src="gallery.js?v=0.0.44" defer></script>
+  <script src="workspace.js?v=0.0.44" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -43,7 +43,7 @@
           <div>
             <button disabled>New project <small>WIP</small></button>
             <button data-open-project aria-haspopup="dialog">Open project</button>
-            <button data-save disabled>Save project</button>
+            <button id="save-project" disabled>Save project</button>
           </div>
         </details>
         <details>
@@ -65,7 +65,7 @@
           </div>
         </details>
       </div>
-      <span class="version">v0.0.43</span>
+      <span class="version">v0.0.44</span>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -75,7 +75,7 @@
     <aside id="project">
       <h2>Project</h2>
       <div class="pane">
-        <div class="caption"><span id="project-name"></span><button data-save disabled>Save</button></div>
+        <div id="project-name" class="caption"></div>
         <div id="tree"></div>
       </div>
     </aside>

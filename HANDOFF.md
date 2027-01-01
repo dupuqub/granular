@@ -17,7 +17,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 **Saving**
 
-1. Open the Planes example. Save, beside the project's name, in the File menu or with Ctrl S, keeps a copy in this browser. The log adds "project saved" and Save goes dim.
+1. Open the Planes example. Save project, in the File menu or with Ctrl S, keeps a copy in this browser. The log adds "project saved" and Save goes dim.
 2. Change a value. Save lights up again. Put the value back and it goes dim.
 3. Reload, then choose Recent projects or Open project. The copy is there with the time it was saved. Saving it again replaces it.
 4. Saving the example again makes another copy. There is no way to delete or rename one yet.
