@@ -6,9 +6,9 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 
 - Granular opens with no project, so Project and Vision show only their headings.
 - Stage shows the lobby when no project is open. With one open and no tabs, it shows that project's name, its scenes and Close project instead. Neither enters the tab list.
-- The header is compact, with a text wordmark and File, View and Help menus. Open project works there and in the lobby. The other commands are disabled proposals. The ASCII mark `[ . ]` is also a proposal.
+- The header is compact, with a text wordmark and File, View and Help menus. New project and Open project work there and in the lobby. Most other commands are disabled proposals. The ASCII mark `[ . ]` is also a proposal.
 - The header shows the loaded version, and says when a newer one is ready. There is no footer, so the work areas get its height.
-- Recent projects shows first. It has Planes, the owner's working project, from the start. There are no examples yet. An example must be a real project that opens in Stage. The three illustrated questions are kept as [mechanic studies](studies/README.md).
+- Recent projects shows first. Granular comes with no projects, so it starts empty. There are no examples yet. An example must be a real project that opens in Stage. The three illustrated questions are kept as [mechanic studies](studies/README.md).
 
 ## What the placement is testing
 
@@ -18,7 +18,7 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 | Understand the tool | Examples, once there are any | Can one real project show what Granular does? |
 | Resume work | Recent projects next to Examples | What would make a returning visitor want a different default? |
 
-Recent projects lists what was saved in this browser, newest first. There are no accounts or tracking.
+Recent projects lists what was saved in this browser, newest first, and can delete it. There are no accounts or tracking.
 
 ## Change the sketch
 
@@ -28,12 +28,12 @@ Recent projects lists what was saved in this browser, newest first. There are no
 
 ## Keep it
 
-The owner wants the welcome, the examples shelf with its two layouts and Recent projects here, and no examples that open nothing. Planes isn't an example, because it changes all the time. Ask before changing the lobby. A change to how projects load is not a reason to redesign it.
+The owner wants the welcome, the examples shelf with its two layouts and Recent projects here, and no examples that open nothing. The owner wants to start a project fresh, so nothing is there from the start. Ask before changing the lobby. A change to how projects load is not a reason to redesign it.
 
 ## Walkthrough
 
-1. Open the lobby. Check that New project is visibly unfinished, Open project works, no tab strip shows, and the welcome message and the version in the header do.
-2. Open Planes. Its project opens in Stage.
+1. Open the lobby. Check that New project and Open project work, no tab strip shows, and the welcome message and the version in the header do.
+2. Make a project. Stage shows its name.
 3. Switch between grid and list. Check that the same projects remain available.
 4. Save the project, reload, and open it from Recent projects.
 5. Check File, View and Help with the keyboard. In the lobby, press 1 or 2 to switch collections, V to switch the layout, and ? for keyboard help.

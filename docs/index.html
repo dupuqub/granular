@@ -5,29 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.58">
-  <link rel="stylesheet" href="style.css?v=0.0.58">
-  <script src="storage.js?v=0.0.58" defer></script>
-  <script src="lobby.js?v=0.0.58" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.58">
-  <script src="glb.js?v=0.0.58" defer></script>
-  <script src="shape.js?v=0.0.58" defer></script>
-  <script src="project.js?v=0.0.58" defer></script>
-  <script src="references.js?v=0.0.58" defer></script>
-  <script src="history.js?v=0.0.58" defer></script>
-  <script src="camera.js?v=0.0.58" defer></script>
-  <script src="text.js?v=0.0.58" defer></script>
-  <script src="render.js?v=0.0.58" defer></script>
-  <script src="log.js?v=0.0.58" defer></script>
-  <script src="ball.js?v=0.0.58" defer></script>
-  <script src="arrows.js?v=0.0.58" defer></script>
-  <script src="grid.js?v=0.0.58" defer></script>
-  <script src="grid-menu.js?v=0.0.58" defer></script>
-  <script src="scene.js?v=0.0.58" defer></script>
-  <script src="assets.js?v=0.0.58" defer></script>
-  <script src="tabs.js?v=0.0.58" defer></script>
-  <script src="workspace.js?v=0.0.58" defer></script>
-  <script src="version.js?v=0.0.58" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.59">
+  <link rel="stylesheet" href="style.css?v=0.0.59">
+  <script src="storage.js?v=0.0.59" defer></script>
+  <script src="lobby.js?v=0.0.59" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.59">
+  <script src="glb.js?v=0.0.59" defer></script>
+  <script src="shape.js?v=0.0.59" defer></script>
+  <script src="project.js?v=0.0.59" defer></script>
+  <script src="references.js?v=0.0.59" defer></script>
+  <script src="history.js?v=0.0.59" defer></script>
+  <script src="camera.js?v=0.0.59" defer></script>
+  <script src="text.js?v=0.0.59" defer></script>
+  <script src="render.js?v=0.0.59" defer></script>
+  <script src="log.js?v=0.0.59" defer></script>
+  <script src="ball.js?v=0.0.59" defer></script>
+  <script src="arrows.js?v=0.0.59" defer></script>
+  <script src="grid.js?v=0.0.59" defer></script>
+  <script src="grid-menu.js?v=0.0.59" defer></script>
+  <script src="scene.js?v=0.0.59" defer></script>
+  <script src="assets.js?v=0.0.59" defer></script>
+  <script src="tabs.js?v=0.0.59" defer></script>
+  <script src="workspace.js?v=0.0.59" defer></script>
+  <script src="version.js?v=0.0.59" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -45,7 +45,7 @@
         <details>
           <summary>File</summary>
           <div>
-            <button disabled>New project <small>WIP</small></button>
+            <button data-new-project aria-haspopup="dialog">New project</button>
             <button data-open-project aria-haspopup="dialog">Open project</button>
             <button id="save-project" disabled>Save project</button>
             <button id="menu-close-project" disabled>Close project</button>
@@ -68,7 +68,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.58</button>
+      <button id="version" disabled>v0.0.59</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -116,7 +116,7 @@
         <p>A browser-first game engine. Control everything.</p>
       </div>
       <div class="actions">
-          <button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project <small>WIP</small></button>
+          <button data-new-project aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>New project</button>
           <button data-open-project aria-haspopup="dialog"><svg aria-hidden="true"><use href="#folder"/></svg>Open project</button>
       </div>
     </section>
@@ -135,7 +135,7 @@
       <div id="cards"></div>
       <div id="empty" hidden>
         <svg aria-hidden="true"><use href="#folder"/></svg>
-        <h2>No examples yet</h2>
+        <h2></h2>
       </div>
     </section>
       </div>
@@ -156,6 +156,17 @@
     <article>
       <h2 id="open-title">Open project</h2>
       <fieldset aria-label="Projects"></fieldset>
+      <p hidden>No projects yet</p>
+    </article>
+  </dialog>
+  <dialog id="new-project" aria-labelledby="new-title">
+    <article>
+      <h2 id="new-title">New project</h2>
+      <label>Name <input autocomplete="off" spellcheck="false" autofocus></label>
+      <div class="actions">
+        <button value="create">Create</button>
+        <button value="cancel">Cancel</button>
+      </div>
     </article>
   </dialog>
   <dialog id="unsaved" aria-labelledby="unsaved-title">

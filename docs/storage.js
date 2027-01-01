@@ -46,6 +46,13 @@ async function saveFiles(id, name, files) {
   }
 }
 
+function deleteFiles(id) {
+  return useStorage('readwrite', (projects, allFiles) => {
+    allFiles.delete(id)
+    return projects.delete(id)
+  })
+}
+
 // Reads like webFolder, for loadProject.
 function savedFolder(id) {
   let files = null

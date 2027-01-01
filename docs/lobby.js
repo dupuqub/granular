@@ -1,10 +1,6 @@
 // Each example is a project folder: { title, image, question, project }. There are none yet.
 const examples = []
 
-// The owner's working project. Recent projects has it from the start, as its folder on the site describes it.
-// Once saved it is like any other, and the folder is never read or offered again in that browser.
-const starter = { name: 'Planes', project: 'projects/planes/' }
-
 const find = selector => document.querySelector(selector)
 const cards = find('#cards')
 const views = find('.views')
@@ -14,7 +10,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.57">
+    <img alt="" src="${example.image}?v=0.0.59">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -22,49 +18,84 @@ const exampleCards = examples.map(example => {
 })
 
 // Projects saved in this browser, in Recent projects and in the Open project dialog.
-let recentList = null // Null until the browser has answered, so the starter never shows in place of a saved one.
+let recentList = null // Null until the browser has answered, so an empty list never shows too early.
 let showingRecent = false
 
-function recentButton({ id, name, saved, project }, className) {
+const savedTime = saved => saved.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+
+function recentButton({ id, name, saved }, className) {
   const button = document.createElement('button')
   button.className = className
   button.innerHTML = '<span><strong></strong><time></time></span>'
   button.querySelector('strong').textContent = name
-  if (saved) {
-    const time = button.querySelector('time')
-    time.dateTime = saved.toISOString()
-    time.textContent = saved.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-  }
+  const time = button.querySelector('time')
+  time.dateTime = saved.toISOString()
+  time.textContent = savedTime(saved)
   button.onclick = () => {
     projectDialog.close()
-    if (project) openProject(webFolder(project))
-    else openProject(savedFolder(id), id)
+    openProject(savedFolder(id), id)
   }
   return button
 }
 
+function recentCard(item) {
+  const card = document.createElement('div')
+  card.className = 'saved'
+  const open = recentButton(item, 'card')
+  open.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+  const remove = document.createElement('button')
+  remove.innerHTML = '<svg aria-hidden="true"><use href="#close"/></svg>'
+  remove.title = `Delete ${item.name}`
+  remove.setAttribute('aria-label', remove.title)
+  remove.onclick = () => deleteProject(item)
+  card.append(open, remove)
+  return card
+}
+
+// The time tells apart two projects with the same name.
+async function deleteProject({ id, name, saved }) {
+  const dialog = find('#deleting')
+  dialog.querySelector('h2').textContent = `Delete ${name}?`
+  dialog.querySelector('p').textContent = `Saved ${savedTime(saved)}. This can't be undone.`
+  dialog.querySelector('ul').replaceChildren()
+  const sure = () => {
+    const answer = ask(dialog)
+    dialog.querySelector('[value=cancel]').focus() // So a stray Enter deletes nothing.
+    return answer
+  }
+  while (await sure() === 'delete') {
+    try {
+      await deleteFiles(id)
+    } catch (error) {
+      dialog.querySelector('p').textContent = `This browser did not delete the project. ${error?.message || ''}`.trim()
+      continue
+    }
+    await listRecent()
+    ;(cards.querySelector('.card') || find('.actions [data-new-project]')).focus()
+    return
+  }
+}
+
 async function listRecent() {
-  let list = []
   try {
-    list = await savedProjects()
-  } catch {} // Some browsers block storage. Saving then says so.
-  recentList = list.some(item => item.name === starter.name) ? list : [...list, starter]
+    recentList = await savedProjects()
+  } catch {
+    recentList = [] // Some browsers block storage. Saving then says so.
+  }
   if (showingRecent) selectSection(true)
   projectDialog.querySelector('fieldset').replaceChildren(...recentList.map(item => recentButton(item, '')))
+  projectDialog.querySelector('p').hidden = recentList.length > 0
 }
 
 function selectSection(recent) {
   find('#recent').setAttribute('aria-pressed', recent)
   find('#examples').setAttribute('aria-pressed', !recent)
   showingRecent = recent
-  const shown = recent ? (recentList || []).map(item => {
-    const card = recentButton(item, 'card')
-    card.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
-    return card
-  }) : exampleCards
+  const shown = recent ? (recentList || []).map(recentCard) : exampleCards
   cards.replaceChildren(...shown)
   cards.hidden = views.hidden = !shown.length
-  find('#empty').hidden = recent || shown.length > 0
+  find('#empty').hidden = shown.length > 0 || recent && !recentList
+  find('#empty h2').textContent = recent ? 'No projects yet' : 'No examples yet'
 }
 
 const [grid, list] = views.querySelectorAll('button')
@@ -133,6 +164,27 @@ async function canLeaveProject() {
   const answer = await ask(find('#unsaved'))
   return answer === 'discard' || answer === 'save' && await saveProject()
 }
+
+// It has nothing in it, and is unsaved until its first save.
+async function newProject() {
+  closeMenus()
+  if (!await canLeaveProject()) return
+  const dialog = find('#new-project')
+  const field = dialog.querySelector('input')
+  const create = dialog.querySelector('[value=create]')
+  field.value = ''
+  create.disabled = true
+  field.oninput = () => { create.disabled = !field.value.trim() }
+  field.onkeydown = event => { if (event.key === 'Enter') create.click() }
+  if (await ask(dialog) !== 'create') return
+  leaveProject()
+  startLog().say('project created')
+  showProject({ name: field.value.trim(), items: [], shapes: [] })
+  project.keptText = null
+  showSaved()
+  activate(null)
+}
+for (const button of document.querySelectorAll('[data-new-project]')) button.onclick = newProject
 
 // The log in Stage tells what happens. If anything fails, what was open before stays as it was.
 // A saved project keeps its id, so saving it again replaces its copy.

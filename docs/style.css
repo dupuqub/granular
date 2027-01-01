@@ -135,7 +135,7 @@ h1 span { color: var(--mint); }
   background: var(--mint);
   border-color: transparent;
 }
-.actions button:first-child small { color: #275544; border-color: #26574466; }
+.actions button:disabled { opacity: .45; }
 .bar { justify-content: space-between; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
 .sections { gap: 30px; }
 .sections button {
@@ -173,6 +173,13 @@ h1 span { color: var(--mint); }
 /* A saved project has no picture. */
 #cards .card:not(:has(img)) { grid-template-columns: 1fr auto; }
 .card time { font-size: 13px; }
+/* One box: the project, and deleting it. */
+.saved { display: flex; min-width: 0; border: 1px solid #323943; background: var(--panel); }
+.saved:has(.card:hover) { border-color: var(--mint); }
+.saved .card { flex: 1; min-width: 0; border: 0; overflow-wrap: anywhere; }
+.saved > button:last-child { flex: none; width: 44px; justify-content: center; border-left: 1px solid #323943; color: var(--muted); }
+.saved > button:last-child:hover { color: #ffb5a8; }
+.saved > button:last-child svg { width: 16px; height: 16px; }
 #empty { padding: 44px 0; text-align: center; }
 #empty > svg { width: 40px; height: 40px; margin-bottom: 8px; color: var(--mint); }
 .shelf { margin-bottom: 45px; }
@@ -200,8 +207,11 @@ dt { font-weight: 600; margin-top: 18px; }
 #open-project fieldset span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; flex: 1; padding: 8px 14px; text-align: left; overflow-wrap: anywhere; }
 #open-project time { color: var(--muted); font-weight: 400; }
 #unsaved { width: fit-content; max-width: 92vw; }
-#unsaved .actions { margin-top: 20px; }
-#unsaved .actions button, #deleting .actions button { flex: 0 1 auto; padding-inline: 16px; }
+#new-project label { display: grid; gap: 6px; margin-top: 18px; color: var(--muted); }
+#new-project input { min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #444b54; border-radius: 0; background: #0e1216; color: var(--ink); font: 16px var(--mono); }
+#new-project input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }
+#unsaved .actions, #new-project .actions { margin-top: 20px; }
+#unsaved .actions button, #deleting .actions button, #new-project .actions button { flex: 0 1 auto; padding-inline: 16px; }
 #save-project:disabled, #menu-close-project:disabled { opacity: .45; }
 #open-project fieldset button:enabled:hover { border-color: var(--mint); }
 

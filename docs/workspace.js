@@ -684,13 +684,18 @@ function blockWorkspace(blocked) {
 
 function startLoading() {
   cameFrom = active
-  if (!pieces.has(logItem)) pieces.set(logItem, { view: createLogView() })
-  const { view } = pieces.get(logItem)
-  loading = pieces.get(logItem).log = view.startOver()
+  loading = startLog()
   openItem(logItem)
   blockWorkspace(true)
-  view.root.focus()
+  pieces.get(logItem).view.root.focus()
   return loading
+}
+
+// Each project starts with an empty log. It may stay closed.
+function startLog() {
+  if (!pieces.get(logItem)) pieces.set(logItem, { view: createLogView() })
+  const piece = pieces.get(logItem)
+  return piece.log = piece.view.startOver()
 }
 
 function endLoading() {
@@ -716,7 +721,7 @@ function clearProject() {
   selected = null
   opened.splice(0, Infinity, ...opened.filter(item => item === logItem))
   pieces.clear()
-  pieces.set(logItem, logPiece)
+  if (logPiece) pieces.set(logItem, logPiece)
   pieces.set(assets, {})
   find('#tabs').replaceChildren(...opened.map(() => logPiece.tab))
   find('#tree').replaceChildren()
@@ -751,7 +756,10 @@ function showProject(loaded) {
 // Back to how Granular starts, unless the question about unsaved changes is cancelled.
 async function closeProject() {
   closeMenus()
-  if (!await canLeaveProject()) return
+  if (await canLeaveProject()) leaveProject()
+}
+
+function leaveProject() {
   clearTimeout(checking)
   clearProject()
   project = null

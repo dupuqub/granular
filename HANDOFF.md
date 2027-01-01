@@ -2,27 +2,28 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes, two Actors and two models. Projects can be saved in the browser. There is no movement, step order, behavior or texture, and only Assets and main Actors have a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+What works now is a workspace with Project, Stage and Vision that opens empty, and a loader for project folders and their 3D files. Projects can be made, saved in the browser and deleted. Granular comes with none. There is no movement, step order, behavior or texture, and only Assets and main Actors have a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
 
 ## See what works
 
 **Empty start and loading**
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
-2. Choose Planes in Recent projects, or Open project in the lobby or the File menu, which lists the same projects. Stage shows the loading log, and Project then lists the items. No scene opens by itself: double-click one in Project, or tap it on a narrow screen.
-3. Planes is the owner's working project, not an example. A browser that never saved it gets it from docs/projects/planes. After the first save, its saved copies take that place and the folder isn't read again there, so a change to the folder doesn't reach them.
-4. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
+2. Choose New project, in the lobby or the File menu, and give it a name. It starts with nothing in it, and Stage shows its name. Use + in Project's lists to import models and to make Actors and Scenes.
+3. Granular comes with no projects and no assets. [extras/](extras) holds crow.glb for trying things out. The app never loads or lists it.
+4. Open a saved project from Recent projects or Open project. Stage shows the loading log, and no scene opens by itself. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
 5. Break or rename one of its files and open it. The log stays in front with that file's line, the reason, and "project not loaded". Whatever was open before stays as it was, and you can open a project again.
 6. The log's tab stays until you close it. Loading again reuses it.
 
 **Saving**
 
-1. Open Planes. Save project, in the File menu or with Ctrl S, keeps it in this browser. The log adds "project saved" and Save goes dim.
+1. Make a project. Save project, in the File menu or with Ctrl S, keeps it in this browser. The log adds "project saved" and Save goes dim.
 2. Change a value. Save lights up again, and a dot shows beside the project's name until it is saved. Put the value back and both go away.
-3. Reload. Recent projects and Open project show Planes with the time it was saved. Opening it continues from there, and saving replaces it.
+3. Reload. Recent projects and Open project show it with the time it was saved. Opening it continues from there, and saving replaces it.
 4. Change a value. F5 and Ctrl R do nothing while a project is open. The browser's reload button, closing the tab or going back bring the browser's own question, only when something isn't saved.
 5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened.
-6. Browsers used before v0.0.53 may have several copies called Planes. All are kept, the newest first. There is no way to delete or rename one yet.
+6. In Recent projects, × deletes a project from this browser. It asks first, because it can't be undone. A project can't be renamed yet.
+7. Browsers used before v0.0.58 may still have saved copies called Planes. Granular never removes them by itself.
 
 **New version**
 
@@ -30,29 +31,29 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Workspace**
 
-1. Open the Planes project, then choose Assets and Models in Project. Go to Scenes and single-click Plane B. Stage stays on Models while Vision shows Plane B, because selecting and opening are independent.
+1. In a project with a model and a scene, choose Assets and Models in Project. Go to Scenes and single-click an Actor. Stage stays on Models while Vision shows the Actor, because selecting and opening are independent.
 2. Close every tab. Stage shows only the project's name, its scenes, which open from there, and Close project. That one is also in the File menu. It closes every tab, goes back to the lobby, and asks first if something isn't saved. Reloading the page discards every edit that wasn't saved and starts empty.
 3. Drag a tab by its name to move it, Log included. Escape puts it back. On a phone, hold it first. The order isn't saved.
 4. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
-**Planes, for a world in layers**
+**2D and 3D, for a world in layers**
 
-1. Open the Planes project. Stage draws its four actors flat, so they look like they overlap.
-2. Choose 3D at the right of the Stage header, then drag or use the arrow keys. The planes sit at z 0, 1, 2 and 3, so none of them are in contact.
-3. Select a plane and change its Z. It moves to another depth.
+1. Place a few Actors in a scene with different z. In 2D, Stage draws them flat, so they can look like they overlap.
+2. Choose 3D at the right of the Stage header, then drag or use the arrow keys to see their depth.
+3. Select an Actor and change its Z. It moves to another depth.
 
 **Ball and arrows, for direction and placement**
 
-1. Open the Planes project. The ball in the corner turns with the camera. Red is x, green is y and blue is z, as in other 3D software. The negative sides are darker, and each side has its label, from +X to −Z. Seen from the front, +X is at the right, +Y at the top and +Z faces you.
+1. Open a scene. The ball in the corner turns with the camera. Red is x, green is y and blue is z, as in other 3D software. The negative sides are darker, and each side has its label, from +X to −Z. Seen from the front, +X is at the right, +Y at the top and +Z faces you.
 2. Drag the ball to turn the view, or click one of its sides to look from there. Straight on, the four sides around the middle show as strips along the rim. A click just outside the rim counts too. Clicking the side you already face goes to the opposite one. From 2D, either one goes to 3D.
-3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
-4. Drag the selected plane itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
-5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
+3. Click an Actor in Stage to select it, or empty space to select the scene. The selection has a mint outline.
+4. Drag the selected Actor itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
+5. Drag an arrow to move the Actor along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
 6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Delete in a Vision field only edits the text.
 
 **Adding Actors to a scene**
 
-1. Drag Crow from Actors in Project onto the Stage. It shows in the scene where it would land, and letting go places it, selected, as Crow 1. Escape, or letting go outside Stage, cancels. If no scene is in front, the last one open comes to the front, or else the project's first.
+1. Import crow.glb from extras, and make an Actor from it. Drag Crow from Actors in Project onto the Stage. It shows in the scene where it would land, and letting go places it, selected, as Crow 1. Escape, or letting go outside Stage, cancels. If no scene is in front, the last one open comes to the front, or else the project's first.
 2. It lands touching what is under the pointer, on the side that faces you. Over empty space it lands as deep as the middle of the view.
 3. Drag crow.glb from Assets. It places the first Actor that uses the model. If none does, one is made with the file's name, and it is undone and saved together with the placed one.
 4. Press Ctrl D to duplicate the selected Actor, its own values included. The copy goes beside it, touching it, so pressing again builds a row.
@@ -74,11 +75,11 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Grids**
 
-1. Open the Planes scene. The grid's button, beside 2D | 3D, turns it on and off. 2D shows the front (x and y). 3D starts with the floor (x and z), and the arrow beside the button opens a menu that also offers the front and the side.
+1. Open a scene. The grid's button, beside 2D | 3D, turns it on and off. 2D shows the front (x and y). 3D starts with the floor (x and z), and the arrow beside the button opens a menu that also offers the front and the side.
 2. The lines through zero have the ball's colors. The negative half of each is darker.
 3. Type any cell size above zero, in meters, or use the shortcuts 0.1, 1 and 10. Every tenth line is stronger. An empty field or zero goes back to the last size.
 4. Type 0.001. Lines too close to see are skipped ten at a time, and come back when you zoom in. The number stays as typed.
-5. Select a plane and choose Selected beside Through. The grid passes through that Actor's position, and follows it while it is dragged.
+5. Select an Actor and choose Selected beside Through. The grid passes through that Actor's position, and follows it while it is dragged.
 6. Strength makes the lines fainter or stronger. Draw puts them behind things or on top of everything.
 7. Reload. The browser remembers the grid, and a project doesn't hold it.
 
@@ -98,20 +99,20 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Actors, for references**
 
-1. Select Plane B. Vision shows its name, position, rotation in degrees, scale and file. A dot takes the place of the x, y or z of each number that is different from the main Plane's. Position has no dots because the main Plane has none.
-2. Change its Rotation z. Only Plane B turns, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
-3. Choose the main Plane in Actors. Change its Rotation z. Every plane without a dot there turns.
-4. Drag a square on Plane B. That axis of Scale gets a dot when it differs from the main Plane.
+1. Place two Actors made from the same main Actor, and select one. Vision shows its name, position, rotation in degrees, scale and file. A dot takes the place of the x, y or z of each number that is different from the main Actor's. Position has no dots because the main Actor has none.
+2. Change its Rotation z. Only that one turns, and a dot appears. Click the dot, or type the main Actor's value, and the dot goes.
+3. Choose the main Actor in Actors. Change its Rotation z. Every one without a dot there turns.
+4. Drag a square on one of them. That axis of Scale gets a dot when it differs from the main Actor.
 
 ## Project folder
 
-The sample is [docs/projects/planes](docs/projects/planes). The format is a first proposal.
+A saved project has these files. The format is a first proposal.
 
 ```
 project.json         name, format version (2), first scene (selected after loading), and the lists of scenes, main Actors and models
-models/plane.glb     an asset: a shape and its materials, made in any 3D tool
-actors/plane.json    a main Actor: its name, its .glb file, and its initial rotation and scale
-scenes/planes.json   placed references: which main object, position, and only what differs from it
+models/tree.glb      an asset: a shape and its materials, made in any 3D tool
+actors/tree.json     a main Actor: its name, its .glb file, and its initial rotation and scale
+scenes/forest.json   placed references: which main object, position, and only what differs from it
 ```
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
@@ -120,7 +121,7 @@ scenes/planes.json   placed references: which main object, position, and only wh
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
-- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That and New project are not built.
+- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built.
 - `projectTexts` is its opposite: every file but the models, as text. The models are kept as they were read. Saving to a real folder can use both.
 - A key Granular doesn't know is an error in every file, so saving never drops something silently.
 
@@ -134,7 +135,7 @@ scenes/planes.json   placed references: which main object, position, and only wh
 
 - One line per real step, in the order it happens: project.json, each scene, each Actor followed by its model if no earlier Actor used it, then preparing for drawing. Each line starts with the local time at which its step started.
 - A bar only fills by what is known. GitHub Pages compresses files, so their size can't be compared with what arrives. A .glb file says its own length, so models still show a percentage. A .json file goes from loading to done.
-- Nothing is slowed down to be seen. The sample takes a blink.
+- Nothing is slowed down to be seen. A small project takes a blink.
 - The log is drawn by the Stage's renderer. `draw.page(marks)` in render.js takes text and boxes in pixels. text.js draws them through any matrix, so Scenes can use it later. There is no text Actor yet, and text only runs from left to right.
 
 ## 3D files
@@ -185,7 +186,6 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
-| [projects/](docs/projects) | The sample project's files. Only the starter in lobby.js names the folder. The loader and the workspace don't |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |
 | [tabs.js](docs/tabs.js) | Dragging a tab along its strip. Knows nothing about what the tabs open |
 | [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
@@ -205,7 +205,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
 | [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
-| [lobby.js](docs/lobby.js) | Examples, collections, opening a project, keyboard shortcuts and menu dismissal |
+| [lobby.js](docs/lobby.js) | Examples, collections, making, opening and deleting a project, keyboard shortcuts and menu dismissal |
 | [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |
 
 The scripts are deferred classic scripts. Load lobby.js first because workspace.js uses its find helper, and workspace.js after the ones it uses. version.js comes last. Keep editor focus separate from lobby shortcuts. The selected item and the active document are independent.

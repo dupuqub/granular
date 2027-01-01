@@ -1,8 +1,0 @@
-{
-  "format": 2,
-  "name": "Planes",
-  "firstScene": "planes",
-  "scenes": ["planes"],
-  "actors": ["plane", "crow"],
-  "models": ["models/plane.glb", "models/crow.glb"]
-}
