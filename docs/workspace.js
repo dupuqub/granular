@@ -295,21 +295,163 @@ function forgetActor(actor) {
   pieces.delete(actor)
 }
 
-// Project lists the same Actors as the data, in the same order.
+// Project lists the same items as the data, in the same order.
 function matchTree() {
-  const placed = new Set(projectItems.flatMap(item => item.actors || []))
-  for (const item of [...pieces.keys()]) {
-    if (item.main && !placed.has(item)) forgetActor(item)
+  const listed = new Set(projectItems.flatMap(item => [item, ...item.actors || []]))
+  for (const [item, { button }] of [...pieces]) {
+    if (button && !listed.has(item)) forgetActor(item)
   }
-  for (const scene of projectItems.filter(item => item.actors)) {
-    let last = pieces.get(scene).button
-    for (const actor of scene.actors) {
-      if (!pieces.has(actor)) addToTree(actor, last.parentNode, true)
-      const { button } = pieces.get(actor)
+  for (const group of find('#tree').children) {
+    let last = group.querySelector('summary')
+    for (const item of listed) {
+      const title = item.main ? 'Scenes' : item.group
+      if (title !== group.dataset.title) continue
+      if (!pieces.has(item)) addToTree(item, group, !!item.main)
+      const { button } = pieces.get(item)
       if (last.nextSibling !== button) last.after(button)
       last = button
     }
   }
+}
+
+// The name without its number, then the first number that is free.
+function freeName(name, others) {
+  const base = name.replace(/ \d+$/, '')
+  let number = 1
+  while (others.some(other => other.name === `${base} ${number}`)) number++
+  return `${base} ${number}`
+}
+
+function addActor(scene, actor, index = scene.actors.length) {
+  scene.actors.splice(index, 0, actor)
+  matchTree()
+  recordStep(actor)
+  inspect(actor)
+  checkSaved()
+}
+
+// The main Actor that uses a model: the first one, or a new one that isn't in the project yet.
+function mainFor(asset) {
+  const existing = projectItems.find(item => item.id && item.file === asset.file)
+  if (existing) return existing
+  const word = asset.file.split('/').pop().replace(/\.glb$/i, '')
+  const start = word.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'actor'
+  const taken = new Set(projectItems.filter(item => item.id).map(item => item.id.toLowerCase()))
+  let id = start
+  for (let number = 2; taken.has(id.toLowerCase()); number++) id = `${start}-${number}`
+  return createMain(id, word[0].toUpperCase() + word.slice(1), asset.file, asset.shape)
+}
+
+// The copy goes beside the Actor, touching it, so pressing again builds a row.
+function duplicateActor(actor) {
+  const scene = projectItems.find(item => item.actors?.includes(actor))
+  if (!scene || pieces.get(active)?.view?.isDragging?.()) return
+  const { button } = pieces.get(actor)
+  const wasFocused = button === document.activeElement
+  if (document.activeElement.matches('#inspector input, #editor input')) document.activeElement.blur()
+  const { corners } = placementFrom(actor)
+  const sizes = axisNames.map((_, i) => Math.max(...corners.map(corner => corner[i])) - Math.min(...corners.map(corner => corner[i])))
+  const i = Math.max(0, sizes.findIndex(size => size > .001))
+  const key = `position.${axisNames[i]}`
+  const values = { ...actor.values, [key]: Number((actor.values[key] + sizes[i]).toFixed(4)) }
+  const copy = { name: freeName(actor.name, scene.actors), main: actor.main, values }
+  addActor(scene, copy, scene.actors.indexOf(actor) + 1)
+  if (wasFocused) pieces.get(copy).button.focus()
+}
+
+// Carrying an Actor or a model from Project to Stage. A mouse starts by moving, a finger by staying still,
+// because a finger that moves scrolls the list.
+let carried = null
+
+function startCarrying(item, event) {
+  if (loading || carried || event.button || !(item.id || isAsset(item))) return
+  const button = event.currentTarget
+  const start = { clientX: event.clientX, clientY: event.clientY }
+  const touch = event.pointerType === 'touch'
+  const carry = carried = { on: false, at: start }
+  const stop = new AbortController()
+  const listen = (target, type, work, options) => target.addEventListener(type, work, { signal: stop.signal, ...options })
+  const waiting = touch && setTimeout(pickUp, 350)
+
+  function pickUp() {
+    const main = item.id ? item : mainFor(item)
+    Object.assign(carry, { on: true, main, actor: { main: main.id, values: {}, shape: main.shape } })
+    // Until the main Actor is in the project, the one on its way holds its values.
+    if (!projectItems.includes(main)) carry.actor.values = { ...main.values }
+    carry.tag = element('div', main.name)
+    carry.tag.className = 'carried'
+    document.body.append(carry.tag)
+    document.body.classList.add('carrying')
+    if (touch) showZone('stage')
+    move(carry.at)
+  }
+
+  function move(at) {
+    carry.at = at
+    const bounds = find('#editor').getBoundingClientRect()
+    const stage = find('#stage').getBoundingClientRect()
+    const inside = ({ left, right, top, bottom }) => at.clientX >= left && at.clientX < right && at.clientY >= top && at.clientY < bottom
+    if (inside(stage)) bringScene()
+    const view = active?.actors && inside(find('#editor').hidden ? stage : bounds) ? pieces.get(active).view : null
+    if (carry.view && carry.view !== view) carry.view.hideGuest()
+    carry.view = view
+    carry.position = view?.showGuest(carry.actor, at)
+    carry.tag.hidden = !!carry.position
+    carry.tag.style.transform = `translate(${at.clientX + 12}px, ${at.clientY + 12}px)`
+  }
+
+  function finish(drop) {
+    clearTimeout(waiting)
+    stop.abort()
+    carried = null
+    if (!carry.on) return
+    carry.tag.remove()
+    document.body.classList.remove('carrying')
+    carry.view?.hideGuest()
+    if (!drop || !carry.position) return
+    const { main, position } = carry
+    if (!projectItems.includes(main)) projectItems.splice(projectItems.findLastIndex(other => other.id || isAsset(other)) + 1, 0, main)
+    const values = Object.fromEntries(axisNames.map((axis, i) => [`position.${axis}`, position[i]]))
+    addActor(active, { name: freeName(main.name, active.actors), main: main.id, values })
+    carry.view.focus()
+  }
+
+  button.setPointerCapture(event.pointerId)
+  listen(window, 'pointermove', at => {
+    if (at.pointerId !== event.pointerId) return
+    const far = Math.hypot(at.clientX - start.clientX, at.clientY - start.clientY) > 5
+    if (carry.on) move(at)
+    else if (far) touch ? finish(false) : pickUp()
+    if (!carry.on) carry.at = at
+  })
+  listen(window, 'pointerup', at => {
+    if (at.pointerId !== event.pointerId) return
+    if (carry.on) {
+      move(at)
+      // The browser still sends a click to the name where this began.
+      const swallow = click => { click.stopPropagation(); click.preventDefault() }
+      window.addEventListener('click', swallow, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', swallow, true))
+    }
+    finish(true)
+  })
+  listen(window, 'pointercancel', at => { if (at.pointerId === event.pointerId) finish(false) })
+  listen(window, 'blur', () => finish(false))
+  listen(button, 'touchmove', at => { if (carry.on) at.preventDefault() }, { passive: false })
+  listen(window, 'contextmenu', at => at.preventDefault())
+  // Nothing else may change the project meanwhile.
+  listen(window, 'keydown', key => {
+    if (!carry.on) return
+    key.preventDefault()
+    key.stopImmediatePropagation()
+    if (key.key === 'Escape') finish(false)
+  }, { capture: true })
+}
+
+// Something carried over Stage needs a scene there: the one in front, the last one open, or the project's first.
+function bringScene() {
+  if (active?.actors) return
+  openItem(opened.findLast(item => item.actors) || project.firstScene)
 }
 
 // Direction is -1 to undo and 1 to redo.
@@ -345,6 +487,7 @@ function addToTree(item, group, nested) {
     }
     if (isDelete(event) && selected === item) removeActor(item)
   }
+  button.onpointerdown = event => startCarrying(item, event)
   group.append(button)
 }
 
@@ -401,6 +544,7 @@ function showProject(loaded) {
   for (const title of ['Assets', 'Actors', 'Scenes']) {
     const group = document.createElement('details')
     group.open = true
+    group.dataset.title = title
     const summary = element('summary', title === assets.name ? '' : title)
     if (title === assets.name) {
       // The name opens Assets. The sign beside it still folds the list.
@@ -414,11 +558,8 @@ function showProject(loaded) {
     }
     group.append(summary)
     find('#tree').append(group)
-    for (const item of projectItems.filter(item => item.group === title)) {
-      addToTree(item, group, false)
-      for (const actor of item.actors || []) addToTree(actor, group, true)
-    }
   }
+  matchTree()
   workspace.classList.add('has-project')
   startHistory()
   inspect(project.firstScene)

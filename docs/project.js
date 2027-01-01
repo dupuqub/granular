@@ -176,23 +176,19 @@ async function loadProject(read, log) {
   }
   for (const id of project.actors) {
     const path = actorPath(id)
-    const { name, file, values } = await readFile(path, actor => {
+    const { name, file, values: written } = await readFile(path, actor => {
       checkName(actor, path)
       checkKeys(actor, ['name', 'file', 'rotation', 'scale'], path)
       checkModelPath(actor.file, path)
-      const values = {
-        'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0,
-        'scale.x': 1, 'scale.y': 1, 'scale.z': 1,
-        ...readValues(actor, ['rotation', 'scale'], path)
-      }
-      return { name: actor.name, file: actor.file, values }
+      return { name: actor.name, file: actor.file, values: readValues(actor, ['rotation', 'scale'], path) }
     })
     await readModel(file)
-    items.push({ id, fileName: id, group: 'Actors', name, file, shape: shapes.get(file), values })
+    const main = createMain(id, name, file, shapes.get(file), written)
+    items.push(main)
     // A placed Actor keeps only what differs from its main object.
     for (const reference of items.flatMap(item => item.actors || []).filter(placed => placed.main === id)) {
-      for (const key of Object.keys(values)) {
-        if (reference.values[key] === values[key]) delete reference.values[key]
+      for (const key of Object.keys(main.values)) {
+        if (reference.values[key] === main.values[key]) delete reference.values[key]
       }
     }
   }
@@ -203,6 +199,12 @@ async function loadProject(read, log) {
   })
   items.unshift(...assets)
   return { name: project.name, firstScene, items, models, shapes: [...shapes.values()] }
+}
+
+// A main Actor. What isn't given starts unturned and at the model's own size.
+function createMain(id, name, file, shape, values) {
+  const start = { 'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0, 'scale.x': 1, 'scale.y': 1, 'scale.z': 1 }
+  return { id, fileName: id, group: 'Actors', name, file, shape, values: { ...start, ...values } }
 }
 
 // Assets are the project's models: files that Granular shows and never changes.

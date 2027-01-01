@@ -34,6 +34,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   let queued = false
   let placements = []
   let outlined = null
+  let guest = null // An Actor on its way in, shown where it would land.
   let wireframe = false
   let frame = null
   let hot = null
@@ -95,7 +96,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     }
     advanceView()
 
-    const { camera } = draw(placements, view, outlined, { wireframe, lit })
+    const { camera } = draw(guest ? [...placements, guest] : placements, view, outlined, { wireframe, lit })
     const parts = outlined ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 
@@ -487,10 +488,29 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     queueDraw()
   }
 
+  // Shows something that isn't in the scene yet where it would land, and returns its position.
+  function showGuest(item, event) {
+    if (!frame) drawFrame()
+    if (!frame) return null
+    const camera = currentCamera()
+    const point = pointerPosition(event)
+    const { placement: under, ...hit } = placementAt(camera, placements, point)
+    const position = restingPosition(camera, placementFrom(item), { under, ...hit }, point)
+    axisNames.forEach((axis, i) => { item.values[`position.${axis}`] = position[i] })
+    guest = placementFrom(item)
+    queueDraw()
+    return position
+  }
+
+  function hideGuest() {
+    guest = null
+    queueDraw()
+  }
+
   function setWireframe(on) {
     wireframe = on
     queueDraw()
   }
 
-  return { root, setWireframe, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth, isDragging: () => !!drag }
+  return { root, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth, isDragging: () => !!drag }
 }

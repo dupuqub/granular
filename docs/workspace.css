@@ -168,3 +168,7 @@
   .row .cell input { padding-left: 24px; }
   #names-divider { width: 28px; left: calc(var(--names) - 14px); background: linear-gradient(90deg,transparent 48%,var(--line) 48% 52%,transparent 52%); }
 }
+/* What is being carried from Project, until it shows in the scene. */
+.carried { position: fixed; z-index: 10; top: 0; left: 0; padding: 4px 8px; border: 1px solid var(--mint); background: var(--bg); color: var(--mint); font-size: 12px; pointer-events: none; }
+.carrying, .carrying * { cursor: grabbing !important; }
+#tree button { -webkit-touch-callout: none; user-select: none; }

@@ -1,4 +1,4 @@
-// Undo and redo for the open project's data: names, values, and which Actors each scene has.
+// Undo and redo for the open project's data: names, values, main Actors, and which Actors each scene has.
 // Whatever changes the data calls recordStep once the change is finished, so a whole drag is one step.
 // Nothing here needs to know what kind of change it was.
 const mostSteps = 200
@@ -55,6 +55,8 @@ function moveInHistory(direction) {
     item.values = { ...values }
     if (actors) item.actors = [...actors]
   }
+  // The list itself stays the same one, because the project holds it too.
+  projectItems.splice(0, Infinity, ...[...recorded.keys()].filter(item => !item.main))
   if (recorded.has(step.item)) return step.item
 
   // The Actor is out of its scene now, so the scene is what changed.

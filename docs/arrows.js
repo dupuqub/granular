@@ -309,6 +309,23 @@ function arrowValue(camera, placement, handle, across, down) {
   return handle.resize ? Math.max(10 ** -digits, rounded) : rounded
 }
 
+// Where something new goes so that it touches what is under the pointer, on the side that faces the viewer.
+// With nothing there, it goes as deep as the middle of the view. This is the only place that decides it.
+function restingPosition(camera, placement, { under, forward, normal }, point) {
+  const spot = camera.pointAt(point, under ? forward : 0)
+  const { corners, position } = placement
+  const middle = boxCenter(placement)
+  const facing = camera.eye ? camera.eye.map((value, i) => value - spot[i]) : camera.near
+  const side = normal && dot3(normal, facing) < 0 ? normal.map(value => -value) : normal
+  const reach = under && side ? Math.max(...corners.map(corner => dot3(side, corner) - dot3(side, middle))) : 0
+  const digits = dragDigits(camera, { ...placement, position: spot })
+  return spot.map((value, i) => {
+    const out = reach && side[i] * reach
+    // Rounding must not push it into what it touches.
+    return roundDrag(value + out + position[i] - middle[i], under && side && Math.abs(side[i]) > .001 ? 4 : digits)
+  })
+}
+
 // Closer views round more finely, so the shape still follows the pointer.
 function dragDigits(camera, placement) {
   const scale = camera.scale / camera.project(placement.position).w

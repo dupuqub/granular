@@ -49,9 +49,17 @@ When a newer version is online, the one in the header breathes and says, for exa
 5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
 6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Its main object stays, even when no Actor uses it. Delete in a Vision field only edits the text.
 
+**Adding Actors to a scene**
+
+1. Drag Crow from Actors in Project onto the Stage. It shows in the scene where it would land, and letting go places it, selected, as Crow 1. Escape, or letting go outside Stage, cancels. If no scene is in front, the last one open comes to the front, or else the project's first.
+2. It lands touching what is under the pointer, on the side that faces you. Over empty space it lands as deep as the middle of the view.
+3. Drag crow.glb from Assets. It places the first Actor that uses the model. If none does, one is made with the file's name, and it is undone and saved together with the placed one.
+4. Press Ctrl D to duplicate the selected Actor, its own values included. The copy goes beside it, touching it, so pressing again builds a row.
+5. On a phone, hold a name until Stage shows, then drag and let go. Moving right away scrolls the list as usual.
+
 **Undo and redo**
 
-1. Move an Actor, resize it, change a value or a name in Vision, or delete an Actor. Ctrl Z takes back the last change, and Ctrl Shift Z does it again. Each one selects what changed.
+1. Move an Actor, resize it, change a value or a name in Vision, or add, duplicate or delete an Actor. Ctrl Z takes back the last change, and Ctrl Shift Z does it again. Each one selects what changed.
 2. A whole drag is one step. So is everything done in one Vision field until Enter or until you leave it. Changes to main objects count too.
 3. While a field has unfinished typing, Ctrl Z edits its text.
 4. Save doesn't clear the steps. Undoing past it lights Save up again. Opening a project clears them, and so does reloading the page.
@@ -135,6 +143,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Dragging an Actor itself moves it along two of the world's axes. A face that lines up with the world slides along itself. Any other face, or one seen almost edge-on, uses the two axes that face the viewer most.
 - Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
+- Where a dropped Actor lands is decided in one function, `restingPosition` in arrows.js. dupuqub hasn't confirmed the depth rule. A plane dropped on a plane gets exactly the same z.
+- A duplicate goes one box size further in x, or in y when the Actor has no width.
 - A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.

@@ -17,7 +17,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.47">
+    <img alt="" src="${example.image}?v=0.0.48">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -196,6 +196,11 @@ document.addEventListener('keydown', event => {
     if (event.target === typingIn || find('dialog[open]')) return
     event.preventDefault()
     undoOrRedo(event.shiftKey ? 1 : -1)
+    return
+  }
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'd' && project && !find('dialog[open]')) {
+    event.preventDefault() // The browser would bookmark the page.
+    if (!event.repeat && selected?.main) duplicateActor(selected)
     return
   }
   if (event.key === "Escape") closeMenus()
