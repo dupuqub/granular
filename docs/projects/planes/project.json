@@ -3,5 +3,6 @@
   "name": "Planes",
   "firstScene": "planes",
   "scenes": ["planes"],
-  "actors": ["plane", "crow"]
+  "actors": ["plane", "crow"],
+  "models": ["models/plane.glb", "models/crow.glb"]
 }

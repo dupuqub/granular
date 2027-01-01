@@ -2,7 +2,7 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes and a Gallery. Projects can be saved in the browser. There is no movement, step order, behavior or texture, and only the Gallery has a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes, two Actors and two models. Projects can be saved in the browser. There is no movement, step order, behavior or texture, and only Assets and main Actors have a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
 
 ## See what works
 
@@ -24,7 +24,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 **Workspace**
 
-1. Open the Planes project, then choose Gallery in Project. Single-click Plane B. Stage stays on the Gallery while Vision shows Plane B, because selecting and opening are independent.
+1. Open the Planes project, then choose Assets in Project. Single-click Plane B. Stage stays on Assets while Vision shows Plane B, because selecting and opening are independent.
 2. Close both tabs. The lobby returns and the project stays loaded. Reloading the page discards every edit that wasn't saved and starts empty.
 3. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
@@ -57,26 +57,33 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 3. Pan or zoom, then turn with the bird. The view turns around what is in the middle of the picture.
 4. Press F, or double-click anywhere in the scene, to see everything again.
 
-**Gallery, for references**
+**Assets, for what a 3D file holds**
+
+1. Project lists Assets (the .glb files), Actors (the main Actors made with them) and Scenes (the placed Actors).
+2. Choose Assets. Every model is in a box that keeps turning, with how many Actors use it.
+3. Choose crow.glb: it takes the whole Stage, standing still, and the tab says Assets / crow.glb. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Assets, or Assets in Project, goes back to the boxes.
+4. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color. Nothing there can be edited.
+
+**Actors, for references**
 
 1. Select Plane B. Vision shows its name, position, rotation in degrees, scale and file. A dot takes the place of the x, y or z of each number that is different from the main Plane's. Position has no dots because the main Plane has none.
 2. Change its Rotation z. Only Plane B turns, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
-3. Choose the Plane heading in Vision to see the main Plane in the Gallery. Change its Rotation z. Every plane without a dot there turns.
+3. Choose the Plane heading in Vision to open the main Plane in Stage with its starting values. Change its Rotation z. Every plane without a dot there turns.
 4. Drag a square on Plane B. That axis of Scale gets a dot when it differs from the main Plane.
-5. Choose Gallery in Project. Every main object is in a box. Every box keeps turning. Choose Crow: its model takes the whole Stage, standing still, and the tab says Gallery / Crow. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Gallery, or Gallery in Project, goes back to the boxes. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
 
 ## Project folder
 
 The sample is [docs/projects/planes](docs/projects/planes). The format is a first proposal.
 
 ```
-project.json         name, format version (2), first scene (selected after loading), and the list of scenes and main objects
-models/plane.glb     a shape and its materials, made in any 3D tool
-actors/plane.json    a main object: its name, its .glb file, and its initial rotation and scale
+project.json         name, format version (2), first scene (selected after loading), and the lists of scenes, main Actors and models
+models/plane.glb     an asset: a shape and its materials, made in any 3D tool
+actors/plane.json    a main Actor: its name, its .glb file, and its initial rotation and scale
 scenes/planes.json   placed references: which main object, position, and only what differs from it
 ```
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
+- `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
@@ -103,17 +110,17 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 - It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material's base color, opacity and single or double side.
 - Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: textures, vertex colors, glowing or cut-out materials, skeletons, animations, shape keys, compression, lights and unknown extensions.
-- Roughness and metalness are ignored, so metal looks like matte paint under the Gallery's light. A material marked unlit (KHR_materials_unlit) always shows its plain color.
+- Roughness and metalness are ignored, so metal looks like matte paint under the light in Assets. A material marked unlit (KHR_materials_unlit) always shows its plain color.
 - The corner bird is drawn from docs/bird.glb, a copy of the sample's crow.glb, so editing the sample never changes the editor. To change both, replace both files.
 
 ## Provisional choices in the code
 
-- The Gallery has one white light, above the viewer's left shoulder, in its boxes and on an open model. It turns with the view, so what you look at is always lit. There are no shadows. Colors look a little darker than the file's where a face turns away from it.
+- Assets and an open main Actor have one white light, above the viewer's left shoulder. It turns with the view, so what you look at is always lit. There are no shadows. Colors look a little darker than the file's where a face turns away from it.
 - Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
-- In the Gallery, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because dupuqub asked for them to turn continuously and has animations off. An open model stays still, as dupuqub decided. Only boxes on screen are drawn.
+- In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because dupuqub asked for them to turn continuously and has animations off. An open model stays still, as dupuqub decided. Only boxes on screen are drawn.
 
 - A higher z is closer to the camera when it looks from the front.
 - Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
@@ -125,8 +132,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
-- An Actor opened in its own tab still shows a plain form.
-- Each open scene has two WebGL pictures, one for its bird. The Gallery has three, however many boxes it shows. Many open scenes at once will need to share.
+- A placed Actor opened in its own tab still shows a plain form. A main Actor shows its model with its rotation and scale, without arrows.
+- Each open scene has two WebGL pictures, one for its bird. Assets has three, however many boxes it shows. An open main Actor has two, freed when its tab closes. Many open scenes at once will need to share.
 
 ## Known problems
 
@@ -147,7 +154,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
 | [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
-| [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object in a box, and the open one's model |
+| [assets.js](docs/assets.js) | Assets in Stage: every model in a box, and the open one alone |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
 | [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |

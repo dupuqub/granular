@@ -2,8 +2,8 @@
 const workspace = find('#workspace')
 // The interface pieces that belong to an item: its button, its tab and its picture.
 const pieces = new Map()
-// The Gallery is a place in Stage, not part of the project's data. It shows every main object.
-const gallery = { name: 'Gallery' }
+// Assets is a place in Stage, not part of the project's data. It shows every model.
+const assets = { name: 'Assets' }
 // The loading log is a tab like any other. There is only one, and each load starts it over.
 const logItem = { name: 'Log' }
 let project = null // The open project, as loadProject returned it.
@@ -44,7 +44,7 @@ function showFields(target, item) {
   const heading = element(main ? 'button' : 'div', main ? main.name + ' →' : item.group)
   heading.className = 'caption'
   if (main) {
-    heading.title = `Go to ${main.name} in Gallery`
+    heading.title = `Go to ${main.name} in Actors`
     heading.onclick = () => {
       inspect(main)
       openItem(main)
@@ -163,7 +163,7 @@ function showFields(target, item) {
     return cell
   }
 
-  addRow('Name', nameInput())
+  if (!isAsset(item)) addRow('Name', nameInput())
   const values = valuesOf(item)
   for (const vector of vectors) {
     if (Object.hasOwn(values, `${vector}.x`)) {
@@ -174,7 +174,7 @@ function showFields(target, item) {
   const source = main || item
   if (!source.shape) return
   addFact('File', source.file)
-  if (main) return
+  if (!isAsset(item)) return
 
   const { box, meshes, materials } = item.shape
   const count = key => meshes.reduce((sum, mesh) => sum + mesh[key], 0).toLocaleString('en')
@@ -222,21 +222,36 @@ function refreshStage() {
   }
   else if (selected?.id && mainOf(active) === selected) showFields(find('#editor'), active)
 }
-// A scene shows its actors and the Gallery shows main objects. Everything else still shows its fields.
+// A scene shows its actors, Assets its models and a main Actor itself. A placed Actor still shows its fields.
 function showInStage(item) {
   const editor = find('#editor')
-  const drawn = !!item.actors || item === gallery || item === logItem
+  const drawn = !!item.actors || !!item.id || item === assets || item === logItem
   editor.classList.toggle('has-scene', drawn)
   if (!drawn) return showFields(editor, item)
   const piece = pieces.get(item)
   piece.view ||= item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, finished: recordStep, remove: removeActor, depthChanged: showDimensions })
-    : createGalleryView(projectItems.filter(other => other.id), { choose: inspect, changed: galleryChanged, depthChanged: showDimensions })
+    : item.id ? createActorView(item)
+    : createAssetsView(projectItems.filter(isAsset), { choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
 }
 
-function galleryChanged() {
+// A main Actor alone, with its starting values. Its place is up to each scene, so it has no arrows here.
+function createActorView(actor) {
+  const view = createSceneView({ actors: [actor] }, { select() {}, changed() {}, depthChanged: showDimensions, depth: 1, lit: true })
+  return { ...view, refresh: () => view.refresh(null) }
+}
+
+// Browsers limit how many WebGL pictures exist at once.
+function freePictures(view) {
+  for (const canvas of view.root.querySelectorAll('canvas')) {
+    const gl = canvas.getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+}
+
+function assetsChanged() {
   refreshStage()
   showDimensions()
 }
@@ -366,49 +381,42 @@ function giveUp() {
 
 // Replaces everything but the log with a project that loadProject has already checked.
 function showProject(loaded) {
-  // Browsers limit how many WebGL pictures exist at once, so free the old project's, closed tabs included.
+  // Closed tabs included.
   for (const [item, { view }] of pieces) {
-    if (!view || item === logItem) continue
-    for (const canvas of view.root.querySelectorAll('canvas')) {
-      const gl = canvas.getContext('webgl2')
-      gl?.getExtension('WEBGL_lose_context')?.loseContext()
-    }
+    if (view && item !== logItem) freePictures(view)
   }
   const logPiece = pieces.get(logItem)
   selected = null
   opened.splice(0, opened.length, logItem)
   pieces.clear()
   pieces.set(logItem, logPiece)
-  pieces.set(gallery, {})
+  pieces.set(assets, {})
   find('#tabs').replaceChildren(logPiece.tab)
   find('#tree').replaceChildren()
 
   project = loaded
   projectItems = project.items
   find('#project-name').textContent = project.name
-  const groups = new Map()
-  for (const item of projectItems) {
-    if (!groups.has(item.group)) {
-      const group = document.createElement('details')
-      group.open = true
-      const summary = element('summary', item.id ? '' : item.group)
-      if (item.id) {
-        // The name opens the Gallery. The sign beside it still folds the list.
-        const name = element('button', gallery.name)
-        name.onclick = event => {
-          event.preventDefault()
-          openItem(gallery)
-          pieces.get(gallery).view.open(null)
-        }
-        summary.append(name)
+  for (const title of ['Assets', 'Actors', 'Scenes']) {
+    const group = document.createElement('details')
+    group.open = true
+    const summary = element('summary', title === assets.name ? '' : title)
+    if (title === assets.name) {
+      // The name opens Assets. The sign beside it still folds the list.
+      const name = element('button', title)
+      name.onclick = event => {
+        event.preventDefault()
+        openItem(assets)
+        pieces.get(assets).view.open(null)
       }
-      group.append(summary)
-      groups.set(item.group, group)
-      find('#tree').append(group)
+      summary.append(name)
     }
-    const group = groups.get(item.group)
-    addToTree(item, group, false)
-    for (const actor of item.actors || []) addToTree(actor, group, true)
+    group.append(summary)
+    find('#tree').append(group)
+    for (const item of projectItems.filter(item => item.group === title)) {
+      addToTree(item, group, false)
+      for (const actor of item.actors || []) addToTree(actor, group, true)
+    }
   }
   workspace.classList.add('has-project')
   startHistory()
@@ -501,13 +509,17 @@ function closeTab(item) {
   opened.splice(index, 1)
   pieces.get(item).tab.remove()
   pieces.get(item).tab = null
+  if (item.id) { // Each open main Actor has pictures of its own.
+    freePictures(pieces.get(item).view)
+    pieces.get(item).view = null
+  }
   if (active === item) activate(opened[index] || opened[index - 1] || null)
 }
 function openItem(item) {
   if (!item) return
-  if (item.id) { // A main object is seen in the Gallery.
-    openItem(gallery)
-    pieces.get(gallery).view.open(item)
+  if (isAsset(item)) {
+    openItem(assets)
+    pieces.get(assets).view.open(item)
     return
   }
   showZone('stage')

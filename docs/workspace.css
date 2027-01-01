@@ -94,20 +94,20 @@
 .log:focus-visible { outline-offset: -2px; }
 /* While a project loads, everything but the log rests. */
 [inert] { opacity: .45; }
-.gallery { height: 100%; }
-.gallery > .scene { position: relative; }
-.gallery-tools { position: absolute; z-index: 1; top: 10px; left: 10px; display: flex; gap: 6px; }
-.gallery-tools button { padding: 6px 10px; border: 1px solid var(--line); background: var(--bg); font-size: 12px; }
-.gallery-tools button[aria-pressed=true] { background: #19322c; color: var(--mint); }
-@media(pointer: coarse) { .gallery-tools button { padding: 10px 12px; } }
-.gallery-cards { display: grid; grid-template-columns: repeat(auto-fill, 140px); gap: 10px; padding: 14px; }
-.gallery-cards button { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
-@media(max-width: 800px) { .gallery-cards { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); padding: 10px; } }
-.gallery-cards button[aria-pressed=true] { border-color: var(--mint); }
-.gallery-cards canvas { width: 100%; aspect-ratio: 1; }
-.gallery-cards strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gallery-cards button > span svg { width: 13px; height: 13px; color: var(--mint); }
-.gallery-cards button > span { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--muted); }
+.assets { height: 100%; }
+.assets > .scene { position: relative; }
+.assets-tools { position: absolute; z-index: 1; top: 10px; left: 10px; display: flex; gap: 6px; }
+.assets-tools button { padding: 6px 10px; border: 1px solid var(--line); background: var(--bg); font-size: 12px; }
+.assets-tools button[aria-pressed=true] { background: #19322c; color: var(--mint); }
+@media(pointer: coarse) { .assets-tools button { padding: 10px 12px; } }
+.assets-cards { display: grid; grid-template-columns: repeat(auto-fill, 140px); gap: 10px; padding: 14px; }
+.assets-cards button { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px; border: 1px solid var(--line); text-align: left; font-size: 12px; }
+@media(max-width: 800px) { .assets-cards { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); padding: 10px; } }
+.assets-cards button[aria-pressed=true] { border-color: var(--mint); }
+.assets-cards canvas { width: 100%; aspect-ratio: 1; }
+.assets-cards strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assets-cards button > span svg { width: 13px; height: 13px; color: var(--mint); }
+.assets-cards button > span { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--muted); }
 /* Names on the left, values on the right. One divider crosses every row and hides behind the headings. */
 #table { position: relative; border-bottom: 1px solid var(--line); }
 :is(#inspector, #editor) > .caption {

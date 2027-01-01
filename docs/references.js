@@ -31,6 +31,6 @@ function followWhereEqual(main, key) {
 // What rendering and picking read: one complete shape in its place, whoever owns each value.
 function placementFrom(item) {
   const values = valuesOf(item)
-  const [position, rotation, scale] = vectors.map(name => axisNames.map(axis => values[`${name}.${axis}`] ?? 0))
+  const [position, rotation, scale] = vectors.map(name => axisNames.map(axis => values[`${name}.${axis}`] ?? (name === 'scale' ? 1 : 0)))
   return placeShape((mainOf(item) || item).shape, position, rotation, scale)
 }

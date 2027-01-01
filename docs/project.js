@@ -115,15 +115,24 @@ async function loadProject(read, log) {
     if (!inside) throw new Error(`${path} names ${file}, which is not inside the project folder.`)
   }
 
+  function checkModels(files) {
+    if (!Array.isArray(files)) throw new Error('project.json needs an array of .glb files for models.')
+    for (const [index, file] of files.entries()) {
+      checkModelPath(file, 'project.json')
+      if (files.indexOf(file) !== index) throw new Error(`project.json lists "${file}" twice under models.`)
+    }
+  }
+
   const project = await readFile('project.json', project => {
     if (project?.format === 1) {
       throw new Error('This project uses format 1, from before Granular v0.0.25. This version opens format 2, where each main object names a .glb file.')
     }
     if (project?.format !== 2) throw new Error('The format in project.json must be 2.')
     checkName(project, 'project.json')
-    checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors'], 'project.json')
+    checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors', 'models'], 'project.json')
     checkList(project.scenes, 'scenes')
     checkList(project.actors, 'actors')
+    if (project.models !== undefined) checkModels(project.models)
     if (!project.scenes.length) throw new Error('project.json needs at least one scene.')
     if (!project.scenes.includes(project.firstScene)) {
       throw new Error('In project.json, firstScene must name a file listed in scenes.')
@@ -149,7 +158,7 @@ async function loadProject(read, log) {
         if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
         if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
-        return { group: 'Actors', name, main, values: { ...start, ...readValues(actor, vectors, where) } }
+        return { name, main, values: { ...start, ...readValues(actor, vectors, where) } }
       })
       return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors }
     }))
@@ -158,6 +167,13 @@ async function loadProject(read, log) {
   const firstScene = items[project.scenes.indexOf(project.firstScene)]
   const shapes = new Map() // Main objects that name the same file share one shape.
   const models = {} // The files themselves, for saving.
+  async function readModel(file) {
+    if (shapes.has(file)) return
+    shapes.set(file, await log.run(file, async arrived => {
+      models[file] = await read(file, arrived)
+      return readGlb(models[file], file)
+    }))
+  }
   for (const id of project.actors) {
     const path = actorPath(id)
     const { name, file, values } = await readFile(path, actor => {
@@ -171,13 +187,8 @@ async function loadProject(read, log) {
       }
       return { name: actor.name, file: actor.file, values }
     })
-    if (!shapes.has(file)) {
-      shapes.set(file, await log.run(file, async arrived => {
-        models[file] = await read(file, arrived)
-        return readGlb(models[file], file)
-      }))
-    }
-    items.push({ id, fileName: id, group: 'Gallery', name, file, shape: shapes.get(file), values })
+    await readModel(file)
+    items.push({ id, fileName: id, group: 'Actors', name, file, shape: shapes.get(file), values })
     // A placed Actor keeps only what differs from its main object.
     for (const reference of items.flatMap(item => item.actors || []).filter(placed => placed.main === id)) {
       for (const key of Object.keys(values)) {
@@ -185,7 +196,18 @@ async function loadProject(read, log) {
       }
     }
   }
+  // An Actor's model is an asset even when project.json doesn't list it.
+  for (const file of project.models || []) await readModel(file)
+  const assets = [...new Set([...project.models || [], ...shapes.keys()])].map(file => {
+    return { group: 'Assets', name: file.replace(/^models\//, ''), file, shape: shapes.get(file), values: {} }
+  })
+  items.unshift(...assets)
   return { name: project.name, firstScene, items, models, shapes: [...shapes.values()] }
+}
+
+// Assets are the project's models: files that Granular shows and never changes.
+function isAsset(item) {
+  return item.group === 'Assets'
 }
 
 // The opposite of loadProject: every file but the models, as text, by its path in the project folder.
@@ -205,7 +227,8 @@ function projectTexts({ name, firstScene, items }) {
     'project.json': {
       format: 2, name, firstScene: firstScene.fileName,
       scenes: scenes.map(scene => scene.fileName),
-      actors: mains.map(main => main.fileName)
+      actors: mains.map(main => main.fileName),
+      models: items.filter(isAsset).map(asset => asset.file)
     }
   }
   for (const scene of scenes) {

@@ -4,7 +4,7 @@
 
 Granular is a browser-first 3D game engine project in JavaScript. Authors know when each thing happens inside a simulation step, and control it. Players who are curious can investigate it.
 
-**Today** the site is a prototype of the workspace. It opens empty and loads a sample project, with a scene of still planes and a Gallery of 3D models. The sample is also the lobby's example. Nothing moves on its own, and no project is saved.
+**Today** the site is a prototype of the workspace. It opens empty and loads a sample project, with a scene of still planes, its Actors and their 3D models. The sample is also the lobby's example. Nothing moves on its own. Projects can be saved in the browser.
 
 ## Where to read
 

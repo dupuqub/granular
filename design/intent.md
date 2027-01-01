@@ -21,7 +21,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Granular opens with no project.** The sample is a project like any other, and the author loads it.
 - **Placed Actors are references to a main object.** The main object holds the art and behaviors. Each reference has its own position, rotation and scale. An edit in a scene changes only that reference, and a small mark shows each value that differs from the main object. Changing the main object changes every reference whose value isn't marked. A forest is many trees that share one main tree.
 - **Shapes and materials come from a 3D file.** A main object points to a .glb file (glTF 2) in the project folder. Color belongs to the material inside it, not to the Actor. Editors for shapes and materials may come later: start small to build big.
-- **The Gallery shows every main object, and is their source.** It is also where an author checks what is inside a .glb. Authors use it to check that shaders, textures, lights and behaviors work, and to see an object's initial values.
+- **A model is an asset, not an Actor.** Project has Assets (the .glb files), Actors (the main objects made with them, with starting values and, later, behaviors) and Scenes (the placed Actors). One model can serve many Actors. Assets is where an author checks what is inside a file. There is no Gallery: the name described nothing.
 - **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
 
 ## Being worked out
@@ -45,7 +45,7 @@ Which contact allows the jump, and when the wall affects the player, are choices
 1. How does an author read a step's events, and where do they change the order?
 2. Does a new project start with a visible, editable order, or with none?
 3. What can a player explore without becoming an author?
-4. Is a main object edited only in the Gallery, or also from inside a scene with a clear warning?
+4. Is a main object edited only on its own, or also from inside a scene with a clear warning?
 5. Is flattened collision set for a group, or carried by each actor?
 6. What is the project's timing model, and is the [first file format](../HANDOFF.md#project-folder) right?
 7. What should Vision show for a scene or an actor, and what should Stage show for items that aren't drawn yet?

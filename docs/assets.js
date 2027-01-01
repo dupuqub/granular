@@ -1,18 +1,18 @@
-// The Gallery shows every main object in a box. Opening one shows its model alone, to look around.
+// Assets shows every model of the project in a box. Opening one shows its model alone, to look around.
 // Browsers limit how many WebGL pictures can exist at once, so one hidden picture draws every box in turn.
-function createGalleryView(mains, { choose, changed, depthChanged }) {
+function createAssetsView(models, { choose, changed, depthChanged }) {
   const root = document.createElement('div')
-  root.className = 'gallery'
+  root.className = 'assets'
   const shelf = document.createElement('div')
-  shelf.className = 'gallery-cards'
-  const stand = { actors: [] } // The open main object, on its own. Empty while the boxes show.
-  const model = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1, lit: true })
+  shelf.className = 'assets-cards'
+  const stand = { actors: [] } // The open model, on its own. Empty while the boxes show.
+  const stage = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1, lit: true })
   const back = document.createElement('button')
-  back.textContent = '← Gallery'
+  back.textContent = '← Assets'
   back.onclick = () => {
-    const [main] = stand.actors
+    const [model] = stand.actors
     open(null)
-    cards.find(card => card.main === main).card.focus()
+    cards.find(card => card.model === model).card.focus()
   }
   const wireframe = document.createElement('button')
   wireframe.textContent = 'Wireframe'
@@ -20,13 +20,13 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
   wireframe.onclick = () => {
     const on = wireframe.getAttribute('aria-pressed') !== 'true'
     wireframe.setAttribute('aria-pressed', on)
-    model.setWireframe(on)
+    stage.setWireframe(on)
   }
   const tools = document.createElement('div')
-  tools.className = 'gallery-tools'
+  tools.className = 'assets-tools'
   tools.append(back, wireframe)
-  model.root.append(tools)
-  root.append(shelf, model.root)
+  stage.root.append(tools)
+  root.append(shelf, stage.root)
 
   const painter = document.createElement('canvas')
   painter.hidden = true
@@ -80,12 +80,12 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
     startTurning()
   })
 
-  const cards = mains.map(main => {
+  const cards = models.map(model => {
     const card = document.createElement('button')
     card.innerHTML = '<canvas></canvas><strong></strong><span></span>'
     card.onclick = () => {
-      choose(main)
-      open(main)
+      choose(model)
+      open(model)
       back.focus()
     }
     shelf.append(card)
@@ -98,10 +98,10 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
     function prepare() {
       const { clientWidth: width, clientHeight: height } = canvas
       if (!draw || !width || !height) return
-      const now = JSON.stringify([main.values, width, height])
+      const now = `${width} ${height}`
       if (now === fitted) return
       fitted = now
-      placement = placementFrom(main)
+      placement = placementFrom(model)
       fit = fitTurning(placement, width / height)
       drawCard()
     }
@@ -116,46 +116,46 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
       picture.drawImage(painter, 0, 0)
     }
     new ResizeObserver(prepare).observe(canvas)
-    return { main, card, canvas, prepare, drawCard }
+    return { model, card, canvas, prepare, drawCard }
   })
   for (const { canvas } of cards) watcher.observe(canvas)
 
-  function show(main) {
-    if (main === stand.actors[0]) return
-    stand.actors = main ? [main] : []
-    model.startOver()
+  function show(model) {
+    if (model === stand.actors[0]) return
+    stand.actors = model ? [model] : []
+    stage.startOver()
   }
 
-  // Without a main object, all the boxes show again.
-  function open(main) {
-    show(main || undefined)
+  // Without a model, all the boxes show again.
+  function open(model) {
+    show(model || undefined)
     changed()
   }
 
-  // While a model is open, choosing another main object shows that one. Anything else leaves it there.
+  // While a model is open, choosing another one shows that one. Anything else leaves it there.
   function refresh(selected) {
-    if (stand.actors.length && mains.includes(selected)) show(selected)
+    if (stand.actors.length && models.includes(selected)) show(selected)
     const isOpen = stand.actors.length > 0
     shelf.hidden = isOpen
-    model.root.hidden = !isOpen
-    model.refresh(null)
-    for (const { main, card, prepare } of cards) {
-      card.setAttribute('aria-pressed', main === selected)
-      card.querySelector('strong').textContent = main.name
-      const total = referencesTo(main).length
+    stage.root.hidden = !isOpen
+    stage.refresh(null)
+    for (const { model, card, prepare } of cards) {
+      card.setAttribute('aria-pressed', model === selected)
+      card.querySelector('strong').textContent = model.name
+      const total = projectItems.filter(item => item.id && item.file === model.file).length
       const count = card.querySelector('span')
       count.innerHTML = '<svg aria-hidden="true"><use href="#shared"/></svg>'
       count.append(total)
-      count.title = total + ' references'
+      count.title = total === 1 ? 'Used by 1 Actor' : `Used by ${total} Actors`
       count.setAttribute('aria-label', count.title)
       prepare()
     }
   }
   return {
     root, refresh, open,
-    title: () => ['Gallery', ...stand.actors.map(main => main.name)].join(' / '),
-    showAll: () => stand.actors.length && model.showAll(),
-    setDepth: model.setDepth,
-    getDepth: () => stand.actors.length ? model.getDepth() : null
+    title: () => ['Assets', ...stand.actors.map(asset => asset.name)].join(' / '),
+    showAll: () => stand.actors.length && stage.showAll(),
+    setDepth: stage.setDepth,
+    getDepth: () => stand.actors.length ? stage.getDepth() : null
   }
 }

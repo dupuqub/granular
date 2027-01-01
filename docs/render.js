@@ -224,7 +224,7 @@ function createRenderer(canvas) {
     return Math.abs(dot3(axis, delta)) < .001
   }
 
-  // The Gallery's light stays above the viewer's left shoulder, however the view turns.
+  // The light in Assets and on an open main Actor stays above the viewer's left shoulder, however the view turns.
   function lightFrom({ right, up, near }) {
     const direction = [0, 1, 2].map(axis => -.45 * right[axis] + .6 * up[axis] + .66 * near[axis])
     const length = Math.hypot(...direction)
