@@ -1,7 +1,7 @@
 // How the author wants Stage's grids, and the button and menu that change it. The same for every scene.
 // Like where the camera is, it isn't part of the project. This browser remembers it.
 const gridPlanes = { floor: 1, front: 2, side: 0 } // The axis each plane doesn't spread along.
-const gridSettings = { on: true, floor: true, front: false, side: false, through: 'zero', cell: 1, strength: .6, draw: 'behind' }
+const gridSettings = { on: true, floor: true, front: false, side: false, cell: 1, strength: .6, draw: 'behind' }
 try {
   const saved = JSON.parse(localStorage.getItem('granular-grid'))
   for (const [key, value] of Object.entries(gridSettings)) {
@@ -12,13 +12,12 @@ try {
 
 // What to draw from a view that is flat at depth 0. 2D always shows the front, because the others are edge-on there.
 // While 2D turns into 3D, one grid fades into the other.
-function gridsFor(depth, selectedPosition) {
-  const { on, cell, strength, through, draw } = gridSettings
+function gridsFor(depth) {
+  const { on, cell, strength, draw } = gridSettings
   if (!on) return { grids: [] }
   const grids = Object.entries(gridPlanes).map(([name, axis]) => {
     const share = Math.max(gridSettings[name] ? depth : 0, name === 'front' ? 1 - depth : 0)
-    const at = through === 'selected' && selectedPosition ? selectedPosition[axis] : 0
-    return { axis, at, cell, strength: share * strength / .6 }
+    return { axis, cell, strength: share * strength / .6 }
   })
   return { grids: grids.filter(grid => grid.strength > .01), gridsOnTop: draw === 'top' }
 }

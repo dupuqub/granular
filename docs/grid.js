@@ -15,7 +15,7 @@ function createGridDrawing(gl) {
     uniform float shrink;
     uniform vec4 depthRow;  // What turns a world point into its depth.
     uniform int axis;       // The one this grid doesn't spread along: 0 side, 1 floor, 2 front.
-    uniform float at, cell, strength, pixels;
+    uniform float cell, strength, pixels;
     uniform vec3 plus[3], minus[3];
     out vec4 pixel;
 
@@ -31,7 +31,7 @@ function createGridDrawing(gl) {
       vec3 aside = right * spot.x * reach.x + up * spot.y * reach.y;
       vec3 from = look + aside;
       vec3 way = near - shrink * aside;
-      float t = (at - from[axis]) / way[axis];
+      float t = -from[axis] / way[axis];
       vec3 world = from + way * t;
       vec2 place = axis == 0 ? world.zy : axis == 1 ? world.xz : world.xy;
       vec2 slope = fwidth(place);
@@ -50,12 +50,10 @@ function createGridDrawing(gl) {
       float alpha = max(thin, thick);
 
       // The world's own axes, the negative half of each darker.
-      if (abs(at) < 1e-6) {
-        int a = axis == 0 ? 2 : 0, b = axis == 1 ? 2 : 1;
-        vec2 on = clamp(pixels * .75 + .5 - abs(place.yx) / max(slope.yx, vec2(1e-9)), 0., 1.) * .85;
-        if (on.x > alpha) { alpha = on.x; color = place.x > 0. ? plus[a] : minus[a]; }
-        if (on.y > alpha) { alpha = on.y; color = place.y > 0. ? plus[b] : minus[b]; }
-      }
+      int a = axis == 0 ? 2 : 0, b = axis == 1 ? 2 : 1;
+      vec2 on = clamp(pixels * .75 + .5 - abs(place.yx) / max(slope.yx, vec2(1e-9)), 0., 1.) * .85;
+      if (on.x > alpha) { alpha = on.x; color = place.x > 0. ? plus[a] : minus[a]; }
+      if (on.y > alpha) { alpha = on.y; color = place.y > 0. ? plus[b] : minus[b]; }
       alpha *= strength * smoothstep(.0, .12, abs(normalize(way)[axis]));
       if (alpha < .004) discard;
       // A little farther than it is, so whatever lies exactly on the grid covers it.
@@ -70,12 +68,12 @@ function createGridDrawing(gl) {
   }
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
-  const names = ['look', 'right', 'up', 'near', 'reach', 'shrink', 'depthRow', 'pixels', 'plus', 'minus', 'axis', 'at', 'cell', 'strength']
+  const names = ['look', 'right', 'up', 'near', 'reach', 'shrink', 'depthRow', 'pixels', 'plus', 'minus', 'axis', 'cell', 'strength']
   const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]))
   const vao = gl.createVertexArray()
   const colorsToward = sign => [0, 1, 2].flatMap(axis => sideColor(axis, sign))
 
-  // Each grid is { axis, at, cell, strength }: what it doesn't spread along, where on it, and its cell size.
+  // Each grid is { axis, cell, strength }: the axis it doesn't spread along, and its cell size. It goes through zero.
   return function drawGrids(grids, camera, matrix) {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
@@ -87,12 +85,11 @@ function createGridDrawing(gl) {
     gl.uniform1f(uniforms.pixels, devicePixelRatio)
     gl.uniform3fv(uniforms.plus, colorsToward(1))
     gl.uniform3fv(uniforms.minus, colorsToward(-1))
-    for (const { axis, at, cell, strength } of grids) {
+    for (const { axis, cell, strength } of grids) {
       // Lines less than 4 pixels apart would fill the picture, so only every tenth, hundredth and so on is drawn.
       const skipped = Math.max(0, Math.ceil(Math.log10(4 / (cell * camera.scale))))
       gl.uniform1f(uniforms.cell, cell * 10 ** skipped)
       gl.uniform1i(uniforms.axis, axis)
-      gl.uniform1f(uniforms.at, at)
       gl.uniform1f(uniforms.strength, strength)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }

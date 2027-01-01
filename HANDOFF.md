@@ -80,9 +80,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. The lines through zero have the corner axes' colors. The negative half of each is darker.
 3. Type any cell size above zero, in meters, or use the shortcuts 0.1, 1 and 10. Every tenth line is stronger. An empty field or zero goes back to the last size.
 4. Type 0.001. Lines too close to see are skipped ten at a time, and come back when you zoom in. The number stays as typed.
-5. Select an Actor and choose Selected beside Through. The grid passes through that Actor's position, and follows it while it is dragged.
-6. Strength makes the lines fainter or stronger. Draw puts them behind things or on top of everything.
-7. Reload. The browser remembers the grid, and a project doesn't hold it.
+5. Strength makes the lines fainter or stronger. Draw puts them behind things or on top of everything.
+6. Reload. The browser remembers the grid, and a project doesn't hold it.
 
 **Project's three lists**
 
