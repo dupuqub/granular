@@ -34,8 +34,14 @@ function arrowParts(placement, camera, hot) {
     const across = square.x - origin.x
     const down = square.y - origin.y
     const screenLength = Math.hypot(across, down)
-    if (square.w <= 0 || (rotated && screenLength < Math.abs(edge) * scale * .33)) {
-      return { closer: 0, parts: [] }
+    if (square.w <= 0 || (rotated && !hasRoom())) return { closer: 0, parts: [] }
+
+    // A turned shape's square waits for the arrow nearest to it, so it never comes out beside that arrow's dot.
+    function hasRoom() {
+      const along = direction.map(Math.abs)
+      const nearest = along.indexOf(Math.max(...along))
+      if (arrows[nearest].dot) return false
+      return along[nearest] > .999 || screenLength >= Math.abs(edge) * scale * .33
     }
 
     const handle = {
@@ -95,7 +101,7 @@ function arrowParts(placement, camera, hot) {
         radius: hovered ? 10 : 9,
         thickness: hovered ? 4 : 2
       }
-      return { closer: away ? -Infinity : Infinity, parts: [dot] }
+      return { closer: away ? -Infinity : Infinity, parts: [dot], dot: true }
     }
 
     const horizontal = across / screenLength

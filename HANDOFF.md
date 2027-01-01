@@ -87,7 +87,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 - The Gallery has one white light, above the viewer's left shoulder, in its boxes and on an open model. It turns with the view, so what you look at is always lit. There are no shadows. Colors look a little darker than the file's where a face turns away from it.
 - Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
-- Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own.
+- Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
 - In the Gallery, each model fills its box and turns once in 24 seconds, whatever its real size. With reduced motion it stays still. Only boxes on screen are drawn.
