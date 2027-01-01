@@ -72,6 +72,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. Turn the wheel to zoom toward the pointer. On a touch screen, two fingers pan and pinch to zoom. It goes from 10 centimeters to 20 kilometers filling the picture's height, and beyond that when the scene is bigger or has smaller things.
 3. Pan or zoom, then turn with the axes. The view turns around what is in the middle of the picture.
 4. Press F, or double-click anywhere in the scene, to see everything again.
+5. Press Home, or the home button under the axes, to reset the view. In 3D it goes back to the angle a scene opens with, in 2D it stays at the front, and both show everything.
 
 **Grids**
 

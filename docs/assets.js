@@ -180,6 +180,7 @@ function createAssetsView({ choose, changed, depthChanged }) {
     root, refresh, open,
     title: () => ['Models', ...stand.actors.map(asset => asset.name)].join(' / '),
     showAll: () => stand.actors.length && stage.showAll(),
+    resetView: () => stand.actors.length && stage.resetView(),
     setDepth: stage.setDepth,
     getDepth: () => stand.actors.length ? stage.getDepth() : null
   }

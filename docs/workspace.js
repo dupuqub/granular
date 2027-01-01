@@ -209,6 +209,10 @@ function showWholeScene() {
   pieces.get(active)?.view?.showAll?.()
 }
 
+function resetView() {
+  pieces.get(active)?.view?.resetView?.()
+}
+
 function refreshStage() {
   if (!active) return
   const { view, tab } = pieces.get(active)

@@ -6,6 +6,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     <div class="scene-picture">
       <canvas tabindex="0" aria-label="Scene view"></canvas>
       <canvas class="scene-arrows" aria-hidden="true"></canvas>
+      <button class="scene-home" aria-label="Reset the view" title="Reset the view (Home)"><svg aria-hidden="true"><use href="#home"/></svg></button>
     </div>`
   const picture = root.querySelector('.scene-picture')
   const canvas = picture.querySelector('canvas')
@@ -158,6 +159,16 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     zooming = null
     strayed = false
     queueDraw()
+  }
+
+  // Back to how a scene opens, without leaving 2D or 3D. In 2D the saved 3D angle stays.
+  function resetView() {
+    if (drag || pinch) return
+    if (targetDepth) {
+      glide = { yaw: view.yaw + wrap(defaultTilt.yaw - view.yaw), pitch: defaultTilt.pitch }
+      hot = null
+    }
+    showAll()
   }
 
   function changeDepth(depth) {
@@ -449,6 +460,11 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     if (!drag) showHover(null)
   }
 
+  root.querySelector('.scene-home').onclick = () => {
+    resetView()
+    canvas.focus({ preventScroll: true })
+  }
+
   canvas.onkeydown = event => {
     if (event.key === 'Escape' && drag) {
       event.preventDefault()
@@ -512,5 +528,5 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     queueDraw()
   }
 
-  return { root, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth, isDragging: () => !!drag }
+  return { root, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, resetView, startOver, setDepth, getDepth: () => targetDepth, isDragging: () => !!drag }
 }

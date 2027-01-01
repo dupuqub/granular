@@ -5,29 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.61">
-  <link rel="stylesheet" href="style.css?v=0.0.61">
-  <script src="storage.js?v=0.0.61" defer></script>
-  <script src="lobby.js?v=0.0.61" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.61">
-  <script src="glb.js?v=0.0.61" defer></script>
-  <script src="shape.js?v=0.0.61" defer></script>
-  <script src="project.js?v=0.0.61" defer></script>
-  <script src="references.js?v=0.0.61" defer></script>
-  <script src="history.js?v=0.0.61" defer></script>
-  <script src="camera.js?v=0.0.61" defer></script>
-  <script src="text.js?v=0.0.61" defer></script>
-  <script src="render.js?v=0.0.61" defer></script>
-  <script src="log.js?v=0.0.61" defer></script>
-  <script src="axes.js?v=0.0.61" defer></script>
-  <script src="arrows.js?v=0.0.61" defer></script>
-  <script src="grid.js?v=0.0.61" defer></script>
-  <script src="grid-menu.js?v=0.0.61" defer></script>
-  <script src="scene.js?v=0.0.61" defer></script>
-  <script src="assets.js?v=0.0.61" defer></script>
-  <script src="tabs.js?v=0.0.61" defer></script>
-  <script src="workspace.js?v=0.0.61" defer></script>
-  <script src="version.js?v=0.0.61" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.62">
+  <link rel="stylesheet" href="style.css?v=0.0.62">
+  <script src="storage.js?v=0.0.62" defer></script>
+  <script src="lobby.js?v=0.0.62" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.62">
+  <script src="glb.js?v=0.0.62" defer></script>
+  <script src="shape.js?v=0.0.62" defer></script>
+  <script src="project.js?v=0.0.62" defer></script>
+  <script src="references.js?v=0.0.62" defer></script>
+  <script src="history.js?v=0.0.62" defer></script>
+  <script src="camera.js?v=0.0.62" defer></script>
+  <script src="text.js?v=0.0.62" defer></script>
+  <script src="render.js?v=0.0.62" defer></script>
+  <script src="log.js?v=0.0.62" defer></script>
+  <script src="axes.js?v=0.0.62" defer></script>
+  <script src="arrows.js?v=0.0.62" defer></script>
+  <script src="grid.js?v=0.0.62" defer></script>
+  <script src="grid-menu.js?v=0.0.62" defer></script>
+  <script src="scene.js?v=0.0.62" defer></script>
+  <script src="assets.js?v=0.0.62" defer></script>
+  <script src="tabs.js?v=0.0.62" defer></script>
+  <script src="workspace.js?v=0.0.62" defer></script>
+  <script src="version.js?v=0.0.62" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -35,6 +35,7 @@
     <symbol id="shared" viewBox="0 0 24 24"><path d="M7 12 17 5M7 12l10 7"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
     <symbol id="list" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8v4M2 19l3-8h18l-3 9H2Z"/></symbol>
   </svg>
@@ -68,7 +69,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.61</button>
+      <button id="version" disabled>v0.0.62</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -210,6 +211,7 @@
         <dt>Undo <kbd>Ctrl Z</kbd></dt>
         <dt>Redo <kbd>Ctrl Shift Z</kbd></dt>
         <dt>Show the whole scene <kbd>F</kbd></dt>
+        <dt>Reset the view <kbd>Home</kbd></dt>
         <dt>Duplicate the selected Actor <kbd>Ctrl D</kbd></dt>
         <dt>Delete what is selected <kbd>Del</kbd></dt>
         <dt>Keyboard shortcuts <kbd>?</kbd></dt>

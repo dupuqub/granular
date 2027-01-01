@@ -137,6 +137,9 @@
   border-radius: 50%;
   cursor: pointer;
 }
+.scene-home { position: absolute; top: 118px; right: 50px; width: 24px; height: 24px; justify-content: center; color: var(--muted); }
+.scene-home svg { width: 16px; height: 16px; }
+@media(pointer: coarse) { .scene-home { right: 42px; width: 40px; height: 40px; } }
 .log { height: 100%; overflow: auto; }
 .log > canvas { position: sticky; top: 0; display: block; width: 100%; height: 100%; }
 .log:focus-visible { outline-offset: -2px; }
