@@ -222,7 +222,7 @@ function showInStage(item) {
   if (!drawn) return showFields(editor, item)
   const piece = pieces.get(item)
   piece.view ||= item.actors
-    ? createSceneView(item, { select: inspect, changed: actorChanged, depthChanged: showDimensions })
+    ? createSceneView(item, { select: inspect, changed: actorChanged, remove: removeActor, depthChanged: showDimensions })
     : createGalleryView(projectItems.filter(other => other.id), { choose: inspect, changed: galleryChanged, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
@@ -248,6 +248,24 @@ function inspect(item) {
   refreshStage()
 }
 
+function isDelete(event) {
+  return event.key === 'Delete' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
+}
+
+// Takes a placed Actor out of its scene for good. A main object is never removed.
+function removeActor(actor) {
+  const scene = projectItems.find(item => item.actors?.includes(actor))
+  if (!scene) return
+  const { button } = pieces.get(actor)
+  const wasFocused = button === document.activeElement
+  scene.actors.splice(scene.actors.indexOf(actor), 1)
+  inspect(scene)
+  if (opened.includes(actor)) closeTab(actor)
+  button.remove()
+  pieces.delete(actor)
+  if (wasFocused) pieces.get(scene).button.focus()
+}
+
 function addToTree(item, group, nested) {
   const button = element('button', item.name)
   pieces.set(item, { button })
@@ -262,6 +280,7 @@ function addToTree(item, group, nested) {
       event.preventDefault()
       openItem(item)
     }
+    if (isDelete(event) && selected === item) removeActor(item)
   }
   group.append(button)
 }

@@ -34,6 +34,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag the selected plane itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
 5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
+6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Its main object stays, even when no Actor uses it. There is no undo yet, but opening the project again brings it back. Delete in a Vision field only edits the text.
 
 **Moving around a scene**
 

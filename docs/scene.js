@@ -1,5 +1,5 @@
 // Shows a scene's actors in Stage. setDepth(0) is flat and setDepth(1) has perspective.
-function createSceneView(scene, { select, changed, depthChanged, depth: firstDepth = 0, lit = false }) {
+function createSceneView(scene, { select, changed, remove, depthChanged, depth: firstDepth = 0, lit = false }) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
@@ -453,6 +453,8 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
       cancelDrag()
       return
     }
+
+    if (isDelete(event) && !drag && outlined) return remove?.(outlined.actor)
 
     const angles = {
       ArrowLeft: [-.1, 0],
