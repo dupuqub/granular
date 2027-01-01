@@ -18,7 +18,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 **Saving**
 
 1. Open Planes. Save project, in the File menu or with Ctrl S, keeps it in this browser. The log adds "project saved" and Save goes dim.
-2. Change a value. Save lights up again. Put the value back and it goes dim.
+2. Change a value. Save lights up again, and a dot shows beside the project's name until it is saved. Put the value back and both go away.
 3. Reload. Recent projects and Open project show Planes with the time it was saved. Opening it continues from there, and saving replaces it.
 4. Change a value. F5 and Ctrl R do nothing while a project is open. The browser's reload button, closing the tab or going back bring the browser's own question, only when something isn't saved.
 5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened.
@@ -31,7 +31,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Workspace**
 
 1. Open the Planes project, then choose Assets and Models in Project. Go to Scenes and single-click Plane B. Stage stays on Models while Vision shows Plane B, because selecting and opening are independent.
-2. Close every tab. Stage shows only the project's name, its scenes, which open from there, and Close project. That one goes back to the lobby, and asks first if something isn't saved. Reloading the page discards every edit that wasn't saved and starts empty.
+2. Close every tab. Stage shows only the project's name, its scenes, which open from there, and Close project. That one is also in the File menu. It closes every tab, goes back to the lobby, and asks first if something isn't saved. Reloading the page discards every edit that wasn't saved and starts empty.
 3. Drag a tab by its name to move it, Log included. Escape puts it back. On a phone, hold it first. The order isn't saved.
 4. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 

@@ -750,20 +750,23 @@ function showProject(loaded) {
 
 // Back to how Granular starts, unless the question about unsaved changes is cancelled.
 async function closeProject() {
+  closeMenus()
   if (!await canLeaveProject()) return
   clearTimeout(checking)
   clearProject()
   project = null
   projectItems = []
+  // The log was about this project, and its tab would cover the lobby.
+  if (opened.includes(logItem)) closeTab(logItem)
+  activate(null)
   startHistory()
   find('#project-name').textContent = find('#project-name').title = ''
   workspace.classList.remove('has-project')
-  saveButton.disabled = true
+  showSaved()
   showZone('stage')
   inspect(null)
-  activate(opened[0] || null)
 }
-find('#close-project').onclick = closeProject
+find('#close-project').onclick = find('#menu-close-project').onclick = closeProject
 
 // What Stage shows while a project is open and no tab is.
 function showIdle() {
@@ -810,7 +813,10 @@ window.addEventListener('beforeunload', event => {
 let checking = null
 
 function showSaved() {
-  saveButton.disabled = saving || !!project.savedId && !hasUnsaved()
+  const unsaved = hasUnsaved()
+  saveButton.disabled = !project || saving || !!project.savedId && !unsaved
+  find('#menu-close-project').disabled = !project
+  find('#unsaved-dot').hidden = !unsaved
 }
 
 // A drag changes values many times a second, and looking once after it is enough.

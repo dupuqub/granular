@@ -5,27 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.55">
-  <link rel="stylesheet" href="style.css?v=0.0.55">
-  <script src="storage.js?v=0.0.55" defer></script>
-  <script src="lobby.js?v=0.0.55" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.55">
-  <script src="glb.js?v=0.0.55" defer></script>
-  <script src="shape.js?v=0.0.55" defer></script>
-  <script src="project.js?v=0.0.55" defer></script>
-  <script src="references.js?v=0.0.55" defer></script>
-  <script src="history.js?v=0.0.55" defer></script>
-  <script src="camera.js?v=0.0.55" defer></script>
-  <script src="text.js?v=0.0.55" defer></script>
-  <script src="render.js?v=0.0.55" defer></script>
-  <script src="log.js?v=0.0.55" defer></script>
-  <script src="bird.js?v=0.0.55" defer></script>
-  <script src="arrows.js?v=0.0.55" defer></script>
-  <script src="scene.js?v=0.0.55" defer></script>
-  <script src="assets.js?v=0.0.55" defer></script>
-  <script src="tabs.js?v=0.0.55" defer></script>
-  <script src="workspace.js?v=0.0.55" defer></script>
-  <script src="version.js?v=0.0.55" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.56">
+  <link rel="stylesheet" href="style.css?v=0.0.56">
+  <script src="storage.js?v=0.0.56" defer></script>
+  <script src="lobby.js?v=0.0.56" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.56">
+  <script src="glb.js?v=0.0.56" defer></script>
+  <script src="shape.js?v=0.0.56" defer></script>
+  <script src="project.js?v=0.0.56" defer></script>
+  <script src="references.js?v=0.0.56" defer></script>
+  <script src="history.js?v=0.0.56" defer></script>
+  <script src="camera.js?v=0.0.56" defer></script>
+  <script src="text.js?v=0.0.56" defer></script>
+  <script src="render.js?v=0.0.56" defer></script>
+  <script src="log.js?v=0.0.56" defer></script>
+  <script src="bird.js?v=0.0.56" defer></script>
+  <script src="arrows.js?v=0.0.56" defer></script>
+  <script src="scene.js?v=0.0.56" defer></script>
+  <script src="assets.js?v=0.0.56" defer></script>
+  <script src="tabs.js?v=0.0.56" defer></script>
+  <script src="workspace.js?v=0.0.56" defer></script>
+  <script src="version.js?v=0.0.56" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -46,13 +46,12 @@
             <button disabled>New project <small>WIP</small></button>
             <button data-open-project aria-haspopup="dialog">Open project</button>
             <button id="save-project" disabled>Save project</button>
+            <button id="menu-close-project" disabled>Close project</button>
           </div>
         </details>
         <details>
           <summary>View</summary>
           <div>
-            <button disabled>Scene tree <small>WIP</small></button>
-            <button disabled>Object inspector <small>WIP</small></button>
             <button disabled>Step timeline <small>WIP</small></button>
             <button disabled>Collision overlay <small>WIP</small></button>
           </div>
@@ -67,7 +66,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.55</button>
+      <button id="version" disabled>v0.0.56</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -78,6 +77,7 @@
       <div class="project-head">
         <h2>Project</h2>
         <span id="project-name"></span>
+        <span id="unsaved-dot" role="img" aria-label="Not saved" title="Not saved" hidden></span>
       </div>
       <div class="pane">
         <div id="lists" role="group" aria-label="What Project lists">

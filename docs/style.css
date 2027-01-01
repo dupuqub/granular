@@ -202,7 +202,7 @@ dt { font-weight: 600; margin-top: 18px; }
 #unsaved { width: fit-content; max-width: 92vw; }
 #unsaved .actions { margin-top: 20px; }
 #unsaved .actions button, #deleting .actions button { flex: 0 1 auto; padding-inline: 16px; }
-#save-project:disabled { opacity: .45; }
+#save-project:disabled, #menu-close-project:disabled { opacity: .45; }
 #open-project fieldset button:enabled:hover { border-color: var(--mint); }
 
 @media(max-width: 1000px) {
