@@ -2,7 +2,7 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes and a Gallery. There is no movement, step order, behavior, texture or saving, and only the Gallery has a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes and a Gallery. Projects can be saved in the browser. There is no movement, step order, behavior or texture, and only the Gallery has a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
 
 ## See what works
 
@@ -10,15 +10,22 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
 2. Choose Open project, in the lobby or in the File menu, then Planes. The Planes example in the lobby opens the same project. Stage shows the loading log, and Project then lists the items. No scene opens by itself: double-click one in Project, or use Open in Stage.
-3. Open it again after an edit. The project comes back as its files describe it.
+3. Open the example again after an edit. It comes back as its files describe it, even if you saved a copy.
 4. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
 5. Break or rename one of its files and open it. The log stays in front with that file's line, the reason, and "project not loaded". Whatever was open before stays as it was, and you can open a project again.
 6. The log's tab stays until you close it. Loading again reuses it.
 
+**Saving**
+
+1. Open the Planes example. Save, beside the project's name, in the File menu or with Ctrl S, keeps a copy in this browser. The log adds "project saved" and Save goes dim.
+2. Change a value. Save lights up again. Put the value back and it goes dim.
+3. Reload, then choose Recent projects or Open project. The copy is there with the time it was saved. Saving it again replaces it.
+4. Saving the example again makes another copy. There is no way to delete or rename one yet.
+
 **Workspace**
 
 1. Open the Planes project, then choose Gallery in Project. Single-click Plane B. Stage stays on the Gallery while Vision shows Plane B, because selecting and opening are independent.
-2. Close both tabs. The lobby returns and the project stays loaded. Reloading the page discards every edit and starts empty.
+2. Close both tabs. The lobby returns and the project stays loaded. Reloading the page discards every edit that wasn't saved and starts empty.
 3. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
 **Planes, for a world in layers**
@@ -34,7 +41,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag the selected plane itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
 5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
-6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Its main object stays, even when no Actor uses it. There is no undo yet, but opening the project again brings it back. Delete in a Vision field only edits the text.
+6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Its main object stays, even when no Actor uses it. There is no undo yet, but until you save, opening the project again brings it back. Delete in a Vision field only edits the text.
 
 **Moving around a scene**
 
@@ -66,7 +73,15 @@ scenes/planes.json   placed references: which main object, position, and only wh
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
-- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That, New project and saving are not built.
+- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That and New project are not built.
+- `projectTexts` is its opposite: every file but the models, as text. The models are kept as they were read. Saving to a real folder can use both.
+- A key Granular doesn't know is an error in every file, so saving never drops something silently.
+
+## Saved in the browser
+
+- storage.js keeps each saved project in IndexedDB as the same files its folder would have. A save writes all of them or none. The browser's private folder (OPFS) can't promise that.
+- The copies belong to this browser and this site address. Clearing the site's data deletes them, and a browser short of space may too.
+- The same copy open in two browser tabs: the last one saved wins.
 
 ## The loading log
 
@@ -116,10 +131,11 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | File | Responsibility |
 | --- | --- |
 | [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
-| [project.js](docs/project.js) | The open project's items, read by all three zones, and the loader that reads and checks a project folder |
+| [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [projects/](docs/projects) | The sample project's files. Only the lobby's example and the Open project list name the folder. The loader and the workspace don't |
+| [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
@@ -131,7 +147,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
 | [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
-| [workspace.js](docs/workspace.js) | Showing a loaded project, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
+| [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
 | [lobby.js](docs/lobby.js) | Examples, collections, opening a project, keyboard shortcuts and menu dismissal |
 | [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |

@@ -5,23 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.41">
-  <link rel="stylesheet" href="style.css?v=0.0.41">
-  <script src="lobby.js?v=0.0.41" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.41">
-  <script src="glb.js?v=0.0.41" defer></script>
-  <script src="shape.js?v=0.0.41" defer></script>
-  <script src="project.js?v=0.0.41" defer></script>
-  <script src="references.js?v=0.0.41" defer></script>
-  <script src="camera.js?v=0.0.41" defer></script>
-  <script src="text.js?v=0.0.41" defer></script>
-  <script src="render.js?v=0.0.41" defer></script>
-  <script src="log.js?v=0.0.41" defer></script>
-  <script src="bird.js?v=0.0.41" defer></script>
-  <script src="arrows.js?v=0.0.41" defer></script>
-  <script src="scene.js?v=0.0.41" defer></script>
-  <script src="gallery.js?v=0.0.41" defer></script>
-  <script src="workspace.js?v=0.0.41" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.42">
+  <link rel="stylesheet" href="style.css?v=0.0.42">
+  <script src="storage.js?v=0.0.42" defer></script>
+  <script src="lobby.js?v=0.0.42" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.42">
+  <script src="glb.js?v=0.0.42" defer></script>
+  <script src="shape.js?v=0.0.42" defer></script>
+  <script src="project.js?v=0.0.42" defer></script>
+  <script src="references.js?v=0.0.42" defer></script>
+  <script src="camera.js?v=0.0.42" defer></script>
+  <script src="text.js?v=0.0.42" defer></script>
+  <script src="render.js?v=0.0.42" defer></script>
+  <script src="log.js?v=0.0.42" defer></script>
+  <script src="bird.js?v=0.0.42" defer></script>
+  <script src="arrows.js?v=0.0.42" defer></script>
+  <script src="scene.js?v=0.0.42" defer></script>
+  <script src="gallery.js?v=0.0.42" defer></script>
+  <script src="workspace.js?v=0.0.42" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -41,6 +42,7 @@
           <div>
             <button disabled>New project <small>WIP</small></button>
             <button data-open-project aria-haspopup="dialog">Open project</button>
+            <button data-save disabled>Save project</button>
           </div>
         </details>
         <details>
@@ -62,7 +64,7 @@
           </div>
         </details>
       </div>
-      <span class="version">v0.0.41</span>
+      <span class="version">v0.0.42</span>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -72,7 +74,7 @@
     <aside id="project">
       <h2>Project</h2>
       <div class="pane">
-        <div class="caption"></div>
+        <div class="caption"><span id="project-name"></span><button data-save disabled>Save</button></div>
         <div id="tree"></div>
       </div>
     </aside>
@@ -101,7 +103,7 @@
       <div class="bar">
         <div class="sections">
           <button id="examples" aria-pressed="true" aria-controls="cards">Examples</button>
-          <button id="recent" aria-pressed="false" aria-controls="empty">Recent projects</button>
+          <button id="recent" aria-pressed="false" aria-controls="cards">Recent projects</button>
         </div>
         <div class="views" role="group" aria-label="Example layout">
           <button aria-label="Grid view" title="Grid view" aria-pressed="true"><svg aria-hidden="true"><use href="#grid"/></svg></button>
@@ -113,7 +115,7 @@
       <div id="empty" hidden>
         <svg aria-hidden="true"><use href="#folder"/></svg>
         <h2>No recent projects</h2>
-        <p>Project files are still in development. Open an example in the meantime.</p>
+        <p>Projects you save show up here.</p>
         <button id="browse">Browse examples <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
     </section>
@@ -137,6 +139,7 @@
       <h2 id="open-title">Open project</h2>
       <fieldset aria-label="Projects">
         <button data-project="projects/planes/">Planes</button>
+        <div id="saved-projects"></div>
       </fieldset>
     </article>
   </dialog>
@@ -148,6 +151,7 @@
         <dt>Show examples <kbd>1</kbd></dt>
         <dt>Show recent projects <kbd>2</kbd></dt>
         <dt>Switch grid and list <kbd>V</kbd></dt>
+        <dt>Save project <kbd>Ctrl S</kbd></dt>
         <dt>Show the whole scene <kbd>F</kbd></dt>
         <dt>Delete the selected Actor <kbd>Del</kbd></dt>
         <dt>Keyboard shortcuts <kbd>?</kbd></dt>

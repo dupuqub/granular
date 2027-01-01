@@ -121,6 +121,7 @@ async function loadProject(read, log) {
     }
     if (project?.format !== 2) throw new Error('The format in project.json must be 2.')
     checkName(project, 'project.json')
+    checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors'], 'project.json')
     checkList(project.scenes, 'scenes')
     checkList(project.actors, 'actors')
     if (!project.scenes.length) throw new Error('project.json needs at least one scene.')
@@ -138,6 +139,7 @@ async function loadProject(read, log) {
     const path = scenePath(id)
     items.push(await readFile(path, scene => {
       checkName(scene, path)
+      checkKeys(scene, ['name', 'actors'], path)
       if (!Array.isArray(scene.actors)) throw new Error(`${path} needs an array of actors.`)
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
@@ -149,12 +151,13 @@ async function loadProject(read, log) {
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
         return { group: 'Actors', name, main, values: { ...start, ...readValues(actor, vectors, where) } }
       })
-      return { group: 'Scenes', name: scene.name, values: {}, actors }
+      return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors }
     }))
   }
 
   const firstScene = items[project.scenes.indexOf(project.firstScene)]
   const shapes = new Map() // Main objects that name the same file share one shape.
+  const models = {} // The files themselves, for saving.
   for (const id of project.actors) {
     const path = actorPath(id)
     const { name, file, values } = await readFile(path, actor => {
@@ -169,9 +172,12 @@ async function loadProject(read, log) {
       return { name: actor.name, file: actor.file, values }
     })
     if (!shapes.has(file)) {
-      shapes.set(file, await log.run(file, async arrived => readGlb(await read(file, arrived), file)))
+      shapes.set(file, await log.run(file, async arrived => {
+        models[file] = await read(file, arrived)
+        return readGlb(models[file], file)
+      }))
     }
-    items.push({ id, group: 'Gallery', name, file, shape: shapes.get(file), values })
+    items.push({ id, fileName: id, group: 'Gallery', name, file, shape: shapes.get(file), values })
     // A placed Actor keeps only what differs from its main object.
     for (const reference of items.flatMap(item => item.actors || []).filter(placed => placed.main === id)) {
       for (const key of Object.keys(values)) {
@@ -179,5 +185,35 @@ async function loadProject(read, log) {
       }
     }
   }
-  return { name: project.name, firstScene, items, shapes: [...shapes.values()] }
+  return { name: project.name, firstScene, items, models, shapes: [...shapes.values()] }
+}
+
+// The opposite of loadProject: every file but the models, as text, by its path in the project folder.
+function projectTexts({ name, firstScene, items }) {
+  function writeValues(item) {
+    const written = {}
+    for (const vector of vectors) {
+      const own = axisNames.filter(axis => Object.hasOwn(item.values, `${vector}.${axis}`))
+      if (own.length) written[vector] = Object.fromEntries(own.map(axis => [axis, item.values[`${vector}.${axis}`]]))
+    }
+    return written
+  }
+
+  const scenes = items.filter(item => item.actors)
+  const mains = items.filter(item => item.id)
+  const files = {
+    'project.json': {
+      format: 2, name, firstScene: firstScene.fileName,
+      scenes: scenes.map(scene => scene.fileName),
+      actors: mains.map(main => main.fileName)
+    }
+  }
+  for (const scene of scenes) {
+    const actors = scene.actors.map(actor => ({ name: actor.name, main: actor.main, ...writeValues(actor) }))
+    files[`scenes/${scene.fileName}.json`] = { name: scene.name, actors }
+  }
+  for (const main of mains) {
+    files[`actors/${main.fileName}.json`] = { name: main.name, file: main.file, ...writeValues(main) }
+  }
+  return Object.fromEntries(Object.entries(files).map(([path, data]) => [path, JSON.stringify(data, null, 2) + '\n']))
 }

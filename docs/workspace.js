@@ -6,6 +6,7 @@ const pieces = new Map()
 const gallery = { name: 'Gallery' }
 // The loading log is a tab like any other. There is only one, and each load starts it over.
 const logItem = { name: 'Log' }
+let project = null // The open project, as loadProject returned it.
 let loading = null // The log of the load that is going on.
 let cameFrom = null
 let selected = null
@@ -199,6 +200,7 @@ function showChange(target, item) {
     else showInStage(item)
   }
   refreshStage()
+  checkSaved()
 }
 
 function showWholeScene() {
@@ -236,6 +238,7 @@ function galleryChanged() {
 function actorChanged(actor) {
   if (actor === selected) showFields(find('#inspector'), actor)
   refreshStage()
+  checkSaved()
 }
 
 function inspect(item) {
@@ -264,6 +267,7 @@ function removeActor(actor) {
   button.remove()
   pieces.delete(actor)
   if (wasFocused) pieces.get(scene).button.focus()
+  checkSaved()
 }
 
 function addToTree(item, group, nested) {
@@ -296,7 +300,7 @@ function startLoading() {
   cameFrom = active
   if (!pieces.has(logItem)) pieces.set(logItem, { view: createLogView() })
   const { view } = pieces.get(logItem)
-  loading = view.startOver()
+  loading = pieces.get(logItem).log = view.startOver()
   openItem(logItem)
   blockWorkspace(true)
   view.root.focus()
@@ -317,7 +321,7 @@ function giveUp() {
 }
 
 // Replaces everything but the log with a project that loadProject has already checked.
-function showProject(project) {
+function showProject(loaded) {
   // Browsers limit how many WebGL pictures exist at once, so free the old project's, closed tabs included.
   for (const [item, { view }] of pieces) {
     if (!view || item === logItem) continue
@@ -335,8 +339,9 @@ function showProject(project) {
   find('#tabs').replaceChildren(logPiece.tab)
   find('#tree').replaceChildren()
 
+  project = loaded
   projectItems = project.items
-  find('#project .caption').textContent = project.name
+  find('#project-name').textContent = project.name
   const groups = new Map()
   for (const item of projectItems) {
     if (!groups.has(item.group)) {
@@ -363,7 +368,59 @@ function showProject(project) {
   }
   workspace.classList.add('has-project')
   inspect(project.firstScene)
+  showSaved()
 }
+
+// Save can be used while the project differs from its saved copy. An example has none until the first save.
+const saveButtons = document.querySelectorAll('[data-save]')
+const everyText = () => Object.values(projectTexts(project)).join('')
+let saving = false
+let checking = null
+
+function showSaved() {
+  for (const button of saveButtons) button.disabled = saving || project.savedText === everyText()
+}
+
+// A drag changes values many times a second, and looking once after it is enough.
+function checkSaved() {
+  clearTimeout(checking)
+  checking = setTimeout(showSaved, 150)
+}
+
+async function saveProject() {
+  closeMenus()
+  if (!project || saving || loading) return
+  // A name counts from when its field is left.
+  const field = document.activeElement
+  if (field.matches('#inspector input, #editor input')) {
+    field.blur()
+    field.focus()
+  }
+  const saved = project
+  const text = everyText()
+  if (saved.savedText === text) return
+  saving = true
+  showSaved()
+  const { view, log } = pieces.get(logItem)
+  try {
+    const encoder = new TextEncoder()
+    const texts = Object.entries(projectTexts(saved)).map(([path, words]) => [path, encoder.encode(words)])
+    const id = saved.savedId || Date.now().toString(36) + Math.random().toString(36).slice(2)
+    await saveFiles(id, saved.name, { ...saved.models, ...Object.fromEntries(texts) })
+    saved.savedId = id
+    saved.savedText = text
+    log.say('project saved')
+  } catch (error) {
+    log.say(error.message, true)
+    log.say('project not saved', true)
+    if (!loading) openItem(logItem)
+    view.follow()
+  }
+  saving = false
+  showSaved()
+  listSaved()
+}
+for (const button of saveButtons) button.onclick = saveProject
 find('#open-item').onclick = () => openItem(selected)
 
 // The 2D | 3D toggle appears only when the open tab can be seen both ways.

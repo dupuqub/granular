@@ -26,6 +26,8 @@
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
 #switcher { display: none; }
 .caption { color: var(--mint); margin-top: 12px; overflow-wrap: anywhere; }
+#project .caption { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#project .caption button { font-size: 12px; padding: 8px 0 8px 10px; color: inherit; }
 #tree summary { height: 32px; padding-inline: 14px; color: var(--muted); font-size: 12px; background: transparent; }
 #tree summary::before { content: '+'; margin-right: 9px; }
 #tree details[open] summary::before { content: '−'; }

@@ -185,6 +185,10 @@ function createLogView() {
 
   return {
     root, refresh,
+    follow() {
+      following = true
+      refresh()
+    },
     startOver() {
       log = createLog(refresh)
       following = true

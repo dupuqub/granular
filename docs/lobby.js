@@ -11,30 +11,60 @@ const examples = [
 const find = selector => document.querySelector(selector)
 const cards = find('#cards')
 const views = find('.views')
+const projectDialog = find('#open-project')
 
-for (const example of examples) {
+const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.36">
+    <img alt="" src="${example.image}?v=0.0.42">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
-  card.onclick = () => openProject(example.project)
-  cards.append(card)
+  card.onclick = () => openProject(webFolder(example.project))
+  return card
+})
+
+// Projects saved in this browser, in Recent projects and in the Open project dialog.
+let savedList = []
+let showingRecent = false
+
+function savedButton({ id, name, saved }, className) {
+  const button = document.createElement('button')
+  button.className = className
+  button.innerHTML = '<span><strong></strong><time></time></span>'
+  button.querySelector('strong').textContent = name
+  const time = button.querySelector('time')
+  time.dateTime = saved.toISOString()
+  time.textContent = saved.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  button.onclick = () => {
+    projectDialog.close()
+    openProject(savedFolder(id), id)
+  }
+  return button
+}
+
+async function listSaved() {
+  try {
+    savedList = await savedProjects()
+  } catch {
+    savedList = [] // Some browsers block storage. Saving then says so.
+  }
+  if (showingRecent) selectSection(true)
+  projectDialog.querySelector('#saved-projects').replaceChildren(...savedList.map(item => savedButton(item, '')))
 }
 
 function selectSection(recent) {
   find('#recent').setAttribute('aria-pressed', recent)
   find('#examples').setAttribute('aria-pressed', !recent)
-  find('#empty').hidden = !recent
-  cards.hidden = views.hidden = recent
-}
-
-find('#examples').onclick = () => selectSection(false)
-find('#recent').onclick = () => selectSection(true)
-find('#browse').onclick = () => {
-  selectSection(false)
-  find('#examples').focus()
+  showingRecent = recent
+  const shown = recent ? savedList.map(item => {
+    const card = savedButton(item, 'card')
+    card.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+    return card
+  }) : exampleCards
+  cards.replaceChildren(...shown)
+  cards.hidden = views.hidden = !shown.length
+  find('#empty').hidden = shown.length > 0
 }
 
 const [grid, list] = views.querySelectorAll('button')
@@ -47,16 +77,25 @@ function selectView(isList) {
 grid.onclick = () => selectView(false)
 list.onclick = () => selectView(true)
 
-selectSection(false)
-
 const actions = {
   examples: () => selectSection(false),
-  recent: () => selectSection(true),
+  // Another tab may have saved since.
+  recent: () => {
+    selectSection(true)
+    listSaved()
+  },
   layout: () => {
-    selectSection(false)
+    if (views.hidden) selectSection(false)
     selectView(!cards.classList.contains('list'))
   },
   shortcuts: () => find('#shortcuts').showModal(),
+}
+
+find('#examples').onclick = () => selectSection(false)
+find('#recent').onclick = actions.recent
+find('#browse').onclick = () => {
+  selectSection(false)
+  find('#examples').focus()
 }
 
 function closeMenus(except) {
@@ -66,31 +105,36 @@ function closeMenus(except) {
     menu.open = false
   }
 }
-const projectDialog = find('#open-project')
 
 for (const button of document.querySelectorAll('[data-open-project]')) {
   button.onclick = () => {
     closeMenus()
     projectDialog.showModal()
+    listSaved()
   }
 }
 
 for (const button of projectDialog.querySelectorAll('[data-project]')) {
   button.onclick = () => {
     projectDialog.close()
-    openProject(button.dataset.project)
+    openProject(webFolder(button.dataset.project))
   }
 }
 
+selectSection(false)
+listSaved()
+
 // The log in Stage tells what happens. If anything fails, what was open before stays as it was.
-async function openProject(address) {
+// A saved project keeps its id, so saving it again replaces its copy.
+async function openProject(read, savedId = null) {
   const log = startLoading()
   try {
     const prepare = 'prepare for drawing'
     log.expect(['project.json', prepare])
-    const project = await loadProject(webFolder(address), log)
+    const project = await loadProject(read, log)
     await log.run(prepare, arrived => prepareShapes(project.shapes, arrived))
     if (log.stopped) return
+    if (savedId) Object.assign(project, { savedId, savedText: Object.values(projectTexts(project)).join('') })
     showProject(project)
     log.say('project loaded')
   } catch (error) {
@@ -107,6 +151,11 @@ document.addEventListener('click', event => {
 })
 document.addEventListener('focusin', event => closeMenus(event.target.closest('details')))
 document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
+    event.preventDefault() // The browser would save the page.
+    if (!event.repeat && !find('dialog[open]')) saveProject()
+    return
+  }
   if (loading) {
     if (event.key === 'Escape') giveUp()
     return

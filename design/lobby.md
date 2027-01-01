@@ -18,7 +18,7 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 | Understand the tool | Examples visible on arrival | Can one real project show what Granular does? |
 | Resume work | Recent projects next to Examples | What would make a returning visitor want a different default? |
 
-Examples come first because a new visitor has no project history. The empty recent view makes that visible without inventing projects. There are no accounts, project storage or tracking.
+Examples come first because a new visitor has no project history. Recent projects lists what was saved in this browser, newest first. There are no accounts or tracking.
 
 ## Change the sketch
 
@@ -35,8 +35,8 @@ The owner wants the welcome, the examples shelf with its two layouts and Recent 
 1. Open the lobby. Check that New project is visibly unfinished, Open project works, no tab strip shows, and the welcome message and the version in the header do.
 2. Open Planes. Its project opens in Stage.
 3. Switch between grid and list. Check that the same examples remain available.
-4. Open Recent projects, then return using Browse examples.
-5. Check File, View and Help with the keyboard. In the lobby, press 1 or 2 to switch collections, V to switch the example layout, and ? for keyboard help.
+4. With nothing saved, open Recent projects, then return using Browse examples. Save a project, reload, and open it from there.
+5. Check File, View and Help with the keyboard. In the lobby, press 1 or 2 to switch collections, V to switch the layout, and ? for keyboard help.
 6. On a narrow display, check keyboard focus and horizontal overflow. Scroll and confirm the header stays visible.
 
 ## Open
