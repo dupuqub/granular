@@ -6,7 +6,8 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
   const shelf = document.createElement('div')
   shelf.className = 'gallery-cards'
   const stand = { actors: [] } // The open main object, on its own. Empty while the boxes show.
-  const model = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1, lit: true })
+  const wholeTurn = 24000 // Milliseconds.
+  const model = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1, lit: true, wholeTurn })
   const back = document.createElement('button')
   back.textContent = '← Gallery'
   back.onclick = () => {
@@ -33,34 +34,17 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
   root.append(painter)
   const draw = createRenderer(painter)
 
-  const wholeTurn = 24000 // Milliseconds.
-  const still = matchMedia('(prefers-reduced-motion: reduce)')
   const onScreen = new Set()
   let frame = 0
   let drawnAt = 0
 
-  // Fits the cylinder that the model sweeps as it turns, so it stays inside its box and doesn't pulse.
-  function fitTurning({ shape, matrix, corners }, aspect) {
-    const [x, y, z] = [0, 1, 2].map(axis => corners.map(corner => corner[axis]))
-    const [middleX, middleZ] = [x, z].map(values => (Math.min(...values) + Math.max(...values)) / 2)
-    let reach = 0
-    for (const { positions } of shape.parts) {
-      for (let index = 0; index < positions.length; index += 3) {
-        const point = shapePoint(matrix, positions[index], positions[index + 1], positions[index + 2])
-        reach = Math.max(reach, Math.hypot(point[0] - middleX, point[2] - middleZ))
-      }
-    }
-    const ring = Array.from({ length: 24 }, (_, index) => {
-      const angle = index * Math.PI / 12
-      return [middleX + reach * Math.cos(angle), middleZ + reach * Math.sin(angle)]
-    })
-    const swept = ring.flatMap(([across, deep]) => [Math.min(...y), Math.max(...y)].map(height => [across, height, deep]))
-    return fitView({ depth: 1, pitch: .25, yaw: 0 }, aspect, [{ corners: swept }])
+  function fitTurning(placement, aspect) {
+    return fitView({ depth: 1, pitch: .25, yaw: 0 }, aspect, [sweptBy(placement)])
   }
 
   function turnBoxes(time) {
     frame = 0
-    if (still.matches || !onScreen.size) return
+    if (!onScreen.size) return
     frame = requestAnimationFrame(turnBoxes)
     if (time - drawnAt < 30) return
     drawnAt = time
@@ -70,10 +54,6 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
   function startTurning() {
     if (!frame) frame = requestAnimationFrame(turnBoxes)
   }
-  still.addEventListener('change', () => {
-    for (const drawCard of onScreen) drawCard()
-    startTurning()
-  })
 
   // Boxes scrolled away, behind another tab or behind an open model aren't on screen, so nothing draws them.
   const watcher = new IntersectionObserver(entries => {
@@ -114,7 +94,7 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
     function drawCard() {
       const { clientWidth: width, clientHeight: height } = canvas
       if (!fit || !width || !height) return
-      const yaw = still.matches ? -.6 : performance.now() % wholeTurn / wholeTurn * 2 * Math.PI
+      const yaw = performance.now() % wholeTurn / wholeTurn * 2 * Math.PI
       draw([placement], { depth: 1, pitch: .25, yaw, ...fit }, null, { bounds: { width, height }, lit: true })
       if (canvas.width !== painter.width) canvas.width = painter.width
       if (canvas.height !== painter.height) canvas.height = painter.height

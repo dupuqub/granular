@@ -12,6 +12,25 @@ function boxCenter(placement) {
   return corners[0].map((value, i) => (value + corners[7][i]) / 2)
 }
 
+// The upright cylinder that a shape fills when it turns once around its own middle.
+function sweptBy({ shape, matrix, corners }) {
+  const [x, y, z] = [0, 1, 2].map(axis => corners.map(corner => corner[axis]))
+  const [middleX, middleZ] = [x, z].map(values => (Math.min(...values) + Math.max(...values)) / 2)
+  let reach = 0
+  for (const { positions } of shape.parts) {
+    for (let index = 0; index < positions.length; index += 3) {
+      const point = shapePoint(matrix, positions[index], positions[index + 1], positions[index + 2])
+      reach = Math.max(reach, Math.hypot(point[0] - middleX, point[2] - middleZ))
+    }
+  }
+  const ring = Array.from({ length: 24 }, (_, index) => {
+    const angle = index * Math.PI / 12
+    return [middleX + reach * Math.cos(angle), middleZ + reach * Math.sin(angle)]
+  })
+  const edges = [Math.min(...y), Math.max(...y)]
+  return { middleX, middleZ, corners: ring.flatMap(([across, deep]) => edges.map(height => [across, height, deep])) }
+}
+
 // Degrees turn around z first, then x, then y, so y always turns around the world's up.
 function placeShape(shape, position, rotation, scale) {
   function turn(degrees) {

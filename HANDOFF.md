@@ -48,7 +48,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 2. Change its Rotation z. Only Plane B turns, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
 3. Choose the Plane heading in Vision to see the main Plane in the Gallery. Change its Rotation z. Every plane without a dot there turns.
 4. Drag a square on Plane B. That axis of Scale gets a dot when it differs from the main Plane.
-5. Choose Gallery in Project. Every main object is in a box. Choose Crow: its model takes the whole Stage and the tab says Gallery / Crow. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Gallery, or Gallery in Project, goes back to the boxes. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
+5. Choose Gallery in Project. Every main object is in a box. Every box keeps turning. Choose Crow: its model takes the whole Stage, still turning, and the tab says Gallery / Crow. Drag it: it stops while you hold it and then continues. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Gallery, or Gallery in Project, goes back to the boxes. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
 
 ## Project folder
 
@@ -90,7 +90,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
-- In the Gallery, each model fills its box and turns once in 24 seconds, whatever its real size. With reduced motion it stays still. Only boxes on screen are drawn.
+- In the Gallery, each model fills its box and turns once in 24 seconds, whatever its real size. An open model turns at the same speed, stops while it or the bird is held, and continues from there. It stands still in 2D. Turning ignores the system's reduced motion setting, because dupuqub asked for it to be continuous and has animations off. Only what is on screen is drawn.
 
 - A higher z is closer to the camera when it looks from the front.
 - Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
