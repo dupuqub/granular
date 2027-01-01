@@ -719,21 +719,25 @@ function giveUp() {
   if (opened.includes(cameFrom)) activate(cameFrom)
 }
 
-// Replaces everything but the log with a project that loadProject has already checked.
-function showProject(loaded) {
+// Takes away everything of the open project but the log.
+function clearProject() {
   // Closed tabs included.
   for (const [item, { view }] of pieces) {
     if (view && item !== logItem) freePictures(view)
   }
   const logPiece = pieces.get(logItem)
   selected = null
-  opened.splice(0, opened.length, logItem)
+  opened.splice(0, Infinity, ...opened.filter(item => item === logItem))
   pieces.clear()
   pieces.set(logItem, logPiece)
   pieces.set(assets, {})
-  find('#tabs').replaceChildren(logPiece.tab)
+  find('#tabs').replaceChildren(...opened.map(() => logPiece.tab))
   find('#tree').replaceChildren()
+}
 
+// Replaces the open project, if any, with one that loadProject has already checked.
+function showProject(loaded) {
+  clearProject()
   project = loaded
   projectItems = project.items
   project.keptText = everyText()
@@ -755,6 +759,40 @@ function showProject(loaded) {
   startHistory()
   inspect(firstSceneOf(project) || null)
   showSaved()
+}
+
+// Back to how Granular starts, unless the question about unsaved changes is cancelled.
+async function closeProject() {
+  if (!await canLeaveProject()) return
+  clearTimeout(checking)
+  clearProject()
+  project = null
+  projectItems = []
+  startHistory()
+  find('#project-name').textContent = find('#project-name').title = ''
+  workspace.classList.remove('has-project')
+  saveButton.disabled = true
+  showZone('stage')
+  inspect(null)
+  activate(opened[0] || null)
+}
+find('#close-project').onclick = closeProject
+
+// What Stage shows while a project is open and no tab is.
+function showIdle() {
+  find('#idle').hidden = !project || !!active
+  if (find('#idle').hidden) return
+  find('#idle h2').textContent = project.name
+  const scenes = projectItems.filter(item => item.actors)
+  find('#idle .caption').hidden = !scenes.length
+  find('#idle-scenes').replaceChildren(...scenes.map(scene => {
+    const button = element('button', scene.name)
+    button.onclick = () => {
+      inspect(scene)
+      openItem(scene)
+    }
+    return button
+  }))
 }
 
 // Save can be used while the project differs from its saved copy. An example has none until the first save.
@@ -792,6 +830,7 @@ function showSaved() {
 function checkSaved() {
   clearTimeout(checking)
   checking = setTimeout(showSaved, 150)
+  showIdle()
 }
 
 // Answers whether the project is safely kept.
@@ -846,7 +885,8 @@ for (const button of dimensions.children) {
 
 function activate(item) {
   active = item
-  find('#lobby').hidden = !!item
+  find('#lobby').hidden = !!item || !!project
+  showIdle()
   find('#tabs').hidden = find('#editor').hidden = !item
   for (const entry of opened) {
     pieces.get(entry).tab.classList.toggle('active', entry === item)

@@ -24,7 +24,7 @@
 #dimensions button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
 #dimensions button + button { border-left: 1px solid var(--line); }
 #dimensions button[aria-pressed=true] { background: #19322c; color: var(--mint); }
-.pane, #editor, #lobby { overflow: auto; flex: 1; }
+.pane, #editor, #lobby, #idle { overflow: auto; flex: 1; }
 .split { background: linear-gradient(90deg,transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: col-resize; touch-action: none; }
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
 #switcher { display: none; }
@@ -59,6 +59,17 @@
 #tabs > div { display: flex; white-space: nowrap; border-right: 1px solid var(--line); }
 #tabs .active { box-shadow: inset 0 2px var(--mint); background: var(--panel); }
 #editor { padding: 5%; }
+/* An open project with no tabs. */
+#idle { padding: 24px 5%; }
+#idle > * { width: min(100%, 320px); margin-inline: auto; }
+#idle h2 { overflow-wrap: anywhere; }
+#idle .caption { padding: 0; color: var(--muted); }
+#idle button { padding: 10px 12px; font-size: 12px; border: 1px solid var(--line); overflow-wrap: anywhere; text-align: left; }
+#idle-scenes { display: grid; gap: 6px; }
+#idle-scenes button { background: var(--panel); }
+#idle-scenes button:hover { border-color: var(--mint); }
+#close-project { margin-top: 24px; justify-content: center; color: var(--muted); }
+@media(pointer: coarse) { #idle button { padding: 14px 12px; } }
 #lobby { container-type: inline-size; padding: 0 5%; }
 @container (max-width: 970px) {
   .intro { display: block; }

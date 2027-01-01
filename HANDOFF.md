@@ -31,7 +31,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Workspace**
 
 1. Open the Planes project, then choose Assets and Models in Project. Go to Scenes and single-click Plane B. Stage stays on Models while Vision shows Plane B, because selecting and opening are independent.
-2. Close both tabs. The lobby returns and the project stays loaded. Reloading the page discards every edit that wasn't saved and starts empty.
+2. Close every tab. Stage shows only the project's name, its scenes, which open from there, and Close project. That one goes back to the lobby, and asks first if something isn't saved. Reloading the page discards every edit that wasn't saved and starts empty.
 3. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
 **Planes, for a world in layers**

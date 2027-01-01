@@ -17,7 +17,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.50">
+    <img alt="" src="${example.image}?v=0.0.51">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -205,7 +205,7 @@ document.addEventListener('keydown', event => {
   if (event.key === "Escape") closeMenus()
   if (event.target.matches?.('input, textarea, select') || event.ctrlKey || event.altKey || event.metaKey || event.repeat || find('dialog[open]')) return
   if (event.key.toLowerCase() === 'f') return showWholeScene()
-  if (!find('#editor').hidden && event.key !== '?') return
+  if (find('#lobby').hidden && event.key !== '?') return
   const action = { '1': 'examples', '2': 'recent', v: 'layout', '?': 'shortcuts' }[event.key.toLowerCase()]
   if (action || event.key === 'Escape') closeMenus()
   if (action) actions[action]()
