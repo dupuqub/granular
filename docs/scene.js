@@ -1,5 +1,5 @@
 // Shows a scene's actors in Stage. setDepth(0) is flat and setDepth(1) has perspective.
-function createSceneView(scene, { select, changed, remove, depthChanged, depth: firstDepth = 0, lit = false }) {
+function createSceneView(scene, { select, changed, finished, remove, depthChanged, depth: firstDepth = 0, lit = false }) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
@@ -403,6 +403,7 @@ function createSceneView(scene, { select, changed, remove, depthChanged, depth: 
     moveDrag(point)
     const { pan, moved, handle, actor } = drag
     releaseDrag()
+    if (moved && handle) finished?.(actor)
     if (pan || moved) return
     if (!handle || handle.slide) select(actor || scene)
     countClick(event, point)
@@ -491,5 +492,5 @@ function createSceneView(scene, { select, changed, remove, depthChanged, depth: 
     queueDraw()
   }
 
-  return { root, setWireframe, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth }
+  return { root, setWireframe, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth, isDragging: () => !!drag }
 }

@@ -150,7 +150,14 @@ document.addEventListener('click', event => {
   closeMenus(event.target.closest('details'))
 })
 document.addEventListener('focusin', event => closeMenus(event.target.closest('details')))
+
+// The field with text that isn't finished yet. Ctrl Z belongs to the text until Enter, Escape or leaving the field.
+let typingIn = null
+document.addEventListener('input', event => { typingIn = event.target })
+for (const type of ['change', 'focusout']) document.addEventListener(type, () => { typingIn = null })
+
 document.addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === 'Escape') typingIn = null
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
     event.preventDefault() // The browser would save the page.
     if (!event.repeat && !find('dialog[open]')) saveProject()
@@ -158,6 +165,12 @@ document.addEventListener('keydown', event => {
   }
   if (loading) {
     if (event.key === 'Escape') giveUp()
+    return
+  }
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'z') {
+    if (event.target === typingIn || find('dialog[open]')) return
+    event.preventDefault()
+    undoOrRedo(event.shiftKey ? 1 : -1)
     return
   }
   if (event.key === "Escape") closeMenus()

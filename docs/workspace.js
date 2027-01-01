@@ -86,6 +86,7 @@ function showFields(target, item) {
       item.name = input.value.trim() || item.name
       input.value = item.name
       showChange(target, item)
+      recordStep(item)
     }
     return input
   }
@@ -133,6 +134,7 @@ function showFields(target, item) {
       if (item.id) followWhereEqual(item, key)
       remember()
       changed()
+      recordStep(item)
     }
     input.onfocus = remember
     input.onblur = finish
@@ -153,6 +155,7 @@ function showFields(target, item) {
     dot.onclick = () => {
       delete item.values[key]
       changed()
+      recordStep(item)
       input.focus()
     }
     show()
@@ -187,14 +190,17 @@ function showFields(target, item) {
   }
 }
 
-// Everything else that shows an item, after one of its fields changed.
-function showChange(target, item) {
+function showName(item) {
   const { button, tab } = pieces.get(item)
   button.textContent = item.name
-  if (tab) {
-    tab.firstChild.textContent = item.name
-    tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
-  }
+  if (!tab) return
+  tab.firstChild.textContent = item.name
+  tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
+}
+
+// Everything else that shows an item, after one of its fields changed.
+function showChange(target, item) {
+  showName(item)
   if (active === selected && item === active) {
     if (target === find('#editor')) showFields(find('#inspector'), item)
     else showInStage(item)
@@ -224,7 +230,7 @@ function showInStage(item) {
   if (!drawn) return showFields(editor, item)
   const piece = pieces.get(item)
   piece.view ||= item.actors
-    ? createSceneView(item, { select: inspect, changed: actorChanged, remove: removeActor, depthChanged: showDimensions })
+    ? createSceneView(item, { select: inspect, changed: actorChanged, finished: recordStep, remove: removeActor, depthChanged: showDimensions })
     : createGalleryView(projectItems.filter(other => other.id), { choose: inspect, changed: galleryChanged, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
@@ -255,20 +261,58 @@ function isDelete(event) {
   return event.key === 'Delete' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
 }
 
-// Takes a placed Actor out of its scene for good. A main object is never removed.
+// Takes a placed Actor out of its scene. A main object is never removed.
 function removeActor(actor) {
   const scene = projectItems.find(item => item.actors?.includes(actor))
   if (!scene) return
-  const { button } = pieces.get(actor)
-  const wasFocused = button === document.activeElement
+  const wasFocused = pieces.get(actor).button === document.activeElement
   scene.actors.splice(scene.actors.indexOf(actor), 1)
+  recordStep(actor)
   inspect(scene)
-  if (opened.includes(actor)) closeTab(actor)
-  button.remove()
-  pieces.delete(actor)
+  forgetActor(actor)
   if (wasFocused) pieces.get(scene).button.focus()
   checkSaved()
 }
+
+function forgetActor(actor) {
+  if (opened.includes(actor)) closeTab(actor)
+  pieces.get(actor).button.remove()
+  pieces.delete(actor)
+}
+
+// Project lists the same Actors as the data, in the same order.
+function matchTree() {
+  const placed = new Set(projectItems.flatMap(item => item.actors || []))
+  for (const item of [...pieces.keys()]) {
+    if (item.main && !placed.has(item)) forgetActor(item)
+  }
+  for (const scene of projectItems.filter(item => item.actors)) {
+    let last = pieces.get(scene).button
+    for (const actor of scene.actors) {
+      if (!pieces.has(actor)) addToTree(actor, last.parentNode, true)
+      const { button } = pieces.get(actor)
+      if (last.nextSibling !== button) last.after(button)
+      last = button
+    }
+  }
+}
+
+// Direction is -1 to undo and 1 to redo.
+function undoOrRedo(direction) {
+  if (!project || pieces.get(active)?.view?.isDragging?.()) return
+  // Leaving the field finishes what was being changed in it, which makes that a step too.
+  if (document.activeElement.matches('#inspector input, #editor input')) document.activeElement.blur()
+  recordStep(selected)
+  const item = moveInHistory(direction)
+  if (!item) return
+  selected = item
+  matchTree()
+  for (const entry of pieces.keys()) if (pieces.get(entry).button) showName(entry)
+  inspect(item)
+  if (active && !pieces.get(active).view) showInStage(active)
+  checkSaved()
+}
+
 
 function addToTree(item, group, nested) {
   const button = element('button', item.name)
@@ -367,6 +411,7 @@ function showProject(loaded) {
     for (const actor of item.actors || []) addToTree(actor, group, true)
   }
   workspace.classList.add('has-project')
+  startHistory()
   inspect(project.firstScene)
   showSaved()
 }

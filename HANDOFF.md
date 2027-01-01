@@ -41,7 +41,14 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag the selected plane itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
 5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
-6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Its main object stays, even when no Actor uses it. There is no undo yet, but until you save, opening the project again brings it back. Delete in a Vision field only edits the text.
+6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Its main object stays, even when no Actor uses it. Delete in a Vision field only edits the text.
+
+**Undo and redo**
+
+1. Move an Actor, resize it, change a value or a name in Vision, or delete an Actor. Ctrl Z takes back the last change, and Ctrl Shift Z does it again. Each one selects what changed.
+2. A whole drag is one step. So is everything done in one Vision field until Enter or until you leave it. Changes to main objects count too.
+3. While a field has unfinished typing, Ctrl Z edits its text.
+4. Save doesn't clear the steps. Undoing past it lights Save up again. Opening a project clears them, and so does reloading the page.
 
 **Moving around a scene**
 
@@ -139,6 +146,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
+| [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
 | [gallery.js](docs/gallery.js) | The Gallery in Stage: every main object in a box, and the open one's model |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
