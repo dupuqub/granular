@@ -225,7 +225,7 @@ function fitView(view, aspect, placements) {
   return { look, zoom: Number.isFinite(zoom) ? zoom : 1 }
 }
 
-// From the whole scene looking small, to its smallest side filling the picture twice over.
+// From 20 kilometers filling the picture's height, to 10 centimeters. Bigger scenes and smaller things go beyond that.
 function zoomLimits(view, aspect, placements) {
   const { zoom } = fitView(view, aspect, placements)
   const sizes = placements.flatMap(({ shape, scale }) => {
@@ -233,7 +233,8 @@ function zoomLimits(view, aspect, placements) {
     return max.map((value, i) => (value - min[i]) * scale[i])
   }).filter(size => size > 0)
   const smallest = sizes.reduce((a, b) => Math.min(a, b), Infinity)
-  return [zoom / 4, Math.max(zoom * 4, 4 / (baseZoom(view, aspect) * smallest))]
+  const showing = meters => 2 / (baseZoom(view, aspect) * meters)
+  return [Math.min(zoom / 4, showing(20000)), Math.max(zoom * 4, showing(.1), showing(smallest / 2))]
 }
 
 function distanceToSegment(point, start, end) {

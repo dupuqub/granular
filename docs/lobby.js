@@ -175,7 +175,11 @@ async function newProject() {
   field.value = ''
   create.disabled = true
   field.oninput = () => { create.disabled = !field.value.trim() }
-  field.onkeydown = event => { if (event.key === 'Enter') create.click() }
+  field.onkeydown = event => {
+    if (event.key !== 'Enter') return
+    event.preventDefault() // Otherwise the same key presses the button that gets the focus back, and asks again.
+    create.click()
+  }
   if (await ask(dialog) !== 'create') return
   leaveProject()
   startLog().say('project created')

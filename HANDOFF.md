@@ -69,7 +69,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Moving around a scene**
 
 1. Hold the middle button and drag to pan, in 2D or 3D. What you grabbed stays under the pointer.
-2. Turn the wheel to zoom toward the pointer. On a touch screen, two fingers pan and pinch to zoom.
+2. Turn the wheel to zoom toward the pointer. On a touch screen, two fingers pan and pinch to zoom. It goes from 10 centimeters to 20 kilometers filling the picture's height, and beyond that when the scene is bigger or has smaller things.
 3. Pan or zoom, then turn with the axes. The view turns around what is in the middle of the picture.
 4. Press F, or double-click anywhere in the scene, to see everything again.
 
@@ -158,6 +158,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A higher z is closer to the camera when it looks from the front.
 - x is red, y is green and z is blue on the corner axes, the arrows and the grid's zero lines. `axisColors` in axes.js holds them for all three.
 - Where the camera is isn't part of the project. A scene opens showing everything.
+- In a scene kilometers wide, seen from very close, surfaces far away that nearly touch may flicker. Depth has limited precision, and this wasn't measured.
 - Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
 - Dragging an Actor itself moves it along two of the world's axes. A face that lines up with the world slides along itself. Any other face, or one seen almost edge-on, uses the two axes that face the viewer most.
 - The grid is one setting for every scene, model and main Actor. It only shows, so nothing snaps to it.
