@@ -300,18 +300,20 @@ function grabArrow(camera, placement, handle, point) {
   return { ...handle, offset: distanceAlongAxis(camera, placement, start, point.x - origin.x, point.y - origin.y) }
 }
 
-function arrowValue(camera, placement, handle, across, down) {
+// Step is the grid's cell size while snapping, or null. Only positions snap.
+function arrowValue(camera, placement, handle, across, down, step) {
   const distance = distanceAlongAxis(camera, placement, handle, across, down)
   const original = handle.resize ? placement.scale[handle.axis] : placement.position[handle.axis]
   const reach = handle.resize ? scaleReach(placement, handle.axis) || .5 : 1
   const digits = dragDigits(camera, placement)
+  if (step && !handle.resize) return snapTo(original + distance, step)
   const rounded = roundDrag(original + distance / reach, digits)
   return handle.resize ? Math.max(10 ** -digits, rounded) : rounded
 }
 
 // Where something new goes so that it touches what is under the pointer, on the side that faces the viewer.
 // With nothing there, it goes as deep as the middle of the view. This is the only place that decides it.
-function restingPosition(camera, placement, { under, forward, normal }, point) {
+function restingPosition(camera, placement, { under, forward, normal }, point, step) {
   const spot = camera.pointAt(point, under ? forward : 0)
   const { corners, position } = placement
   const middle = boxCenter(placement)
@@ -319,11 +321,21 @@ function restingPosition(camera, placement, { under, forward, normal }, point) {
   const side = normal && dot3(normal, facing) < 0 ? normal.map(value => -value) : normal
   const reach = under && side ? Math.max(...corners.map(corner => dot3(side, corner) - dot3(side, middle))) : 0
   const digits = dragDigits(camera, { ...placement, position: spot })
-  return spot.map((value, i) => {
-    const out = reach && side[i] * reach
+  const resting = spot.map((value, i) => value + (reach && side[i] * reach) + position[i] - middle[i])
+  const touching = under && side
+  if (!step) {
     // Rounding must not push it into what it touches.
-    return roundDrag(value + out + position[i] - middle[i], under && side && Math.abs(side[i]) > .001 ? 4 : digits)
-  })
+    return resting.map((value, i) => roundDrag(value, touching && Math.abs(side[i]) > .001 ? 4 : digits))
+  }
+  const snapped = resting.map(value => snapTo(value, step))
+  if (!touching) return snapped
+
+  // It still touches. The axis that the face points along most makes up for what the other two moved.
+  const facings = side.map(Math.abs)
+  const out = facings.indexOf(Math.max(...facings))
+  const moved = snapped.reduce((sum, value, i) => i === out ? sum : sum + (value - resting[i]) * side[i], 0)
+  snapped[out] = roundDrag(resting[out] - moved / side[out], 4)
+  return snapped
 }
 
 // Closer views round more finely, so the shape still follows the pointer.
@@ -334,6 +346,11 @@ function dragDigits(camera, placement) {
 
 function roundDrag(value, digits) {
   return Number(value.toFixed(digits)) + 0
+}
+
+// Onto the grid's own lines, wherever it came from. Twelve digits hide what 0.1 × 3 adds.
+function snapTo(value, step) {
+  return Number((Math.round(value / step) * step).toPrecision(12)) + 0
 }
 
 // Grabbing the shape itself slides it along two of the world's axes and leaves the third alone.
@@ -351,18 +368,19 @@ function grabShape(camera, forward, normal, point) {
 }
 
 // The position that keeps the grabbed spot under the pointer, or null where the pointer is past the horizon.
-function slidePosition(camera, placement, handle, point) {
+function slidePosition(camera, placement, handle, point, step) {
   const { spot, fixed } = handle
   const start = camera.pointAt(point, 0)
-  const step = camera.pointAt(point, 1).map((value, i) => value - start[i])
-  const forward = (spot[fixed] - start[fixed]) / step[fixed]
+  const direction = camera.pointAt(point, 1).map((value, i) => value - start[i])
+  const forward = (spot[fixed] - start[fixed]) / direction[fixed]
   if (!Number.isFinite(forward) || 1 - camera.shrink * forward <= .01) return null
 
   const farthest = 2000 * camera.project(placement.position).w / camera.scale
   const digits = dragDigits(camera, placement)
   return placement.position.map((value, i) => {
     if (i === fixed) return value
-    const distance = start[i] + step[i] * forward - spot[i]
-    return roundDrag(value + Math.max(-farthest, Math.min(farthest, distance)), digits)
+    const distance = start[i] + direction[i] * forward - spot[i]
+    const moved = value + Math.max(-farthest, Math.min(farthest, distance))
+    return step ? snapTo(moved, step) : roundDrag(moved, digits)
   })
 }

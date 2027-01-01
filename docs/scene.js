@@ -329,17 +329,17 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     showHover(handle)
   }
 
-  function moveHandle(across, down) {
+  function moveHandle(across, down, step) {
     const { camera, placement, handle, actor, start } = drag
     const next = {}
     if (handle.slide) {
-      const position = slidePosition(camera, placement, handle, { x: start.x + across, y: start.y + down })
+      const position = slidePosition(camera, placement, handle, { x: start.x + across, y: start.y + down }, step)
       if (!position) return
       for (const [i, axis] of axisNames.entries()) {
         if (i !== handle.fixed) next[`position.${axis}`] = position[i]
       }
     } else {
-      next[handle.property] = arrowValue(camera, placement, handle, across, down)
+      next[handle.property] = arrowValue(camera, placement, handle, across, down, step)
     }
 
     const values = valuesOf(actor)
@@ -349,7 +349,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     changed(actor)
   }
 
-  function moveDrag(point) {
+  // Ctrl does the opposite of Snap while it is held.
+  function moveDrag(point, { ctrlKey }) {
     if (drag.pan) {
       panBy(point.x - drag.last.x, point.y - drag.last.y, drag.forward)
       drag.last = point
@@ -362,7 +363,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     glide = null
 
     if (drag.handle) {
-      moveHandle(across, down)
+      moveHandle(across, down, snapStep(ctrlKey))
     } else if (targetDepth) {
       const yaw = (point.x - drag.last.x) * .006
       const pitch = (point.y - drag.last.y) * .006
@@ -384,7 +385,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
       if (event.pointerType !== 'touch') showHover(handleAt(point, false))
       return
     }
-    if (event.pointerId === drag.pointer) moveDrag(point)
+    if (event.pointerId === drag.pointer) moveDrag(point, event)
   }
 
   function releaseDrag() {
@@ -412,7 +413,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     forgetTouch(event)
     if (!drag || event.pointerId !== drag.pointer) return
     const point = pointerPosition(event)
-    moveDrag(point)
+    moveDrag(point, event)
     const { pan, moved, handle, actor } = drag
     releaseDrag()
     if (moved && handle) finished?.(actor)
@@ -465,7 +466,12 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     canvas.focus({ preventScroll: true })
   }
 
+  canvas.onkeyup = event => {
+    if (event.key === 'Control' && drag?.handle && drag.moved) moveDrag(drag.last, event)
+  }
+
   canvas.onkeydown = event => {
+    if (event.key === 'Control' && !event.repeat && drag?.handle && drag.moved) return moveDrag(drag.last, event)
     if (event.key === 'Escape' && drag) {
       event.preventDefault()
       cancelDrag()
@@ -511,7 +517,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     const camera = currentCamera()
     const point = pointerPosition(event)
     const { placement: under, ...hit } = placementAt(camera, placements, point)
-    const position = restingPosition(camera, placementFrom(item), { under, ...hit }, point)
+    const position = restingPosition(camera, placementFrom(item), { under, ...hit }, point, snapStep(event.ctrlKey))
     axisNames.forEach((axis, i) => { item.values[`position.${axis}`] = position[i] })
     guest = placementFrom(item)
     queueDraw()

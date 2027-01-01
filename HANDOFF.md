@@ -80,8 +80,9 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. The lines through zero have the corner axes' colors. The negative half of each is darker.
 3. Type any cell size above zero, in meters, or use the shortcuts 0.1, 1 and 10. Every tenth line is stronger. An empty field or zero goes back to the last size.
 4. Type 0.001. Lines too close to see are skipped ten at a time, and come back when you zoom in. The number stays as typed.
-5. Strength makes the lines fainter or stronger. Draw puts them behind things or on top of everything.
-6. Reload. The browser remembers the grid, and a project doesn't hold it.
+5. Turn Snap on and drag an Actor, pull one of its arrows, or drop a new one from Project. Its position lands on the grid's lines, even with the grid hidden. Ctrl does the opposite while it is held. Resizing, duplicating and typing don't snap.
+6. Strength makes the lines fainter or stronger. Draw puts them behind things or on top of everything.
+7. Reload. The browser remembers the grid, and a project doesn't hold it.
 
 **Project's three lists**
 
@@ -161,10 +162,12 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - In a scene kilometers wide, seen from very close, surfaces far away that nearly touch may flicker. Depth has limited precision, and this wasn't measured.
 - Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
 - Dragging an Actor itself moves it along two of the world's axes. A face that lines up with the world slides along itself. Any other face, or one seen almost edge-on, uses the two axes that face the viewer most.
-- The grid is one setting for every scene, model and main Actor. It only shows, so nothing snaps to it.
+- The grid is one setting for every scene, model and main Actor. Snapping uses its cell size as typed, also when far away fewer lines show.
+- What snaps is the Actor's position, which is its model's own center point, not its edges. A plane one meter wide with its center in the middle has its sides halfway between 1 m lines.
+- Something dropped on another Actor with Snap on still touches it. The other two axes land on the lines.
 - Something lying exactly on a grid's plane covers it, unless the grid is drawn on top.
 - Pixels have no size in meters yet. A value for the whole project, starting at 10 pixels per meter, is planned together with images.
-- Dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
+- Without Snap, dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
 - Where a dropped Actor lands is decided in one function, `restingPosition` in arrows.js. dupuqub hasn't confirmed the depth rule. A plane dropped on a plane gets exactly the same z.
 - A duplicate goes one box size further in x, or in y when the Actor has no width.

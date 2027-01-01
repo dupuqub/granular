@@ -1,7 +1,7 @@
 // How the author wants Stage's grids, and the button and menu that change it. The same for every scene.
 // Like where the camera is, it isn't part of the project. This browser remembers it.
 const gridPlanes = { floor: 1, front: 2, side: 0 } // The axis each plane doesn't spread along.
-const gridSettings = { on: true, floor: true, front: false, side: false, cell: 1, strength: .6, draw: 'behind' }
+const gridSettings = { on: true, floor: true, front: false, side: false, cell: 1, snap: false, strength: .6, draw: 'behind' }
 try {
   const saved = JSON.parse(localStorage.getItem('granular-grid'))
   for (const [key, value] of Object.entries(gridSettings)) {
@@ -20,6 +20,11 @@ function gridsFor(depth) {
     return { axis, cell, strength: share * strength / .6 }
   })
   return { grids: grids.filter(grid => grid.strength > .01), gridsOnTop: draw === 'top' }
+}
+
+// How far apart an Actor's places are while it is moved, or null to move freely. Works with the grid hidden too.
+function snapStep(opposite) {
+  return gridSettings.snap !== !!opposite ? gridSettings.cell : null
 }
 
 function createGridMenu(changed) {
@@ -48,7 +53,7 @@ function createGridMenu(changed) {
     button.onclick = () => {
       if (value === undefined) return set(key, !gridSettings[key])
       if (key === 'cell') size.value = value
-      set(key, key === 'cell' ? Number(value) : value)
+      set(key, { number: Number(value), boolean: value === 'true' }[typeof gridSettings[key]] ?? value)
     }
   }
   size.value = gridSettings.cell
