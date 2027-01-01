@@ -53,8 +53,7 @@
 }
 #tree button[aria-pressed=true], #switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
 #workspace button:hover:enabled { color: var(--mint); }
-#show-asset, #tabs button { font-size: 12px; padding: 9px 12px; }
-#show-asset { margin: 12px 14px; border: 1px solid #42655b; color: var(--mint); }
+#tabs button { font-size: 12px; padding: 9px 12px; }
 #tabs { display: flex; overflow-x: auto; flex: none; border-bottom: 1px solid var(--line); }
 #tabs > div { display: flex; white-space: nowrap; border-right: 1px solid var(--line); }
 #tabs .active { box-shadow: inset 0 2px var(--mint); background: var(--panel); }

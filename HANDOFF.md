@@ -158,7 +158,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
 - On narrow screens, one tap in Project opens a scene, and switches to Vision for anything else. Tapping what is already selected opens it.
-- Show in Assets, in Vision, goes from an Actor, placed or not, to its model's box among the others. It is left out when there is no model. Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
+- Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
 - Each open scene has two WebGL pictures, one for its bird. Assets has three, however many boxes it shows. An open main Actor has two, freed when its tab closes. Many open scenes at once will need to share.
 
 ## Known problems

@@ -261,18 +261,6 @@ function inspect(item) {
   showFields(item)
   showRemove()
   refreshStage()
-  find('#show-asset').hidden = !modelOf(item)
-}
-
-const modelOf = item => item && (isAsset(item) ? item : projectItems.find(other => isAsset(other) && other.file === (mainOf(item) || item).file))
-
-// From anything that has a model to that model's box, among the others.
-find('#show-asset').onclick = () => {
-  const model = modelOf(selected)
-  showList('Assets')
-  inspect(model)
-  openModels()
-  pieces.get(assets).view.focus(model)
 }
 
 function isDelete(event) {

@@ -178,11 +178,6 @@ function createAssetsView({ choose, changed, depthChanged }) {
   }
   return {
     root, refresh, open,
-    focus(model) {
-      const { card } = cards.get(model)
-      card.scrollIntoView({ block: 'nearest' })
-      card.focus({ preventScroll: true })
-    },
     title: () => ['Models', ...stand.actors.map(asset => asset.name)].join(' / '),
     showAll: () => stand.actors.length && stage.showAll(),
     setDepth: stage.setDepth,
