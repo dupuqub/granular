@@ -48,7 +48,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 2. Change its Rotation z. Only Plane B turns, and a dot appears. Click the dot, or type the main Plane's value, and the dot goes.
 3. Choose the Plane heading in Vision to see the main Plane in the Gallery. Change its Rotation z. Every plane without a dot there turns.
 4. Drag a square on Plane B. That axis of Scale gets a dot when it differs from the main Plane.
-5. Choose Gallery in Project. Every main object is in a box. Choose Crow: its model takes the whole Stage and the tab says Gallery / Crow. Turn, pan and zoom it as in a scene. ← Gallery, or Gallery in Project, goes back to the boxes. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
+5. Choose Gallery in Project. Every main object is in a box. Choose Crow: its model takes the whole Stage and the tab says Gallery / Crow. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Gallery, or Gallery in Project, goes back to the boxes. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color.
 
 ## Project folder
 
@@ -85,7 +85,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 ## Provisional choices in the code
 
-- Without lights, every material shows its plain color. Dark lines on hard edges, where faces meet at more than 25 degrees, keep solid shapes readable. A smooth shape in one color looks flat.
+- Without lights, every material shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.

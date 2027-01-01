@@ -162,11 +162,27 @@ function createRenderer(canvas) {
       const { vao } = vertices()
       gl.bufferData(gl.ARRAY_BUFFER, part.positions, gl.STATIC_DRAW)
       const triangles = elements(part.indices)
-      const edges = hardEdges(part)
-      const lines = elements(edges)
-      buffers.set(part, { vao, triangles, lines, count: edges.length })
+      buffers.set(part, { vao, triangles, lines: new Map() })
     }
     return buffers.get(part)
+  }
+
+  // Each set of lines is sent to WebGL the first time it is drawn.
+  function drawLines(part, edgesOf, tint) {
+    const { lines } = partBuffers(part)
+    if (!lines.has(edgesOf)) {
+      const edges = edgesOf(part)
+      lines.set(edgesOf, { buffer: elements(edges), count: edges.length })
+    }
+    const { buffer, count } = lines.get(edgesOf)
+    gl.uniform4f(color, ...tint, 1)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer)
+    gl.drawElements(gl.LINES, count, gl.UNSIGNED_INT, 0)
+  }
+
+  // Dark lines show on light colors and light lines on dark ones.
+  function lineOver([red, green, blue]) {
+    return .3 * red + .59 * green + .11 * blue > .25 ? background : [.75, .78, .8]
   }
 
   function edgeOn(placement, camera) {
@@ -178,14 +194,14 @@ function createRenderer(canvas) {
     return Math.abs(dot3(axis, delta)) < .001
   }
 
-  function drawParts(placement, camera, transparent) {
+  function drawParts(placement, camera, transparent, wireframe) {
     const { shape, matrix } = placement
     gl.uniformMatrix4fv(model, false, matrix)
     const side = edgeOn(placement, camera)
     for (const part of shape.parts) {
       const material = shape.materials[part.material]
       if (material.seeThrough !== transparent) continue
-      const { vao, triangles, lines, count } = partBuffers(part)
+      const { vao, triangles } = partBuffers(part)
       gl.bindVertexArray(vao)
       if (material.doubleSided) gl.disable(gl.CULL_FACE)
       else gl.enable(gl.CULL_FACE)
@@ -196,12 +212,9 @@ function createRenderer(canvas) {
       gl.drawElements(gl.TRIANGLES, part.indices.length, gl.UNSIGNED_INT, 0)
       gl.disable(gl.POLYGON_OFFSET_FILL)
 
-      // A dark edge separates neighboring planes. A plane seen edge-on
-      // needs its own color because there may be no fill left to see.
-      const edge = side ? fill : background
-      gl.uniform4f(color, ...edge, 1)
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lines)
-      gl.drawElements(gl.LINES, count, gl.UNSIGNED_INT, 0)
+      // A plane seen edge-on has no fill left to see, so a line in its own color keeps it visible.
+      if (side) drawLines(part, hardEdges, fill)
+      else if (wireframe) drawLines(part, triangleEdges, lineOver(fill))
     }
   }
 
@@ -252,14 +265,14 @@ function createRenderer(canvas) {
     return { width, height }
   }
 
-  function draw(placements, view, outlined, bounds) {
+  function draw(placements, view, outlined, bounds, wireframe = false) {
     const { width, height } = fitCanvas(bounds)
     const camera = createCamera(view, width, height)
     gl.uniformMatrix4fv(cameraUniform, false, depthMatrix(placements, camera))
 
     const transparent = []
     for (const placement of placements) {
-      drawParts(placement, camera, false)
+      drawParts(placement, camera, false, wireframe)
       const { parts, materials } = placement.shape
       if (parts.some(part => materials[part.material].seeThrough)) transparent.push(placement)
     }
@@ -267,7 +280,7 @@ function createRenderer(canvas) {
     gl.depthMask(false)
     if (outlined && placements.includes(outlined) && !transparent.includes(outlined)) drawSelection(outlined)
     for (const placement of drawingOrder(transparent, camera)) {
-      drawParts(placement, camera, true)
+      drawParts(placement, camera, true, wireframe)
       if (placement === outlined) drawSelection(placement)
     }
     gl.depthMask(true)

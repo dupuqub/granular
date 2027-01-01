@@ -34,6 +34,7 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
   let queued = false
   let placements = []
   let outlined = null
+  let wireframe = false
   let frame = null
   let hot = null
   let drag = null
@@ -94,7 +95,7 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
     }
     advanceView()
 
-    const { camera } = draw(placements, view, outlined)
+    const { camera } = draw(placements, view, outlined, undefined, wireframe)
     const parts = outlined ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 
@@ -483,5 +484,10 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
     queueDraw()
   }
 
-  return { root, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth }
+  function setWireframe(on) {
+    wireframe = on
+    queueDraw()
+  }
+
+  return { root, setWireframe, refresh, showAll, startOver, setDepth, getDepth: () => targetDepth }
 }

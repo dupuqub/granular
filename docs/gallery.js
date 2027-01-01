@@ -8,14 +8,24 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
   const stand = { actors: [] } // The open main object, on its own. Empty while the boxes show.
   const model = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1 })
   const back = document.createElement('button')
-  back.className = 'gallery-back'
   back.textContent = '← Gallery'
   back.onclick = () => {
     const [main] = stand.actors
     open(null)
     cards.find(card => card.main === main).card.focus()
   }
-  model.root.append(back)
+  const wireframe = document.createElement('button')
+  wireframe.textContent = 'Wireframe'
+  wireframe.setAttribute('aria-pressed', false)
+  wireframe.onclick = () => {
+    const on = wireframe.getAttribute('aria-pressed') !== 'true'
+    wireframe.setAttribute('aria-pressed', on)
+    model.setWireframe(on)
+  }
+  const tools = document.createElement('div')
+  tools.className = 'gallery-tools'
+  tools.append(back, wireframe)
+  model.root.append(tools)
   root.append(shelf, model.root)
 
   const painter = document.createElement('canvas')

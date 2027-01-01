@@ -133,6 +133,16 @@ async function prepareShapes(shapes, arrived) {
   }
 }
 
+// Pairs of vertices for every side of every triangle: the wireframe.
+function triangleEdges({ indices }) {
+  const edges = new Uint32Array(indices.length * 2)
+  for (let index = 0; index < indices.length; index += 3) {
+    const [a, b, c] = indices.subarray(index, index + 3)
+    edges.set([a, b, b, c, c, a], index * 2)
+  }
+  return edges
+}
+
 function flatAxis(shape) {
   const { min, max } = shape.box
   const sizes = max.map((value, i) => value - min[i])
