@@ -1,6 +1,5 @@
 // Shows a scene's actors in Stage. setDepth(0) is flat and setDepth(1) has perspective.
-// With wholeTurn, in milliseconds, what it shows keeps turning in 3D, except while it is held.
-function createSceneView(scene, { select, changed, depthChanged, depth: firstDepth = 0, lit = false, wholeTurn = 0 }) {
+function createSceneView(scene, { select, changed, depthChanged, depth: firstDepth = 0, lit = false }) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
@@ -46,9 +45,6 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
   let pinch = null
   let lastClick = null
   const touches = new Map()
-  let swept = null
-  let spunAt = null
-  const held = new Set()
 
   function wrap(angle) {
     return Math.atan2(Math.sin(angle), Math.cos(angle))
@@ -89,48 +85,15 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
     if (!glide && view.depth === 1) view.yaw = wrap(view.yaw)
   }
 
-  function spinning() {
-    return Boolean(swept && targetDepth && view.depth === 1 && !glide && !held.size)
-  }
-
-  // The camera goes around the shape's own middle, so the shape stays in its place in the picture.
-  function spin(time) {
-    if (!spinning()) {
-      spunAt = null
-      return
-    }
-    // A picture that wasn't showing continues from where it was.
-    const angle = Math.min(250, time - (spunAt ?? time)) / wholeTurn * 2 * Math.PI
-    spunAt = time
-    const around = ([x, y, z]) => {
-      const across = x - swept.middleX
-      const deep = z - swept.middleZ
-      return [
-        swept.middleX + across * Math.cos(angle) - deep * Math.sin(angle),
-        y,
-        swept.middleZ + across * Math.sin(angle) + deep * Math.cos(angle)
-      ]
-    }
-    view.yaw = wrap(view.yaw + angle)
-    view.look = around(view.look)
-    if (travel) travel.look = around(travel.look)
-  }
-
-  // Something that turns needs room for every side of it.
-  function fitAll(direction, aspect) {
-    return fitView(direction, aspect, swept && direction.depth ? [swept] : placements)
-  }
-
-  function drawFrame(time) {
+  function drawFrame() {
     queued = false
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return
     if (!placed) {
       placed = true
-      Object.assign(view, fitAll(view, width / height))
+      Object.assign(view, fitView(view, width / height, placements))
     }
     advanceView()
-    spin(time)
 
     const { camera } = draw(placements, view, outlined, { wireframe, lit })
     const parts = outlined ? arrowParts(outlined, camera, hot) : []
@@ -143,7 +106,7 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
     drawArrows(context, parts)
     bird.draw(camera)
 
-    if (view.depth !== targetDepth || glide || travel || zooming || spinning()) queueDraw()
+    if (view.depth !== targetDepth || glide || travel || zooming) queueDraw()
   }
 
   function queueDraw() {
@@ -190,7 +153,7 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
   function showAll() {
     if (drag || pinch) return
     const direction = { depth: targetDepth, yaw: glide?.yaw ?? view.yaw, pitch: glide?.pitch ?? view.pitch }
-    travel = { ...fitAll(direction, canvas.clientWidth / canvas.clientHeight), steps: 32 }
+    travel = { ...fitView(direction, canvas.clientWidth / canvas.clientHeight, placements), steps: 32 }
     zooming = null
     strayed = false
     queueDraw()
@@ -502,25 +465,12 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
     turn(...angles)
   }
 
-  // Holding the model or the bird, with a button or a finger, stops the turning until it is let go.
-  function letGo(event) {
-    if (held.delete(event.pointerId)) queueDraw()
-  }
-  if (wholeTurn) {
-    picture.addEventListener('pointerdown', event => {
-      if (event.button !== 2) held.add(event.pointerId)
-    })
-    addEventListener('pointerup', letGo, true)
-    addEventListener('pointercancel', letGo, true)
-  }
-
   new ResizeObserver(queueDraw).observe(picture)
 
   // Keep the actor beside its placement, so picking and arrows know whose it is.
   function refresh(selected) {
     placements = scene.actors.map(actor => ({ ...placementFrom(actor), actor }))
     outlined = placements.find(placement => placement.actor === selected) || null
-    swept = wholeTurn && placements.length ? sweptBy(placements[0]) : null
     if (!drag) hot = null
     queueDraw()
   }
