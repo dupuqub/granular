@@ -17,7 +17,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.46">
+    <img alt="" src="${example.image}?v=0.0.47">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -140,13 +140,16 @@ function askToSave() {
   })
 }
 
+async function canLeaveProject() {
+  if (!hasUnsaved()) return true
+  const answer = await askToSave()
+  return answer === 'discard' || answer === 'save' && await saveProject()
+}
+
 // The log in Stage tells what happens. If anything fails, what was open before stays as it was.
 // A saved project keeps its id, so saving it again replaces its copy.
 async function openProject(read, savedId = null) {
-  if (hasUnsaved()) {
-    const answer = await askToSave()
-    if (answer === 'cancel' || answer === 'save' && !await saveProject()) return
-  }
+  if (!await canLeaveProject()) return
   const log = startLoading()
   try {
     const prepare = 'prepare for drawing'

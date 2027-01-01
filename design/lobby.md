@@ -7,7 +7,7 @@ The lobby is a sketch of the first screen a person sees after opening Granular. 
 - Granular opens with no project, so Project and Vision show only their headings.
 - Stage shows the lobby whenever no tabs are open, including after the last one closes. The lobby never enters the tab list.
 - The header is compact, with a text wordmark and File, View and Help menus. Open project works there and in the lobby. The other commands are disabled proposals. The ASCII mark `[ . ]` is also a proposal.
-- The header shows the loaded version. There is no footer, so the work areas get its height.
+- The header shows the loaded version, and says when a newer one is ready. There is no footer, so the work areas get its height.
 - Planes is the only example. Every example is a real project that opens in Stage. The three illustrated questions are kept as [mechanic studies](studies/README.md).
 
 ## What the placement is testing

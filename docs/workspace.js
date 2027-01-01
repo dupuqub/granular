@@ -444,9 +444,10 @@ function hasUnsaved() {
 }
 
 // The browser asks with its own words, for every way out that a page can't block.
+let leaving = false // The question was already answered here.
 window.addEventListener('beforeunload', event => {
   finishField()
-  if (hasUnsaved()) event.preventDefault()
+  if (hasUnsaved() && !leaving) event.preventDefault()
 })
 
 let checking = null

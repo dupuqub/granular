@@ -52,7 +52,12 @@ svg {
 header { background: #16191f; }
 header { border-bottom: 1px solid var(--line); z-index: 1; }
 nav { height: 34px; padding: 0 16px; gap: 6px; }
-.version { color: var(--muted); font-size: 11px; }
+#version { color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+#version:disabled { cursor: default; }
+/* This one moves even for people who turned animations off, because the owner asked for it. */
+#version:enabled { color: var(--mint); animation: breathe 3.2s ease-in-out infinite; }
+#version:is(:hover, :focus-visible):enabled { animation: none; }
+@keyframes breathe { 50% { opacity: .35; } }
 .brand { color: var(--mint); font: 700 15px var(--mono); letter-spacing: -.04em; }
 .menus { display: flex; height: 100%; margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); margin-right: auto; }
 details { position: relative; }

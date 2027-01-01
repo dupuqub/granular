@@ -24,6 +24,10 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened.
 6. Saving the example again makes another copy. There is no way to delete or rename one yet.
 
+**New version**
+
+When a newer version is online, the one in the header breathes and says, for example, "v0.0.50 ready". It checks on opening, every five minutes and when the tab comes back into view. Clicking it loads the new version, and asks first if something isn't saved.
+
 **Workspace**
 
 1. Open the Planes project, then choose Assets in Project. Single-click Plane B. Stage stays on Assets while Vision shows Plane B, because selecting and opening are independent.
@@ -152,6 +156,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [projects/](docs/projects) | The sample project's files. Only the lobby's example and the Open project list name the folder. The loader and the workspace don't |
+| [version.js](docs/version.js) | Notices a newer version online and moves to it |
 | [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
@@ -170,13 +175,14 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [lobby.js](docs/lobby.js) | Examples, collections, opening a project, keyboard shortcuts and menu dismissal |
 | [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |
 
-The scripts are deferred classic scripts. Load lobby.js first because workspace.js uses its find helper, and workspace.js last because it uses all the others. Keep editor focus separate from lobby shortcuts. The selected item and the active document are independent.
+The scripts are deferred classic scripts. Load lobby.js first because workspace.js uses its find helper, and workspace.js after the ones it uses. version.js comes last. Keep editor focus separate from lobby shortcuts. The selected item and the active document are independent.
 
 ## Release checks
 
 1. Run `git diff --check`, and `node --check` on each script in docs/.
 2. Follow the steps above and the [lobby walkthrough](design/lobby.md#walkthrough) at desktop and phone widths.
 3. For a UI release, raise the patch version in the header and in every `?v=` in index.html and lobby.js. Project files have no version because the loader always asks for the latest. Documentation-only changes leave it alone. Use relative asset paths.
-4. After Pages deploys, check the header version on the live site.
+4. Open pages find a new version by reading the header's version in index.html, so keep `id="version"` and the plain number there.
+5. After Pages deploys, check the header version on the live site.
 
 Not yet checked: browsers other than Chrome, and a real phone.
