@@ -16,7 +16,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Simulation and rendering have separate jobs.** JavaScript game logic owns the state. A renderer reads a description of the world, and logic never depends on WebGL objects. The first renderer uses WebGL 2.
 - **Granular is a 3D engine.** 3D shapes the foundations now. It needs to be super capable of handling 2D in the future, so keep 2D possible.
 - **The world is always 3D.** A 2D game is that world flattened into layers, like a cake: x and y form the plane, and each layer sits at a z distance. The camera shows it flat or in true perspective.
-- **A ball shows which way the camera looks,** and clicking it goes to any side. x is red, y is green and z is blue, and its sides are labeled +X, −X, +Y, −Y, +Z and −Z, so people coming from other 3D software feel at home. It replaced a bird with a Rubik's Cube's colors.
+- **The axes in the corner are the standard ones.** They show which way the camera looks, and clicking an end goes to that side. x is red, y is green and z is blue. They follow Blender's in look and behavior, so people coming from other 3D software feel at home. A bird and a ball with colored sides were tried first and dropped.
 - **A grid's cell can have any size,** in meters. 0.1, 1 and 10 are only shortcuts. There is no automatic size, because that says nothing about what it measures.
 - **A project is a folder of small, manageable files,** so it is easy to record, maintain and load.
 - **Granular opens with no project.** The sample is a project like any other, and the author loads it.

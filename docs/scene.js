@@ -12,9 +12,9 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   const overlay = picture.querySelector('.scene-arrows')
   const context = overlay.getContext('2d')
   const draw = createRenderer(canvas)
-  const ball = createBall({ turn, lookFrom })
-  ball.root.classList.add('scene-ball')
-  picture.append(ball.root)
+  const axes = createAxes({ turn, lookFrom })
+  axes.root.classList.add('scene-axes')
+  picture.append(axes.root)
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const defaultTilt = { yaw: -.6, pitch: .35 }
@@ -105,7 +105,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     context.setTransform(overlay.width / width, 0, 0, overlay.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
     drawArrows(context, parts)
-    ball.draw(camera)
+    axes.draw(camera)
 
     if (view.depth !== targetDepth || glide || travel || zooming) queueDraw()
   }

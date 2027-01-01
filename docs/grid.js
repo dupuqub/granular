@@ -49,7 +49,7 @@ function createGridDrawing(gl) {
       vec3 color = vec3(.72, .78, .86);
       float alpha = max(thin, thick);
 
-      // The world's own axes, each half in the color of the ball's side that it points to.
+      // The world's own axes, the negative half of each darker.
       if (abs(at) < 1e-6) {
         int a = axis == 0 ? 2 : 0, b = axis == 1 ? 2 : 1;
         vec2 on = clamp(pixels * .75 + .5 - abs(place.yx) / max(slope.yx, vec2(1e-9)), 0., 1.) * .85;
