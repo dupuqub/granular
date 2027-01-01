@@ -1,6 +1,6 @@
-// Assets shows every model of the project in a box. Opening one shows its model alone, to look around.
+// Models shows every model of the project in a box. Opening one shows its model alone, to look around.
 // Browsers limit how many WebGL pictures can exist at once, so one hidden picture draws every box in turn.
-function createAssetsView(models, { choose, changed, depthChanged }) {
+function createAssetsView({ choose, changed, depthChanged }) {
   const root = document.createElement('div')
   root.className = 'assets'
   const shelf = document.createElement('div')
@@ -8,11 +8,11 @@ function createAssetsView(models, { choose, changed, depthChanged }) {
   const stand = { actors: [] } // The open model, on its own. Empty while the boxes show.
   const stage = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1, lit: true })
   const back = document.createElement('button')
-  back.textContent = '← Assets'
+  back.textContent = '← Models'
   back.onclick = () => {
     const [model] = stand.actors
     open(null)
-    cards.find(card => card.model === model).card.focus()
+    cards.get(model)?.card.focus()
   }
   const wireframe = document.createElement('button')
   wireframe.textContent = 'Wireframe'
@@ -73,14 +73,17 @@ function createAssetsView(models, { choose, changed, depthChanged }) {
   // Boxes scrolled away, behind another tab or behind an open model aren't on screen, so nothing draws them.
   const watcher = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
-      const { drawCard } = cards.find(({ canvas }) => canvas === target)
-      if (isIntersecting) onScreen.add(drawCard)
+      const drawCard = drawers.get(target)
+      if (isIntersecting && target.isConnected) onScreen.add(drawCard)
       else onScreen.delete(drawCard)
     }
     startTurning()
   })
 
-  const cards = models.map(model => {
+  const cards = new Map()
+  const drawers = new WeakMap()
+
+  function addCard(model) {
     const card = document.createElement('button')
     card.innerHTML = '<canvas></canvas><strong></strong><span></span>'
     card.onclick = () => {
@@ -116,9 +119,30 @@ function createAssetsView(models, { choose, changed, depthChanged }) {
       picture.drawImage(painter, 0, 0)
     }
     new ResizeObserver(prepare).observe(canvas)
-    return { model, card, canvas, prepare, drawCard }
-  })
-  for (const { canvas } of cards) watcher.observe(canvas)
+    drawers.set(canvas, drawCard)
+    watcher.observe(canvas)
+    cards.set(model, { card, canvas, prepare, drawCard })
+  }
+
+  function removeCard(model) {
+    const { card, canvas, drawCard } = cards.get(model)
+    watcher.unobserve(canvas)
+    onScreen.delete(drawCard)
+    card.remove()
+    cards.delete(model)
+  }
+
+  // One box for each model of the project, in the same order.
+  function matchCards() {
+    const models = projectItems.filter(isAsset)
+    for (const model of [...cards.keys()]) if (!models.includes(model)) removeCard(model)
+    for (const [index, model] of models.entries()) {
+      if (!cards.has(model)) addCard(model)
+      const { card } = cards.get(model)
+      if (shelf.children[index] !== card) shelf.insertBefore(card, shelf.children[index])
+    }
+    if (stand.actors.length && !cards.has(stand.actors[0])) show()
+  }
 
   function show(model) {
     if (model === stand.actors[0]) return
@@ -134,12 +158,13 @@ function createAssetsView(models, { choose, changed, depthChanged }) {
 
   // While a model is open, choosing another one shows that one. Anything else leaves it there.
   function refresh(selected) {
-    if (stand.actors.length && models.includes(selected)) show(selected)
+    matchCards()
+    if (stand.actors.length && cards.has(selected)) show(selected)
     const isOpen = stand.actors.length > 0
     shelf.hidden = isOpen
     stage.root.hidden = !isOpen
     stage.refresh(null)
-    for (const { model, card, prepare } of cards) {
+    for (const [model, { card, prepare }] of cards) {
       card.setAttribute('aria-pressed', model === selected)
       card.querySelector('strong').textContent = model.name
       const total = projectItems.filter(item => item.id && item.file === model.file).length
@@ -153,7 +178,7 @@ function createAssetsView(models, { choose, changed, depthChanged }) {
   }
   return {
     root, refresh, open,
-    title: () => ['Assets', ...stand.actors.map(asset => asset.name)].join(' / '),
+    title: () => ['Models', ...stand.actors.map(asset => asset.name)].join(' / '),
     showAll: () => stand.actors.length && stage.showAll(),
     setDepth: stage.setDepth,
     getDepth: () => stand.actors.length ? stage.getDepth() : null

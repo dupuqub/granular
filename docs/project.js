@@ -133,8 +133,7 @@ async function loadProject(read, log) {
     checkList(project.scenes, 'scenes')
     checkList(project.actors, 'actors')
     if (project.models !== undefined) checkModels(project.models)
-    if (!project.scenes.length) throw new Error('project.json needs at least one scene.')
-    if (!project.scenes.includes(project.firstScene)) {
+    if (project.scenes.length ? !project.scenes.includes(project.firstScene) : project.firstScene !== undefined) {
       throw new Error('In project.json, firstScene must name a file listed in scenes.')
     }
     return project
@@ -166,12 +165,12 @@ async function loadProject(read, log) {
 
   const firstScene = items[project.scenes.indexOf(project.firstScene)]
   const shapes = new Map() // Main objects that name the same file share one shape.
-  const models = {} // The files themselves, for saving.
+  const models = new Map() // The files themselves, for saving.
   async function readModel(file) {
     if (shapes.has(file)) return
     shapes.set(file, await log.run(file, async arrived => {
-      models[file] = await read(file, arrived)
-      return readGlb(models[file], file)
+      models.set(file, await read(file, arrived))
+      return readGlb(models.get(file), file)
     }))
   }
   for (const id of project.actors) {
@@ -179,10 +178,10 @@ async function loadProject(read, log) {
     const { name, file, values: written } = await readFile(path, actor => {
       checkName(actor, path)
       checkKeys(actor, ['name', 'file', 'rotation', 'scale'], path)
-      checkModelPath(actor.file, path)
+      if (actor.file !== undefined) checkModelPath(actor.file, path)
       return { name: actor.name, file: actor.file, values: readValues(actor, ['rotation', 'scale'], path) }
     })
-    await readModel(file)
+    if (file) await readModel(file)
     const main = createMain(id, name, file, shapes.get(file), written)
     items.push(main)
     // A placed Actor keeps only what differs from its main object.
@@ -195,16 +194,28 @@ async function loadProject(read, log) {
   // An Actor's model is an asset even when project.json doesn't list it.
   for (const file of project.models || []) await readModel(file)
   const assets = [...new Set([...project.models || [], ...shapes.keys()])].map(file => {
-    return { group: 'Assets', name: file.replace(/^models\//, ''), file, shape: shapes.get(file), values: {} }
+    return createAsset(file, shapes.get(file), models.get(file))
   })
   items.unshift(...assets)
-  return { name: project.name, firstScene, items, models, shapes: [...shapes.values()] }
+  return { name: project.name, firstScene, items, shapes: [...shapes.values()] }
 }
 
-// A main Actor. What isn't given starts unturned and at the model's own size.
-function createMain(id, name, file, shape, values) {
+// A model. Its bytes are the file as it came, for saving.
+// The number tells two files apart when one takes the place of another with the same name.
+let assetsMade = 0
+function createAsset(file, shape, bytes) {
+  return { group: 'Assets', name: file.replace(/^models\//, ''), file, shape, bytes, number: assetsMade++, values: {} }
+}
+
+// A main Actor. What isn't given starts unturned and at the model's own size. It may have no model.
+function createMain(id, name, file, shape = emptyShape, values) {
   const start = { 'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0, 'scale.x': 1, 'scale.y': 1, 'scale.z': 1 }
   return { id, fileName: id, group: 'Actors', name, file, shape, values: { ...start, ...values } }
+}
+
+// The first scene can be deleted. The next one takes its place, unless there is none.
+function firstSceneOf({ firstScene, items }) {
+  return items.includes(firstScene) ? firstScene : items.find(item => item.actors)
 }
 
 // Assets are the project's models: files that Granular shows and never changes.
@@ -213,7 +224,8 @@ function isAsset(item) {
 }
 
 // The opposite of loadProject: every file but the models, as text, by its path in the project folder.
-function projectTexts({ name, firstScene, items }) {
+function projectTexts(project) {
+  const { name, items } = project
   function writeValues(item) {
     const written = {}
     for (const vector of vectors) {
@@ -227,7 +239,7 @@ function projectTexts({ name, firstScene, items }) {
   const mains = items.filter(item => item.id)
   const files = {
     'project.json': {
-      format: 2, name, firstScene: firstScene.fileName,
+      format: 2, name, firstScene: firstSceneOf(project)?.fileName,
       scenes: scenes.map(scene => scene.fileName),
       actors: mains.map(main => main.fileName),
       models: items.filter(isAsset).map(asset => asset.file)

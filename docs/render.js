@@ -265,20 +265,20 @@ function createRenderer(canvas) {
   }
 
   const box = vertices()
-  elements(new Uint32Array([
-    0, 1, 1, 3, 3, 2, 2, 0,
-    4, 5, 5, 7, 7, 6, 6, 4,
-    0, 4, 1, 5, 2, 6, 3, 7
-  ]))
+  elements(boxEdges)
   const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
 
-  function drawSelection(placement) {
+  function drawBox(placement, tint) {
     gl.bindVertexArray(box.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, box.buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(placement.corners.flat()), gl.DYNAMIC_DRAW)
     gl.uniformMatrix4fv(model, false, identity)
-    gl.uniform4f(color, ...mint, 1)
+    gl.uniform4f(color, ...tint, 1)
     gl.drawElements(gl.LINES, 24, gl.UNSIGNED_INT, 0)
+  }
+
+  function drawSelection(placement) {
+    drawBox(placement, mint)
 
     // Offset the line in screen pixels so it stays thick even when seen edge-on.
     const radius = Math.max(1, Math.round(devicePixelRatio))
@@ -319,6 +319,7 @@ function createRenderer(canvas) {
     const transparent = []
     for (const placement of placements) {
       drawParts(placement, camera, false, options)
+      if (!placement.shape.parts.length) drawBox(placement, [.5, .54, .6]) // Nothing else would show where it is.
       const { parts, materials } = placement.shape
       if (parts.some(part => materials[part.material].seeThrough)) transparent.push(placement)
     }

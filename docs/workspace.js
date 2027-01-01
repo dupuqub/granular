@@ -2,8 +2,8 @@
 const workspace = find('#workspace')
 // The interface pieces that belong to an item: its button, its tab and its picture.
 const pieces = new Map()
-// Assets is a place in Stage, not part of the project's data. It shows every model.
-const assets = { name: 'Assets' }
+// A place in Stage, not part of the project's data. It shows every model.
+const assets = { name: 'Models' }
 // The loading log is a tab like any other. There is only one, and each load starts it over.
 const logItem = { name: 'Log' }
 let project = null // The open project, as loadProject returned it.
@@ -46,6 +46,7 @@ function showFields(target, item) {
   if (main) {
     heading.title = `Go to ${main.name} in Actors`
     heading.onclick = () => {
+      showList('Actors')
       inspect(main)
       openItem(main)
     }
@@ -173,7 +174,13 @@ function showFields(target, item) {
 
   const source = main || item
   if (!source.shape) return
-  addFact('File', source.file)
+  if (item.id) {
+    const button = element('button', item.file || 'None')
+    button.className = 'fact'
+    button.title = 'Choose a model'
+    button.onclick = () => chooseModel(button, asset => setModel(item, asset))
+    addRow('File', button)
+  } else addFact('File', source.file || 'None')
   if (!isAsset(item)) return
 
   const { box, meshes, materials } = item.shape
@@ -222,7 +229,7 @@ function refreshStage() {
   }
   else if (selected?.id && mainOf(active) === selected) showFields(find('#editor'), active)
 }
-// A scene shows its actors, Assets its models and a main Actor itself. A placed Actor still shows its fields.
+// A scene shows its actors, Models every model and a main Actor itself. A placed Actor still shows its fields.
 function showInStage(item) {
   const editor = find('#editor')
   const drawn = !!item.actors || !!item.id || item === assets || item === logItem
@@ -232,7 +239,7 @@ function showInStage(item) {
   piece.view ||= item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, finished: recordStep, remove: removeActor, depthChanged: showDimensions })
     : item.id ? createActorView(item)
-    : createAssetsView(projectItems.filter(isAsset), { choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
+    : createAssetsView({ choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
 }
@@ -269,6 +276,7 @@ function inspect(item) {
   }
   showFields(find('#inspector'), item)
   find('#open-item').hidden = !item
+  showRemove()
   refreshStage()
 }
 
@@ -284,34 +292,208 @@ function removeActor(actor) {
   scene.actors.splice(scene.actors.indexOf(actor), 1)
   recordStep(actor)
   inspect(scene)
-  forgetActor(actor)
+  forgetItem(actor)
   if (wasFocused) pieces.get(scene).button.focus()
   checkSaved()
 }
 
-function forgetActor(actor) {
-  if (opened.includes(actor)) closeTab(actor)
-  pieces.get(actor).button.remove()
-  pieces.delete(actor)
+function forgetItem(item) {
+  if (opened.includes(item)) closeTab(item)
+  const { button, view } = pieces.get(item)
+  if (view) freePictures(view)
+  button.remove()
+  pieces.delete(item)
+}
+
+// Takes anything out of the project. What uses it is named first, because it changes too.
+async function removeItem(item) {
+  if (!item || loading) return
+  if (item.main) return removeActor(item)
+  const from = project
+  const users = isAsset(item) ? projectItems.filter(other => other.id && other.file === item.file) : item.id ? referencesTo(item) : []
+  if (users.length) {
+    const dialog = find('#deleting')
+    dialog.querySelector('h2').textContent = `Delete ${item.name}?`
+    dialog.querySelector('p').textContent = isAsset(item) ? 'These Actors use it and will have no model:' : 'These use it and will be deleted too:'
+    dialog.querySelector('ul').replaceChildren(...users.map(user => {
+      const scene = projectItems.find(other => other.actors?.includes(user))
+      return element('li', scene ? `${scene.name} / ${user.name}` : user.name)
+    }))
+    if (await ask(dialog) !== 'delete' || project !== from) return
+  }
+  const wasFocused = pieces.get(item).button === document.activeElement
+  const siblings = projectItems.filter(other => other.group === item.group)
+  const index = siblings.indexOf(item)
+  const next = siblings[index + 1] || siblings[index - 1] || null
+  for (const user of users) {
+    if (isAsset(item)) Object.assign(user, { file: undefined, shape: emptyShape })
+    else {
+      const { actors } = projectItems.find(other => other.actors?.includes(user))
+      actors.splice(actors.indexOf(user), 1)
+    }
+  }
+  projectItems.splice(projectItems.indexOf(item), 1)
+  recordStep(item)
+  selected = null
+  matchTree()
+  inspect(next)
+  if (wasFocused) (next ? pieces.get(next).button : find('#add')).focus()
+  checkSaved()
+}
+
+// Project shows one list at a time.
+const listButtons = [...document.querySelectorAll('[data-list]')]
+const listOf = item => item.main ? 'Scenes' : item.group
+let shownList = 'Scenes'
+function showList(name) {
+  shownList = name
+  for (const button of listButtons) button.setAttribute('aria-pressed', button.dataset.list === name)
+  for (const group of find('#tree').children) group.hidden = group.dataset.title !== name
+  const label = { Assets: 'Import models', Actors: 'New Actor', Scenes: 'New Scene' }[name]
+  find('#add').title = label
+  find('#add').setAttribute('aria-label', label)
+  showRemove()
+}
+for (const button of listButtons) button.onclick = () => showList(button.dataset.list)
+
+function showRemove() {
+  const button = find('#remove')
+  button.disabled = !selected || listOf(selected) !== shownList
+  const label = button.disabled ? 'Delete' : `Delete ${selected.name}`
+  button.title = label
+  button.setAttribute('aria-label', label)
+}
+find('#remove').onclick = () => removeItem(selected)
+find('#add').onclick = () => {
+  if (shownList === 'Assets') find('#import').click()
+  if (shownList === 'Actors') chooseModel(find('#add'), asset => addItem(newMain(asset)))
+  if (shownList === 'Scenes') {
+    const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [] }
+    addItem(scene)
+    openItem(scene)
+  }
+}
+
+// Puts new items after the last one of their kind, as one step.
+function addItem(...items) {
+  const kinds = ['Assets', 'Actors', 'Scenes']
+  const { group } = items[0]
+  const index = projectItems.findLastIndex(item => kinds.indexOf(item.group) <= kinds.indexOf(group)) + 1
+  projectItems.splice(index, 0, ...items)
+  matchTree()
+  recordStep(items.at(-1))
+  inspect(items.at(-1))
+  checkSaved()
+}
+
+// A short list under what was clicked: every model, or none.
+function chooseModel(anchor, done) {
+  const choices = find('#choices')
+  choices.replaceChildren(...[null, ...projectItems.filter(isAsset)].map(asset => {
+    const button = element('button', asset?.name || 'None')
+    button.onclick = () => {
+      choices.hidePopover()
+      done(asset)
+    }
+    return button
+  }))
+  choices.showPopover()
+  const { left, bottom } = anchor.getBoundingClientRect()
+  choices.style.left = Math.max(4, Math.min(left, innerWidth - choices.offsetWidth - 4)) + 'px'
+  choices.style.top = Math.max(4, Math.min(bottom + 4, innerHeight - choices.offsetHeight - 4)) + 'px'
+  choices.firstChild.focus()
+}
+
+function setModel(main, asset) {
+  Object.assign(main, { file: asset?.file, shape: asset?.shape || emptyShape })
+  recordStep(main)
+  inspect(main)
+  checkSaved()
+}
+
+// Adds .glb files from the author's computer. One that can't be read says why in the log and the others still come in.
+async function importModels(files) {
+  if (!project || loading) return
+  const target = project
+  const added = []
+  const problems = []
+  let chosen = null
+  for (const file of files) {
+    try {
+      if (!/\.glb$/i.test(file.name)) throw new Error(`${file.name} is not a .glb file.`)
+      const bytes = await file.arrayBuffer()
+      const word = file.name.replace(/\.glb$/i, '').replace(/[\\/:]/g, '-')
+      const known = [...projectItems.filter(isAsset), ...added]
+      const same = known.find(asset => asset.name.toLowerCase().startsWith(word.toLowerCase()) && sameBytes(asset.bytes, bytes))
+      if (same) {
+        chosen = same
+        continue
+      }
+      const shape = readGlb(bytes, file.name)
+      await prepareShapes([shape], () => {})
+      let path = `models/${word}.glb`
+      for (let number = 2; known.some(asset => asset.file.toLowerCase() === path.toLowerCase()); number++) path = `models/${word}-${number}.glb`
+      added.push(createAsset(path, shape, bytes))
+    } catch (error) {
+      problems.push(error.message)
+    }
+  }
+  if (project !== target || loading) return
+  showList('Assets')
+  if (added.length) addItem(...added)
+  else if (chosen) inspect(chosen)
+  if (added.length > 1) openModels()
+  else if (added.length || chosen) openItem(added[0] || chosen)
+  if (!problems.length) return
+  const { view, log } = pieces.get(logItem)
+  for (const problem of problems) log.say(problem, true)
+  log.say(problems.length === 1 ? 'model not imported' : `${problems.length} models not imported`, true)
+  openItem(logItem)
+  view.follow()
+}
+
+function sameBytes(first, second) {
+  if (first.byteLength !== second.byteLength) return false
+  const other = new Uint8Array(second)
+  return new Uint8Array(first).every((byte, index) => byte === other[index])
+}
+
+find('#import').onchange = event => {
+  importModels([...event.target.files])
+  event.target.value = '' // Otherwise the same file can't be chosen twice in a row.
+}
+
+// Files dropped on Project come in. Anywhere else the browser would leave Granular to open them.
+for (const type of ['dragover', 'drop', 'dragleave']) {
+  window.addEventListener(type, event => {
+    if (!event.dataTransfer?.types.includes('Files')) return
+    event.preventDefault()
+    const welcome = !!project && !loading && !find('dialog[open]') && !!event.target.closest?.('#project')
+    event.dataTransfer.dropEffect = welcome ? 'copy' : 'none'
+    find('#project').classList.toggle('receiving', welcome && type === 'dragover')
+    if (welcome && type === 'drop') importModels([...event.dataTransfer.files])
+  })
 }
 
 // Project lists the same items as the data, in the same order.
 function matchTree() {
   const listed = new Set(projectItems.flatMap(item => [item, ...item.actors || []]))
   for (const [item, { button }] of [...pieces]) {
-    if (button && !listed.has(item)) forgetActor(item)
+    if (button && !listed.has(item)) forgetItem(item)
   }
   for (const group of find('#tree').children) {
-    let last = group.querySelector('summary')
+    let last = group.firstChild
     for (const item of listed) {
-      const title = item.main ? 'Scenes' : item.group
-      if (title !== group.dataset.title) continue
+      if (listOf(item) !== group.dataset.title) continue
       if (!pieces.has(item)) addToTree(item, group, !!item.main)
       const { button } = pieces.get(item)
       if (last.nextSibling !== button) last.after(button)
       last = button
     }
   }
+  const hasModels = projectItems.some(isAsset)
+  find('#models').hidden = !hasModels
+  if (!hasModels && opened.includes(assets)) closeTab(assets)
 }
 
 // The name without its number, then the first number that is free.
@@ -334,12 +516,26 @@ function addActor(scene, actor, index = scene.actors.length) {
 function mainFor(asset) {
   const existing = projectItems.find(item => item.id && item.file === asset.file)
   if (existing) return existing
-  const word = asset.file.split('/').pop().replace(/\.glb$/i, '')
-  const start = word.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'actor'
-  const taken = new Set(projectItems.filter(item => item.id).map(item => item.id.toLowerCase()))
-  let id = start
-  for (let number = 2; taken.has(id.toLowerCase()); number++) id = `${start}-${number}`
-  return createMain(id, word[0].toUpperCase() + word.slice(1), asset.file, asset.shape)
+  return newMain(asset)
+}
+
+function newMain(asset) {
+  const word = asset ? asset.file.split('/').pop().replace(/\.glb$/i, '') : 'actor'
+  const id = freeFileName(word.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'actor', item => item.id)
+  return createMain(id, unusedName(word[0].toUpperCase() + word.slice(1), 'Actors'), asset?.file, asset?.shape)
+}
+
+function freeFileName(word, sameKind) {
+  const taken = new Set(projectItems.filter(sameKind).map(item => item.fileName.toLowerCase()))
+  let name = word
+  for (let number = 2; taken.has(name.toLowerCase()); number++) name = `${word}-${number}`
+  return name
+}
+
+function unusedName(word, group) {
+  let name = word
+  for (let number = 2; projectItems.some(item => item.group === group && item.name === name); number++) name = `${word} ${number}`
+  return name
 }
 
 // The copy goes beside the Actor, touching it, so pressing again builds a row.
@@ -451,7 +647,7 @@ function startCarrying(item, event) {
 // Something carried over Stage needs a scene there: the one in front, the last one open, or the project's first.
 function bringScene() {
   if (active?.actors) return
-  openItem(opened.findLast(item => item.actors) || project.firstScene)
+  openItem(opened.findLast(item => item.actors) || firstSceneOf(project))
 }
 
 // Direction is -1 to undo and 1 to redo.
@@ -460,8 +656,9 @@ function undoOrRedo(direction) {
   // Leaving the field finishes what was being changed in it, which makes that a step too.
   if (document.activeElement.matches('#inspector input, #editor input')) document.activeElement.blur()
   recordStep(selected)
-  const item = moveInHistory(direction)
-  if (!item) return
+  const moved = moveInHistory(direction)
+  if (!moved) return
+  const { item } = moved
   selected = item
   matchTree()
   for (const entry of pieces.keys()) if (pieces.get(entry).button) showName(entry)
@@ -485,7 +682,7 @@ function addToTree(item, group, nested) {
       event.preventDefault()
       openItem(item)
     }
-    if (isDelete(event) && selected === item) removeActor(item)
+    if (isDelete(event) && selected === item) removeItem(item)
   }
   button.onpointerdown = event => startCarrying(item, event)
   group.append(button)
@@ -542,33 +739,27 @@ function showProject(loaded) {
   project.keptText = everyText()
   find('#project-name').textContent = project.name
   for (const title of ['Assets', 'Actors', 'Scenes']) {
-    const group = document.createElement('details')
-    group.open = true
+    const group = document.createElement('div')
     group.dataset.title = title
-    const summary = element('summary', title === assets.name ? '' : title)
-    if (title === assets.name) {
-      // The name opens Assets. The sign beside it still folds the list.
-      const name = element('button', title)
-      name.onclick = event => {
-        event.preventDefault()
-        openItem(assets)
-        pieces.get(assets).view.open(null)
-      }
-      summary.append(name)
+    const heading = element(title === 'Assets' ? 'button' : 'span', title === 'Assets' ? assets.name : '')
+    if (title === 'Assets') {
+      heading.id = 'models'
+      heading.onclick = openModels
     }
-    group.append(summary)
+    group.append(heading)
     find('#tree').append(group)
   }
   matchTree()
+  showList('Scenes')
   workspace.classList.add('has-project')
   startHistory()
-  inspect(project.firstScene)
+  inspect(firstSceneOf(project) || null)
   showSaved()
 }
 
 // Save can be used while the project differs from its saved copy. An example has none until the first save.
 const saveButton = find('#save-project')
-const everyText = () => Object.values(projectTexts(project)).join('')
+const everyText = () => [...Object.values(projectTexts(project)), ...projectItems.filter(isAsset).map(asset => asset.number)].join('')
 let saving = false
 
 // A name counts from when its field is left.
@@ -619,7 +810,8 @@ async function saveProject() {
     const encoder = new TextEncoder()
     const texts = Object.entries(projectTexts(saved)).map(([path, words]) => [path, encoder.encode(words)])
     const id = saved.savedId || Date.now().toString(36) + Math.random().toString(36).slice(2)
-    await saveFiles(id, saved.name, { ...saved.models, ...Object.fromEntries(texts) })
+    const models = saved.items.filter(isAsset).map(asset => [asset.file, asset.bytes])
+    await saveFiles(id, saved.name, Object.fromEntries([...models, ...texts]))
     saved.savedId = id
     saved.keptText = text
     kept = true
@@ -697,6 +889,11 @@ function openItem(item) {
     find('#tabs').append(pieces.get(item).tab)
   }
   activate(item)
+}
+
+function openModels() {
+  openItem(assets)
+  pieces.get(assets).view.open(null)
 }
 
 // Reserve enough room for Stage even when both panels are expanded.

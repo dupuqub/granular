@@ -17,7 +17,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.48">
+    <img alt="" src="${example.image}?v=0.0.49">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -125,8 +125,7 @@ selectSection(false)
 listSaved()
 
 // Closing the question without an answer cancels.
-function askToSave() {
-  const dialog = find('#unsaved')
+function ask(dialog) {
   let answer = 'cancel'
   for (const button of dialog.querySelectorAll('button')) {
     button.onclick = () => {
@@ -142,7 +141,7 @@ function askToSave() {
 
 async function canLeaveProject() {
   if (!hasUnsaved()) return true
-  const answer = await askToSave()
+  const answer = await ask(find('#unsaved'))
   return answer === 'discard' || answer === 'save' && await saveProject()
 }
 

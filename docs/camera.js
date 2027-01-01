@@ -106,14 +106,15 @@ function projectedHull(points) {
 
 function edgeForward(camera, placement, point) {
   let best = null
-  for (const part of placement.shape.parts) {
-    const edges = hardEdges(part)
-    const v = part.positions
+  const { parts } = placement.shape
+  for (const part of parts.length ? parts : [null]) { // Without a model, its box has edges too.
+    const edges = part ? hardEdges(part) : boxEdges
+    const v = part?.positions
     const projected = []
 
     function vertex(i) {
       if (!projected[i]) {
-        const world = shapePoint(placement.matrix, v[3 * i], v[3 * i + 1], v[3 * i + 2])
+        const world = v ? shapePoint(placement.matrix, v[3 * i], v[3 * i + 1], v[3 * i + 2]) : placement.corners[i]
         projected[i] = { ...camera.project(world), forward: camera.forwardOf(world) }
       }
       return projected[i]

@@ -26,11 +26,24 @@
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
 #switcher { display: none; }
 .caption { color: var(--mint); margin-top: 12px; overflow-wrap: anywhere; }
-#tree summary { height: 32px; padding-inline: 14px; color: var(--muted); font-size: 12px; background: transparent; }
-#tree summary::before { content: '+'; margin-right: 9px; }
-#tree details[open] summary::before { content: '−'; }
-#tree button { padding: 8px 12px 8px 31px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
-#tree summary button { display: inline-block; width: auto; padding: 0; }
+#lists { display: flex; border-bottom: 1px solid var(--line); }
+#lists button { padding: 7px 0; flex: 1 1 auto; justify-content: center; font-size: 11px; color: var(--muted); }
+#lists [data-list][aria-pressed=true] { color: var(--mint); box-shadow: inset 0 -2px var(--mint); }
+#lists :is(#add, #remove) { flex: 0 0 24px; font-size: 15px; color: var(--mint); }
+#lists #add { border-left: 1px solid var(--line); }
+#lists #remove:disabled { color: #59616c; }
+.receiving { outline: 2px solid var(--mint); outline-offset: -2px; }
+#tree button { padding: 8px 12px 8px 14px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
+#tree #models { color: var(--muted); }
+#tree #models ~ button { padding-left: 30px; }
+#choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 50vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
+#choices button { width: 100%; padding: 8px 12px; font-size: 12px; }
+#choices button:is(:hover, :focus-visible) { background: #19322c; color: var(--mint); outline: 0; }
+@media(pointer: coarse) {
+  #lists button { padding: 12px 0; font-size: 12px; }
+  #lists :is(#add, #remove) { flex-basis: 46px; font-size: 18px; }
+  #choices button { padding: 13px 14px; }
+}
 #tree button[aria-pressed=true], #switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
 #workspace button:hover:enabled { color: var(--mint); }
 #open-item, #tabs button { font-size: 12px; padding: 9px 12px; }
@@ -71,7 +84,7 @@
   #dimensions button { padding: 0 14px; }
   .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 84px; }
 }
-#tree .nested { padding-left: 47px; }
+#tree .nested { padding-left: 30px; }
 #editor.has-scene { padding: 0; }
 .scene { height: 100%; display: flex; flex-direction: column; }
 .scene-picture { position: relative; flex: 1; min-height: 200px; overflow: hidden; }
@@ -140,6 +153,7 @@
 .row .cell input { padding: 0 2px 0 14px; appearance: textfield; }
 .cell input::-webkit-inner-spin-button, .cell input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .fact { flex: 1; min-width: 0; padding: 0 8px; background: #14181e; font: 12px/19px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.fact { display: block; text-align: left; color: var(--ink); background: #0e1216; }
 .fact i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1px solid var(--line); vertical-align: -1px; }
 .row input { min-width: 0; width: 100%; height: 100%; padding: 0 8px; background: #0e1216; color: var(--ink); font: 12px var(--mono); border: 0; border-radius: 0; text-overflow: ellipsis; }
 .row input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }

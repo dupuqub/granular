@@ -1,4 +1,4 @@
-// Undo and redo for the open project's data: names, values, main Actors, and which Actors each scene has.
+// Undo and redo for the open project's data: names, values, models, and which assets, main Actors, scenes and placed Actors there are.
 // Whatever changes the data calls recordStep once the change is finished, so a whole drag is one step.
 // Nothing here needs to know what kind of change it was.
 const mostSteps = 200
@@ -12,7 +12,7 @@ function sameValues(first, second) {
     keys.every(key => Object.hasOwn(second, key) && first[key] === second[key])
 }
 function sameEntry(first, second) {
-  return first.name === second.name && sameValues(first.values, second.values) &&
+  return first.name === second.name && first.file === second.file && first.shape === second.shape && sameValues(first.values, second.values) &&
     sameValues(first.actors || [], second.actors || [])
 }
 
@@ -20,7 +20,8 @@ function sameEntry(first, second) {
 function currentData() {
   const data = new Map()
   for (const item of projectItems.flatMap(item => [item, ...item.actors || []])) {
-    const entry = { name: item.name, values: { ...item.values }, actors: item.actors && [...item.actors] }
+    const { name, file, shape } = item
+    const entry = { name, file, shape, values: { ...item.values }, actors: item.actors && [...item.actors] }
     const before = recorded.get(item)
     data.set(item, before && sameEntry(before, entry) ? before : entry)
   }
@@ -44,22 +45,24 @@ function recordStep(item) {
   recorded = data
 }
 
-// Puts the data back and returns the item to select, or null when there is nothing to undo or redo.
+// Puts the data back and returns { item }, the one to select if any, or null when there is nothing to undo or redo.
 function moveInHistory(direction) {
   const step = steps[direction < 0 ? position - 1 : position]
   if (!step) return null
   position += direction
   recorded = direction < 0 ? step.before : step.after
-  for (const [item, { name, values, actors }] of recorded) {
+  for (const [item, { name, file, shape, values, actors }] of recorded) {
     item.name = name
+    if (shape) Object.assign(item, { file, shape })
     item.values = { ...values }
     if (actors) item.actors = [...actors]
   }
   // The list itself stays the same one, because the project holds it too.
   projectItems.splice(0, Infinity, ...[...recorded.keys()].filter(item => !item.main))
-  if (recorded.has(step.item)) return step.item
+  if (recorded.has(step.item)) return { item: step.item }
 
-  // The Actor is out of its scene now, so the scene is what changed.
+  // An Actor that is out of its scene now leaves the scene as what changed.
   const other = direction < 0 ? step.after : step.before
-  return [...other].find(([, entry]) => entry.actors?.includes(step.item))[0]
+  const scene = [...other].find(([, entry]) => entry.actors?.includes(step.item))?.[0]
+  return { item: recorded.has(scene) ? scene : null }
 }

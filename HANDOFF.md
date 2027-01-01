@@ -30,7 +30,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Workspace**
 
-1. Open the Planes project, then choose Assets in Project. Single-click Plane B. Stage stays on Assets while Vision shows Plane B, because selecting and opening are independent.
+1. Open the Planes project, then choose Assets and Models in Project. Go to Scenes and single-click Plane B. Stage stays on Models while Vision shows Plane B, because selecting and opening are independent.
 2. Close both tabs. The lobby returns and the project stays loaded. Reloading the page discards every edit that wasn't saved and starts empty.
 3. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
 
@@ -47,7 +47,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag the selected plane itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
 5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
-6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Its main object stays, even when no Actor uses it. Delete in a Vision field only edits the text.
+6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Delete in a Vision field only edits the text.
 
 **Adding Actors to a scene**
 
@@ -59,7 +59,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Undo and redo**
 
-1. Move an Actor, resize it, change a value or a name in Vision, or add, duplicate or delete an Actor. Ctrl Z takes back the last change, and Ctrl Shift Z does it again. Each one selects what changed.
+1. Move an Actor, resize it, change a value or a name in Vision, import a model, or make, place, duplicate or delete anything. Ctrl Z takes back the last change, and Ctrl Shift Z does it again. Each one selects what changed.
 2. A whole drag is one step. So is everything done in one Vision field until Enter or until you leave it. Changes to main objects count too.
 3. While a field has unfinished typing, Ctrl Z edits its text.
 4. Save doesn't clear the steps. Undoing past it lights Save up again. Opening a project clears them, and so does reloading the page.
@@ -71,12 +71,19 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Pan or zoom, then turn with the bird. The view turns around what is in the middle of the picture.
 4. Press F, or double-click anywhere in the scene, to see everything again.
 
-**Assets, for what a 3D file holds**
+**Project's three lists**
 
-1. Project lists Assets (the .glb files), Actors (the main Actors made with them) and Scenes (the placed Actors).
-2. Choose Assets. Every model is in a box that keeps turning, with how many Actors use it.
-3. Choose crow.glb: it takes the whole Stage, standing still, and the tab says Assets / crow.glb. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Assets, or Assets in Project, goes back to the boxes.
-4. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color. Nothing there can be edited.
+1. Assets, Actors and Scenes are tabs in Project, and one list shows at a time. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
+2. + in Assets imports .glb files from the computer. Dropping files on Project does the same. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
+3. + in Actors asks for a model, or None. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
+4. + in Scenes makes an empty scene and opens it.
+5. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
+
+**Models, for what a 3D file holds**
+
+1. In Assets, models sit under Models. Other kinds of file will get their own heading when Granular can use them. Choose Models. Every model is in a box that keeps turning, with how many Actors use it.
+2. Choose crow.glb: it takes the whole Stage, standing still, and the tab says Models / crow.glb. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Models goes back to the boxes.
+3. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color. Nothing there can be edited.
 
 **Actors, for references**
 
@@ -98,6 +105,7 @@ scenes/planes.json   placed references: which main object, position, and only wh
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
+- An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
@@ -172,7 +180,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
 | [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
-| [assets.js](docs/assets.js) | Assets in Stage: every model in a box, and the open one alone |
+| [assets.js](docs/assets.js) | Models in Stage: every model in a box, and the open one alone |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
 | [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |

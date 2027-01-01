@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.48">
-  <link rel="stylesheet" href="style.css?v=0.0.48">
-  <script src="storage.js?v=0.0.48" defer></script>
-  <script src="lobby.js?v=0.0.48" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.48">
-  <script src="glb.js?v=0.0.48" defer></script>
-  <script src="shape.js?v=0.0.48" defer></script>
-  <script src="project.js?v=0.0.48" defer></script>
-  <script src="references.js?v=0.0.48" defer></script>
-  <script src="history.js?v=0.0.48" defer></script>
-  <script src="camera.js?v=0.0.48" defer></script>
-  <script src="text.js?v=0.0.48" defer></script>
-  <script src="render.js?v=0.0.48" defer></script>
-  <script src="log.js?v=0.0.48" defer></script>
-  <script src="bird.js?v=0.0.48" defer></script>
-  <script src="arrows.js?v=0.0.48" defer></script>
-  <script src="scene.js?v=0.0.48" defer></script>
-  <script src="assets.js?v=0.0.48" defer></script>
-  <script src="workspace.js?v=0.0.48" defer></script>
-  <script src="version.js?v=0.0.48" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.49">
+  <link rel="stylesheet" href="style.css?v=0.0.49">
+  <script src="storage.js?v=0.0.49" defer></script>
+  <script src="lobby.js?v=0.0.49" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.49">
+  <script src="glb.js?v=0.0.49" defer></script>
+  <script src="shape.js?v=0.0.49" defer></script>
+  <script src="project.js?v=0.0.49" defer></script>
+  <script src="references.js?v=0.0.49" defer></script>
+  <script src="history.js?v=0.0.49" defer></script>
+  <script src="camera.js?v=0.0.49" defer></script>
+  <script src="text.js?v=0.0.49" defer></script>
+  <script src="render.js?v=0.0.49" defer></script>
+  <script src="log.js?v=0.0.49" defer></script>
+  <script src="bird.js?v=0.0.49" defer></script>
+  <script src="arrows.js?v=0.0.49" defer></script>
+  <script src="scene.js?v=0.0.49" defer></script>
+  <script src="assets.js?v=0.0.49" defer></script>
+  <script src="workspace.js?v=0.0.49" defer></script>
+  <script src="version.js?v=0.0.49" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -66,7 +66,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.48</button>
+      <button id="version" disabled>v0.0.49</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -77,7 +77,12 @@
       <h2>Project</h2>
       <div class="pane">
         <div id="project-name" class="caption"></div>
+        <div id="lists" role="group" aria-label="What Project lists">
+          <button data-list="Assets">Assets</button><button data-list="Actors">Actors</button><button data-list="Scenes">Scenes</button>
+          <button id="add">+</button><button id="remove">−</button>
+        </div>
         <div id="tree"></div>
+        <input id="import" type="file" accept=".glb" multiple hidden>
       </div>
     </aside>
     <div class="split" role="separator" tabindex="0" aria-label="Project width" aria-orientation="vertical"></div>
@@ -155,6 +160,18 @@
       </div>
     </article>
   </dialog>
+  <dialog id="deleting" aria-labelledby="deleting-title">
+    <article>
+      <h2 id="deleting-title"></h2>
+      <p></p>
+      <ul></ul>
+      <div class="actions">
+        <button value="delete">Delete</button>
+        <button value="cancel">Cancel</button>
+      </div>
+    </article>
+  </dialog>
+  <div id="choices" popover></div>
   <dialog id="shortcuts" aria-labelledby="keys-title">
     <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
     <article>
@@ -168,7 +185,7 @@
         <dt>Redo <kbd>Ctrl Shift Z</kbd></dt>
         <dt>Show the whole scene <kbd>F</kbd></dt>
         <dt>Duplicate the selected Actor <kbd>Ctrl D</kbd></dt>
-        <dt>Delete the selected Actor <kbd>Del</kbd></dt>
+        <dt>Delete what is selected <kbd>Del</kbd></dt>
         <dt>Keyboard shortcuts <kbd>?</kbd></dt>
         <dt>Close dialog or menu <kbd>Esc</kbd></dt>
       </dl>

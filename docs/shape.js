@@ -7,6 +7,12 @@ function shapePoint(m, x, y, z) {
   return [0, 1, 2].map(i => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12])
 }
 
+// What an Actor without a model has: one meter of room in every direction, and nothing to draw.
+const emptyShape = { parts: [], meshes: [], materials: [], box: { min: [-.5, -.5, -.5], max: [.5, .5, .5] } }
+
+// Pairs of corners, as placeShape orders them.
+const boxEdges = new Uint32Array([0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7])
+
 function boxCenter(placement) {
   const { corners } = placement
   return corners[0].map((value, i) => (value + corners[7][i]) / 2)
