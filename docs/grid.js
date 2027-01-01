@@ -49,7 +49,7 @@ function createGridDrawing(gl) {
       vec3 color = vec3(.72, .78, .86);
       float alpha = max(thin, thick);
 
-      // The world's own axes, each half in the color of the bird's side that it points to.
+      // The world's own axes, each half in the color of the ball's side that it points to.
       if (abs(at) < 1e-6) {
         int a = axis == 0 ? 2 : 0, b = axis == 1 ? 2 : 1;
         vec2 on = clamp(pixels * .75 + .5 - abs(place.yx) / max(slope.yx, vec2(1e-9)), 0., 1.) * .85;
@@ -73,7 +73,7 @@ function createGridDrawing(gl) {
   const names = ['look', 'right', 'up', 'near', 'reach', 'shrink', 'depthRow', 'pixels', 'plus', 'minus', 'axis', 'at', 'cell', 'strength']
   const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]))
   const vao = gl.createVertexArray()
-  const colorsOf = names => names.flatMap(name => toRgb(sideColors[name]))
+  const colorsToward = sign => [0, 1, 2].flatMap(axis => sideColor(axis, sign))
 
   // Each grid is { axis, at, cell, strength }: what it doesn't spread along, where on it, and its cell size.
   return function drawGrids(grids, camera, matrix) {
@@ -85,8 +85,8 @@ function createGridDrawing(gl) {
     gl.uniform1f(uniforms.shrink, camera.shrink)
     gl.uniform4f(uniforms.depthRow, matrix[2], matrix[6], matrix[10], matrix[14])
     gl.uniform1f(uniforms.pixels, devicePixelRatio)
-    gl.uniform3fv(uniforms.plus, colorsOf(['left', 'up', 'front']))
-    gl.uniform3fv(uniforms.minus, colorsOf(['right', 'down', 'back']))
+    gl.uniform3fv(uniforms.plus, colorsToward(1))
+    gl.uniform3fv(uniforms.minus, colorsToward(-1))
     for (const { axis, at, cell, strength } of grids) {
       // Lines less than 4 pixels apart would fill the picture, so only every tenth, hundredth and so on is drawn.
       const skipped = Math.max(0, Math.ceil(Math.log10(4 / (cell * camera.scale))))

@@ -41,10 +41,10 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. Choose 3D at the right of the Stage header, then drag or use the arrow keys. The planes sit at z 0, 1, 2 and 3, so none of them are in contact.
 3. Select a plane and change its Z. It moves to another depth.
 
-**Bird and arrows, for direction and placement**
+**Ball and arrows, for direction and placement**
 
-1. Open the Planes project. The bird in the corner turns with the camera: red looks front, orange back, green up, blue down (with lighter blue legs and feet), white to its left (x grows) and yellow to its right.
-2. Drag the bird to turn the view, or click one of its sides to look from there. Clicking the side you already face goes to the opposite one. From 2D, either one goes to 3D.
+1. Open the Planes project. The ball in the corner turns with the camera. Red is x, green is y and blue is z, as in other 3D software. The negative sides are darker, and each side has its label, from +X to −Z. Seen from the front, +X is at the right, +Y at the top and +Z faces you.
+2. Drag the ball to turn the view, or click one of its sides to look from there. Straight on, the four sides around the middle show as strips along the rim. A click just outside the rim counts too. Clicking the side you already face goes to the opposite one. From 2D, either one goes to 3D.
 3. Click a plane in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag the selected plane itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
 5. Drag an arrow to move the plane along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
@@ -69,13 +69,13 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 1. Hold the middle button and drag to pan, in 2D or 3D. What you grabbed stays under the pointer.
 2. Turn the wheel to zoom toward the pointer. On a touch screen, two fingers pan and pinch to zoom.
-3. Pan or zoom, then turn with the bird. The view turns around what is in the middle of the picture.
+3. Pan or zoom, then turn with the ball. The view turns around what is in the middle of the picture.
 4. Press F, or double-click anywhere in the scene, to see everything again.
 
 **Grids**
 
 1. Open the Planes scene. The grid's button, beside 2D | 3D, turns it on and off. 2D shows the front (x and y). 3D starts with the floor (x and z), and the arrow beside the button opens a menu that also offers the front and the side.
-2. The lines through zero have the bird's colors. Each half of an axis has the color of the side it goes toward.
+2. The lines through zero have the ball's colors. The negative half of each is darker.
 3. Type any cell size above zero, in meters, or use the shortcuts 0.1, 1 and 10. Every tenth line is stronger. An empty field or zero goes back to the last size.
 4. Type 0.001. Lines too close to see are skipped ten at a time, and come back when you zoom in. The number stays as typed.
 5. Select a plane and choose Selected beside Through. The grid passes through that Actor's position, and follows it while it is dragged.
@@ -144,7 +144,6 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material's base color, opacity and single or double side.
 - Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: textures, vertex colors, glowing or cut-out materials, skeletons, animations, shape keys, compression, lights and unknown extensions.
 - Roughness and metalness are ignored, so metal looks like matte paint under the light in Assets. A material marked unlit (KHR_materials_unlit) always shows its plain color.
-- The corner bird is drawn from docs/bird.glb, a copy of the sample's crow.glb, so editing the sample never changes the editor. To change both, replace both files.
 
 ## Provisional choices in the code
 
@@ -156,7 +155,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because dupuqub asked for them to turn continuously and has animations off. An open model stays still, as dupuqub decided. Only boxes on screen are drawn.
 
 - A higher z is closer to the camera when it looks from the front.
-- Each arrow has the color of the bird's side it points to, instead of the usual red, green and blue for x, y and z. `sideColors` in bird.js holds the colors for both.
+- x is red, y is green and z is blue on the ball, the arrows and the grid's zero lines. `axisColors` in ball.js holds them for all three.
 - Where the camera is isn't part of the project. A scene opens showing everything.
 - Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
 - Dragging an Actor itself moves it along two of the world's axes. A face that lines up with the world slides along itself. Any other face, or one seen almost edge-on, uses the two axes that face the viewer most.
@@ -172,7 +171,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
 - On narrow screens, one tap in Project opens a scene, and switches to Vision for anything else. Tapping what is already selected opens it.
 - Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
-- Each open scene has two WebGL pictures, one for its bird. Assets has three, however many boxes it shows. An open main Actor has two, freed when its tab closes. Many open scenes at once will need to share.
+- Each open scene has one WebGL picture. Assets has two, however many boxes it shows. An open main Actor has one, freed when its tab closes. Many open scenes at once will need to share.
 
 ## Known problems
 
@@ -199,8 +198,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
 | [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
 | [grid-menu.js](docs/grid-menu.js) | The grid's settings, its button and its menu, and which grids a view gets |
-| [bird.js](docs/bird.js) | The bird that shows direction, and the color of each side |
-| [bird.glb](docs/bird.glb) | The bird's model. Its materials are named after the sides in `sideColors` |
+| [ball.js](docs/ball.js) | The ball that shows direction, and the color of each axis |
+| [extras/](extras) | Things Granular no longer uses, such as the bird that used to be in the corner. Nothing loads them |
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
 | [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |

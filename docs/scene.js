@@ -12,9 +12,9 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   const overlay = picture.querySelector('.scene-arrows')
   const context = overlay.getContext('2d')
   const draw = createRenderer(canvas)
-  const bird = createBird({ turn, lookFrom })
-  bird.root.classList.add('scene-bird')
-  picture.append(bird.root)
+  const ball = createBall({ turn, lookFrom })
+  ball.root.classList.add('scene-ball')
+  picture.append(ball.root)
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const defaultTilt = { yaw: -.6, pitch: .35 }
@@ -25,8 +25,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     back: { yaw: Math.PI, pitch: 0, opposite: 'front' },
     up: { yaw: 0, pitch: quarterTurn, opposite: 'down' },
     down: { yaw: 0, pitch: -quarterTurn, opposite: 'up' },
-    left: { yaw: -quarterTurn, pitch: 0, opposite: 'right' },
-    right: { yaw: quarterTurn, pitch: 0, opposite: 'left' }
+    right: { yaw: -quarterTurn, pitch: 0, opposite: 'left' }, // Where x grows.
+    left: { yaw: quarterTurn, pitch: 0, opposite: 'right' }
   }
 
   let targetDepth = firstDepth
@@ -105,7 +105,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     context.setTransform(overlay.width / width, 0, 0, overlay.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
     drawArrows(context, parts)
-    bird.draw(camera)
+    ball.draw(camera)
 
     if (view.depth !== targetDepth || glide || travel || zooming) queueDraw()
   }

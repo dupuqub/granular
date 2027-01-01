@@ -146,14 +146,14 @@ function arrowParts(placement, camera, hot) {
   }
 
   const arrows = [
-    makeArrow(0, 'position.x', sideColors.left, 'scale.x'),
-    makeArrow(1, 'position.y', sideColors.up, 'scale.y'),
-    makeArrow(2, 'position.z', sideColors.front, 'scale.z')
+    makeArrow(0, 'position.x', axisColors[0], 'scale.x'),
+    makeArrow(1, 'position.y', axisColors[1], 'scale.y'),
+    makeArrow(2, 'position.z', axisColors[2], 'scale.z')
   ]
   if (rotated) {
-    arrows.push(makeSquare(0, 'scale.x', sideColors.left))
-    arrows.push(makeSquare(1, 'scale.y', sideColors.up))
-    arrows.push(makeSquare(2, 'scale.z', sideColors.front))
+    arrows.push(makeSquare(0, 'scale.x', axisColors[0]))
+    arrows.push(makeSquare(1, 'scale.y', axisColors[1]))
+    arrows.push(makeSquare(2, 'scale.z', axisColors[2]))
   }
   arrows.sort((first, second) => first.closer - second.closer)
   return arrows.flatMap(arrow => arrow.parts)
