@@ -6,7 +6,7 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
   const shelf = document.createElement('div')
   shelf.className = 'gallery-cards'
   const stand = { actors: [] } // The open main object, on its own. Empty while the boxes show.
-  const model = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1 })
+  const model = createSceneView(stand, { select() {}, changed() {}, depthChanged, depth: 1, lit: true })
   const back = document.createElement('button')
   back.textContent = '← Gallery'
   back.onclick = () => {
@@ -115,7 +115,7 @@ function createGalleryView(mains, { choose, changed, depthChanged }) {
       const { clientWidth: width, clientHeight: height } = canvas
       if (!fit || !width || !height) return
       const yaw = still.matches ? -.6 : performance.now() % wholeTurn / wholeTurn * 2 * Math.PI
-      draw([placement], { depth: 1, pitch: .25, yaw, ...fit }, null, { width, height })
+      draw([placement], { depth: 1, pitch: .25, yaw, ...fit }, null, { bounds: { width, height }, lit: true })
       if (canvas.width !== painter.width) canvas.width = painter.width
       if (canvas.height !== painter.height) canvas.height = painter.height
       picture.drawImage(painter, 0, 0)

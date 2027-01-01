@@ -115,21 +115,47 @@ function createRenderer(canvas) {
 
   addShader(gl.VERTEX_SHADER, `#version 300 es
     in vec3 position;
+    in vec3 normal;
     uniform mat4 camera;
     uniform mat4 model;
-    void main() { gl_Position = camera * (model * vec4(position, 1.0)); }`)
+    uniform mat3 turn;
+    out vec3 facing;
+    void main() {
+      gl_Position = camera * (model * vec4(position, 1.0));
+      facing = turn * normal;
+    }`)
   addShader(gl.FRAGMENT_SHADER, `#version 300 es
-    precision mediump float;
+    precision highp float;
+    in vec3 facing;
     uniform vec4 color;
+    uniform vec3 light; // The direction toward the light. Zero leaves colors as they are.
     out vec4 pixel;
-    void main() { pixel = vec4(color.rgb * color.a, color.a); }`)
+
+    // Light adds up in linear color, which is not how screens store it.
+    vec3 toLinear(vec3 c) {
+      return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c));
+    }
+    vec3 toScreen(vec3 c) {
+      return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
+    }
+
+    void main() {
+      vec3 shown = color.rgb;
+      float size = length(facing);
+      if (light != vec3(0.) && size > 0.) {
+        float toward = dot(facing / size, light) * (gl_FrontFacing ? 1. : -1.);
+        shown = toScreen(toLinear(shown) * (.3 + .7 * max(toward, 0.)));
+      }
+      pixel = vec4(shown * color.a, color.a);
+    }`)
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  const [cameraUniform, model, color] = ['camera', 'model', 'color']
+  const [cameraUniform, model, turn, color, light] = ['camera', 'model', 'turn', 'color', 'light']
     .map(name => gl.getUniformLocation(program, name))
 
   const position = gl.getAttribLocation(program, 'position')
+  const normal = gl.getAttribLocation(program, 'normal')
   const buffers = new WeakMap()
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -161,6 +187,10 @@ function createRenderer(canvas) {
     if (!buffers.has(part)) {
       const { vao } = vertices()
       gl.bufferData(gl.ARRAY_BUFFER, part.positions, gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ARRAY_BUFFER, part.normals, gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(normal)
+      gl.vertexAttribPointer(normal, 3, gl.FLOAT, false, 0, 0)
       const triangles = elements(part.indices)
       buffers.set(part, { vao, triangles, lines: new Map() })
     }
@@ -194,9 +224,23 @@ function createRenderer(canvas) {
     return Math.abs(dot3(axis, delta)) < .001
   }
 
-  function drawParts(placement, camera, transparent, wireframe) {
+  // The Gallery's light stays above the viewer's left shoulder, however the view turns.
+  function lightFrom({ right, up, near }) {
+    const direction = [0, 1, 2].map(axis => -.45 * right[axis] + .6 * up[axis] + .66 * near[axis])
+    const length = Math.hypot(...direction)
+    return direction.map(value => value / length)
+  }
+
+  // Normals lean the other way when a shape is stretched. Multiplying by the other two scales
+  // does that without dividing, so a scale of zero is fine.
+  function normalMatrix({ axes, scale: [x, y, z] }) {
+    return [y * z, x * z, x * y].flatMap((stretch, axis) => axes[axis].map(value => value * stretch))
+  }
+
+  function drawParts(placement, camera, transparent, { wireframe, lit }) {
     const { shape, matrix } = placement
     gl.uniformMatrix4fv(model, false, matrix)
+    gl.uniformMatrix3fv(turn, false, normalMatrix(placement))
     const side = edgeOn(placement, camera)
     for (const part of shape.parts) {
       const material = shape.materials[part.material]
@@ -207,10 +251,12 @@ function createRenderer(canvas) {
       else gl.enable(gl.CULL_FACE)
       const fill = toRgb(material.color)
       gl.uniform4f(color, ...fill, material.opacity)
+      if (lit && !material.unlit) gl.uniform3fv(light, lightFrom(camera))
       gl.enable(gl.POLYGON_OFFSET_FILL)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles)
       gl.drawElements(gl.TRIANGLES, part.indices.length, gl.UNSIGNED_INT, 0)
       gl.disable(gl.POLYGON_OFFSET_FILL)
+      gl.uniform3f(light, 0, 0, 0)
 
       // A plane seen edge-on has no fill left to see, so a line in its own color keeps it visible.
       if (side) drawLines(part, hardEdges, fill)
@@ -265,14 +311,14 @@ function createRenderer(canvas) {
     return { width, height }
   }
 
-  function draw(placements, view, outlined, bounds, wireframe = false) {
-    const { width, height } = fitCanvas(bounds)
+  function draw(placements, view, outlined, options = {}) {
+    const { width, height } = fitCanvas(options.bounds)
     const camera = createCamera(view, width, height)
     gl.uniformMatrix4fv(cameraUniform, false, depthMatrix(placements, camera))
 
     const transparent = []
     for (const placement of placements) {
-      drawParts(placement, camera, false, wireframe)
+      drawParts(placement, camera, false, options)
       const { parts, materials } = placement.shape
       if (parts.some(part => materials[part.material].seeThrough)) transparent.push(placement)
     }
@@ -280,7 +326,7 @@ function createRenderer(canvas) {
     gl.depthMask(false)
     if (outlined && placements.includes(outlined) && !transparent.includes(outlined)) drawSelection(outlined)
     for (const placement of drawingOrder(transparent, camera)) {
-      drawParts(placement, camera, true, wireframe)
+      drawParts(placement, camera, true, options)
       if (placement === outlined) drawSelection(placement)
     }
     gl.depthMask(true)

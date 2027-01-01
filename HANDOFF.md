@@ -2,7 +2,7 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes and a Gallery. There is no movement, step order, behavior, light, texture or saving. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+What works now is a workspace with Project, Stage and Vision that opens empty, a loader for project folders and their 3D files, and one sample project with a scene of still planes and a Gallery. There is no movement, step order, behavior, texture or saving, and only the Gallery has a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
 
 ## See what works
 
@@ -80,12 +80,13 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 - It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material's base color, opacity and single or double side.
 - Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: textures, vertex colors, glowing or cut-out materials, skeletons, animations, shape keys, compression, lights and unknown extensions.
-- Roughness and metalness are ignored, because they do nothing without lights.
+- Roughness and metalness are ignored, so metal looks like matte paint under the Gallery's light. A material marked unlit (KHR_materials_unlit) always shows its plain color.
 - The corner bird is drawn from docs/bird.glb, a copy of the sample's crow.glb, so editing the sample never changes the editor. To change both, replace both files.
 
 ## Provisional choices in the code
 
-- Without lights, every material shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
+- The Gallery has one white light, above the viewer's left shoulder, in its boxes and on an open model. It turns with the view, so what you look at is always lit. There are no shadows. Colors look a little darker than the file's where a face turns away from it.
+- Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.

@@ -1,5 +1,5 @@
 // Shows a scene's actors in Stage. setDepth(0) is flat and setDepth(1) has perspective.
-function createSceneView(scene, { select, changed, depthChanged, depth: firstDepth = 0 }) {
+function createSceneView(scene, { select, changed, depthChanged, depth: firstDepth = 0, lit = false }) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
@@ -95,7 +95,7 @@ function createSceneView(scene, { select, changed, depthChanged, depth: firstDep
     }
     advanceView()
 
-    const { camera } = draw(placements, view, outlined, undefined, wireframe)
+    const { camera } = draw(placements, view, outlined, { wireframe, lit })
     const parts = outlined ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 

@@ -196,7 +196,7 @@ function glbMaterial(m, i, bad) {
   const color = '#' + glbHex(c[0]) + glbHex(c[1]) + glbHex(c[2])
   const seeThrough = m.alphaMode === 'BLEND'
   const name = m.name || `Material ${i + 1}`
-  return { name, color, opacity: seeThrough ? c[3] : 1, seeThrough, doubleSided: m.doubleSided === true }
+  return { name, color, opacity: seeThrough ? c[3] : 1, seeThrough, doubleSided: m.doubleSided === true, unlit: !!m.extensions?.KHR_materials_unlit }
 }
 
 function glbData(g, id, index = false) {
