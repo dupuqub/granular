@@ -83,7 +83,7 @@
           <summary>View</summary>
           <div>
             <button id="toggle-timeline" aria-pressed="true">Step timeline <small>On</small></button>
-            <button id="maximize-stage" disabled>Maximize Stage</button>
+            <button id="maximize-stage" disabled>Maximize Stage<small>F10</small></button>
             <button id="fullscreen">Fullscreen <small>F11</small></button>
             <button disabled>Collision overlay <small>WIP</small></button>
           </div>
@@ -130,7 +130,7 @@
       <div class="stage-head">
         <h2>Stage</h2>
         <div id="game" class="segments" hidden>
-          <button id="play" aria-pressed="false" aria-label="Play" title="Play"><svg aria-hidden="true"><use href="#start"/></svg></button><button id="pause" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="step-back" aria-label="Step back" title="Step back (F9)" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m18 5-9 7 9 7zM5 5v14"/></svg></button><button id="next-step" aria-label="Next step" title="Next step (F10)" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 5 9 7-9 7zM19 5v14"/></svg></button><span id="step-number" title="Step" hidden></span><button id="show-logic" aria-pressed="false" aria-label="Logic" title="Logic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h8v6H2zM14 14h8v6h-8zM10 7h7v7"/></svg></button>
+          <button id="play" aria-pressed="false" aria-label="Play" title="Play (F7)"><svg aria-hidden="true"><use href="#start"/></svg></button><button id="pause" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="step-back" aria-label="Step back" title="Step back (F6)" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m18 5-9 7 9 7zM5 5v14"/></svg></button><button id="next-step" aria-label="Next step" title="Next step (F8)" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 5 9 7-9 7zM19 5v14"/></svg></button><span id="step-number" title="Step" hidden></span><button id="show-logic" aria-pressed="false" aria-label="Logic" title="Logic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h8v6H2zM14 14h8v6h-8zM10 7h7v7"/></svg></button>
         </div>
         <div id="grids" class="segments" hidden>
           <button data-grid="on" aria-label="Grid" title="Grid"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button><button popovertarget="grid-menu" aria-label="Grid settings" title="Grid settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -255,6 +255,11 @@
         <dt>Save project <kbd>Ctrl S</kbd></dt>
         <dt>Undo <kbd>Ctrl Z</kbd></dt>
         <dt>Redo <kbd>Ctrl Shift Z</kbd></dt>
+        <dt>Step back <kbd>F6</kbd></dt>
+        <dt>Play / Pause / Continue <kbd>F7</kbd></dt>
+        <dt>Step forward <kbd>F8</kbd></dt>
+        <dt>Maximize or restore Stage <kbd>F10</kbd></dt>
+        <dt>Browser fullscreen <kbd>F11</kbd></dt>
         <dt>Show the whole scene <kbd>F</kbd></dt>
         <dt>Reset the view <kbd>Home</kbd></dt>
         <dt>Duplicate the selected Actor <kbd>Ctrl D</kbd></dt>

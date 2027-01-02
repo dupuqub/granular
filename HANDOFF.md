@@ -12,7 +12,7 @@ As of v0.0.111, on 2 January 2027.
 
 **Doesn't exist yet:** collision, Pick, families, values of the Game or of a Scene, boxes that load, wait or run once, changing cameras during a game, chance, sound, images, and a game that runs outside the editor.
 
-**Key picker:** Click a key to record it, or use the chevron to search and choose Escape and other keys. Escape cancels recording. During Play a focused scene consumes cancelable keyboard shortcuts. Tab moves focus unless bound, and F8–F10 retain their playback actions unless bound in the scene's Step. Use the mouse for playback when those keys belong to the game. Browser and OS reserved shortcuts may still take precedence.
+**Key picker:** Click a key to record it, or use the chevron to search and choose Escape and other keys. Escape cancels recording. During Play a focused scene consumes cancelable keyboard shortcuts. Tab moves focus unless bound, and F6–F8 and F10 retain their editor actions unless bound in the scene's Step. Use the mouse for playback when those keys belong to the game. Browser and OS reserved shortcuts may still take precedence.
 
 **Astra input test:** Open playground.html and create Astra inputs. Select Hero in Room and play. Press Space to raise Tower and increment presses once. Holding does not increment it again. Release lowers Tower and increments releases. A tap between steps registers all three key conditions for one step. The Step order decides what happens last. Repeated events from the OS are ignored. Losing focus releases held keys. Back and Next replay the recorded transitions.
 
@@ -221,7 +221,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. Step is there already. Everything in its list runs in every step, in that order, and then the picture is drawn. + on Step, or in the corner, makes a box and adds it. Type its name. Drag the lines to change the order, and click one to go to its box. The number on Step is how many steps there are in a second.
 3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and choose Hero, then position, then x. Each choice opens the next short list. Click one part of a finished path to change only that part. Typing narrows the list, and a dot or Enter takes the marked option.
    When there are several Heroes, All or one of their IDs comes after the name, and pointing at an ID outlines that one. Hero.position.x is every Hero, later ones too, and Hero 3.position.x is only that one.
-4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another scene's tab stops it too. Pause (F8) stays on a finished step, and Next step (F10) does exactly one, with the keys held then: hold → and press F10. The number beside them counts the steps. What ran in the last step is lit: blocks, the exits they left through, their lines, and the boxes in the Step. While the game runs they are lit the same way, for all the steps one picture shows.
+4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another scene's tab stops it too. Pause (F7) stays on a finished step, and Next step (F8) does exactly one, with the keys held then: hold → and press F8. The number beside them counts the steps. What ran in the last step is lit: blocks, the exits they left through, their lines, and the boxes in the Step. While the game runs they are lit the same way, for all the steps one picture shows.
 5. During Play, Vision shows the selected Actor's values as they change. Stop puts them back.
 6. The boxes belong to the project, so another scene's Step can have the same ones. Changing a box changes it everywhere. One that this scene's Step doesn't have is faded and doesn't run. Right click a line of the Step to take it out.
 7. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
@@ -255,7 +255,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Pause, next step and step back**
 
-1. Pause with F8. F9 goes back a step and F10 goes on, and holding either one repeats it. Values, Stage, the blocks that light up and the number are all from that step. After going back the number says 7 / 12: the next steps only repeat the keys they had, up to 12. Hold other keys and the 12 is crossed out, because the next step starts something new from 7. Continue does too. It goes back ten seconds at most. Change a block after going back, and the same keys show what it would have done.
+1. Pause with F7. F6 goes back a step and F8 goes on, and holding either one repeats it. Values, Stage, the blocks that light up and the number are all from that step. After going back the number says 7 / 12: the next steps only repeat the keys they had, up to 12. Hold other keys and the 12 is crossed out, because the next step starts something new from 7. Continue does too. It goes back ten seconds at most. Change a block after going back, and the same keys show what it would have done.
 
 ## Project folder
 
@@ -376,4 +376,4 @@ Pick narrows a type by inclusive 3D distance in metres from a placed Actor. Radi
 
 ## Astra · View and replay
 
-View toggles the Step timeline during play, maximizes Stage, or requests document fullscreen. F11 stays with the browser. The slider and endpoint buttons pause and seek directly within the retained ten seconds. Seeking preserves future snapshots until Continue or a changed next step.
+View toggles the Step timeline during play, maximizes Stage (F10), or requests document fullscreen. F11 stays with the browser. The slider and endpoint buttons pause and seek directly within the retained ten seconds. Seeking preserves future snapshots until Continue or a changed next step.

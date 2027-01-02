@@ -200,7 +200,7 @@ function gameKey(event) {
   const { target } = event
   if (!target.matches?.('canvas[aria-label="Scene view"]') || find('dialog[open], [popover]:popover-open, details[open]')) return
   const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
-  if (plain && ['F8', 'F9', 'F10'].includes(event.code) && !gameBinds(event.code)) return
+  if (plain && ['F6', 'F7', 'F8', 'F10'].includes(event.code) && !gameBinds(event.code)) return
   if (event.key === 'Tab' && !gameBinds('Tab') && !event.ctrlKey && !event.altKey && !event.metaKey) return
   if (event.type === 'keydown' && event.code && !event.repeat && !heldKeys.has(event.code)) {
     heldKeys.add(event.code)

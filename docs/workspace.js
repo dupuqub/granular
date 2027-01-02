@@ -287,7 +287,7 @@ timelineMenu.onclick = () => {
 const maximizeStage = find('#maximize-stage')
 function stageSize(maximized) {
   workspace.classList.toggle('maximized', maximized)
-  maximizeStage.textContent = maximized ? 'Restore Stage' : 'Maximize Stage'
+  maximizeStage.firstChild.textContent = maximized ? 'Restore Stage' : 'Maximize Stage'
   if (maximized) showZone('stage')
 }
 maximizeStage.onclick = () => {
@@ -342,7 +342,7 @@ function stop() {
 }
 function showPlaying() {
   const label = playing ? 'Stop' : 'Play'
-  playButton.title = label
+  playButton.title = playing ? label : 'Play (F7)'
   playButton.setAttribute('aria-label', label)
   playButton.setAttribute('aria-pressed', !!playing)
   playButton.querySelector('use').setAttribute('href', playing ? '#stop' : '#start')
@@ -351,7 +351,7 @@ function showPlaying() {
   for (const part of [pauseButton, backButton, nextButton, stepNumber]) part.hidden = !playing
   timeline.hidden = !playing || !timelineOn
   const pauseLabel = playing?.paused ? 'Continue' : 'Pause'
-  pauseButton.title = `${pauseLabel} (F8)`
+  pauseButton.title = `${pauseLabel} (F7)`
   pauseButton.setAttribute('aria-label', pauseLabel)
   pauseButton.setAttribute('aria-pressed', !!playing?.paused)
 }
@@ -372,13 +372,19 @@ backButton.onclick = stepBack
 nextButton.onclick = nextStep
 // The keyboard stays with the game, so a key can be held while these are clicked.
 for (const button of [pauseButton, backButton, nextButton]) button.onpointerdown = event => event.preventDefault()
-// The focused game gets first choice of F8, F9 and F10. Holding one for steps goes on, step after step.
+// A focused game's bindings take priority. Only the two step keys repeat.
 window.addEventListener('keydown', event => {
-  const work = { F8: pauseGame, F9: stepBack, F10: nextStep }[event.key]
-  if (!work || !playing || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || find('dialog[open]')) return
+  if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || find('dialog[open]')) return
+  const key = event.key
+  let work
+  if (key === 'F10' && !maximizeStage.disabled) work = maximizeStage.onclick
+  if (key === 'F7' && sceneOf(active)?.actors) work = playing ? pauseGame : play
+  if (key === 'F6' && playing) work = stepBack
+  if (key === 'F8' && playing) work = nextStep
+  if (!work) return
   event.preventDefault()
   event.stopImmediatePropagation()
-  if (!event.repeat || work !== pauseGame) work()
+  if (!event.repeat || work === stepBack || work === nextStep) work()
 }, true)
 playButton.onclick = () => playing ? stop() : play()
 logicButton.onclick = () => {
