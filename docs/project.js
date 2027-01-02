@@ -2,6 +2,9 @@
 // Buttons, tabs and pictures live in workspace.js, never in here.
 let projectItems = []
 
+// Goes up when the files change in a way that older projects can't follow. Those are refused, and nothing reads them.
+const projectFormat = 5
+
 // Reads the files of a project folder on the web, as bytes. loadProject only needs a function like
 // the one this returns, so another kind of folder can use the same loader.
 function webFolder(address) {
@@ -157,9 +160,8 @@ async function loadProject(read, log) {
     return values
   }
 
-  // A model is a .glb file in the folder, or the name of a primitive.
+  // A model is a .glb file in the folder.
   function checkModelPath(file, path) {
-    if (Object.hasOwn(primitives, file)) return
     if (typeof file !== 'string' || !file) throw new Error(`${path} needs the file of its 3D model.`)
     if (!/\.glb$/i.test(file)) throw new Error(`${path} names ${file}. Granular reads .glb files.`)
     const inside = file.split('/').every(part => part && part !== '.' && part !== '..') && !/[\\:]/.test(file)
@@ -175,14 +177,13 @@ async function loadProject(read, log) {
   }
 
   const project = await readFile('project.json', project => {
-    // Before v0.0.76 placed Actors had no IDs, or shapes were listed as models.
-    if (![2, 3, 4, 5].includes(project?.format) || !project.nextId || project.models?.some?.(file => Object.hasOwn(primitives, file))) {
+    if (project?.format !== projectFormat) {
       throw new Error('This project was made with an older version of Granular, and this one can\'t open it.')
     }
     checkName(project, 'project.json')
     checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors', 'models', 'nextId', 'stepsPerSecond'], 'project.json')
     checkId(project.nextId, 'nextId in project.json')
-    const rate = project.stepsPerSecond ??= usualRate
+    const rate = project.stepsPerSecond
     if (!Number.isInteger(rate) || rate < 1 || rate > mostRate) throw new Error(`stepsPerSecond in project.json must be a whole number from 1 to ${mostRate}.`)
     checkList(project.scenes, 'scenes')
     checkList(project.actors, 'actors')
@@ -194,16 +195,12 @@ async function loadProject(read, log) {
   })
   const scenePath = id => `scenes/${id}.json`
   const actorPath = id => `actors/${id}.json`
-  const logicPath = project.format < 5 ? [] : ['logic.json']
-  log.expect([...logicPath, ...project.scenes.map(scenePath), ...project.actors.map(actorPath)])
+  log.expect(['logic.json', ...project.scenes.map(scenePath), ...project.actors.map(actorPath)])
 
-  const logic = []
-  for (const path of logicPath) {
-    logic.push(...await readFile(path, file => {
-      checkKeys(file, ['boxes'], path)
-      return checkLogic(file.boxes, path, { checkKeys, checkName, checkId })
-    }))
-  }
+  const logic = await readFile('logic.json', file => {
+    checkKeys(file, ['boxes'], 'logic.json')
+    return checkLogic(file.boxes, 'logic.json', { checkKeys, checkName, checkId })
+  })
 
   const items = []
   const usedIds = new Set()
@@ -211,7 +208,7 @@ async function loadProject(read, log) {
     const path = scenePath(id)
     items.push(await readFile(path, scene => {
       checkName(scene, path)
-      checkKeys(scene, ['name', 'actors', project.format < 5 ? 'logic' : 'step'], path)
+      checkKeys(scene, ['name', 'actors', 'step'], path)
       if (!Array.isArray(scene.actors)) throw new Error(`${path} needs an array of actors.`)
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
@@ -230,12 +227,9 @@ async function loadProject(read, log) {
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
         return { placedId, name, main, locked: locked || undefined, hidden: hidden || undefined, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
       })
-      const step = project.format < 5 ? moveLogic(logic, scene.logic ?? [], actors, project.format) : checkStep(scene.step, path, logic, { checkKeys })
-      return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors, step }
+      return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors, step: checkStep(scene.step, path, logic, { checkKeys }) }
     }))
   }
-
-  if (project.format < 5) checkLogic(logic, 'The logic of the scenes', { checkKeys, checkName, checkId })
 
   const firstScene = items[project.scenes.indexOf(project.firstScene)]
   const shapes = new Map() // Main objects that name the same file share one shape.
@@ -253,7 +247,7 @@ async function loadProject(read, log) {
     const { name, file, values: written } = await readFile(path, actor => {
       checkName(actor, path)
       checkKeys(actor, ['name', 'file', 'rotation', 'scale', 'size', 'color', 'variables', ...signValues], path)
-      if (actor.file !== undefined && !Object.hasOwn(signKinds, actor.file)) checkModelPath(actor.file, path)
+      if (actor.file !== undefined && ![primitives, signKinds].some(kinds => Object.hasOwn(kinds, actor.file))) checkModelPath(actor.file, path)
       const values = readValues(actor, ['rotation', 'scale', 'size'], path)
       const known = startingValues(actor.file)
       for (const key of Object.keys(values).filter(isVariable)) known[key] = values[key]
@@ -360,7 +354,7 @@ function projectTexts(project) {
   const mains = items.filter(item => item.id)
   const files = {
     'project.json': {
-      format: 5, name, firstScene: firstSceneOf(project)?.fileName,
+      format: projectFormat, name, firstScene: firstSceneOf(project)?.fileName,
       scenes: scenes.map(scene => scene.fileName),
       actors: mains.map(main => main.fileName),
       models: items.filter(isAsset).map(asset => asset.file),

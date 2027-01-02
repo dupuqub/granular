@@ -20,6 +20,7 @@ function valuesOf(item) {
 function variablesOf(item) {
   return Object.keys(valuesOf(item)).filter(isVariable).map(name => ({ name, from: sourceOf(item, name) || item }))
 }
+const sceneWith = actor => projectItems.find(item => item.actors?.includes(actor))
 function referencesTo(main) {
   return projectItems.flatMap(item => item.actors || []).filter(actor => actor.main === main.id)
 }
@@ -77,12 +78,14 @@ function placementFrom(item) {
   const resize = primitive.resize.map(name => name && { key: `size.${name}`, value: sizes[name], reach: name === 'radius' ? 1 : .5 })
   return { ...placeShape(paintedShape(sized.shape, values.color ?? plainGray), position, rotation, sized.scale), resize }
 }
-// A capsule's height includes its two round ends, so a finished change never leaves it shorter than them.
+// A capsule's height includes its two round ends, so a finished change never leaves it shorter than them, nor any made from it.
 function fitSizes(item) {
   if ((mainOf(item) || item).file !== 'capsule') return
-  const values = valuesOf(item)
-  const least = Number((2 * values['size.radius']).toPrecision(12))
-  if (values['size.height'] < least) setValue(item, 'size.height', least)
+  for (const one of [item, ...item.id ? referencesTo(item) : []]) {
+    const values = valuesOf(one)
+    const least = Number((2 * values['size.radius']).toPrecision(12))
+    if (values['size.height'] < least) setValue(one, 'size.height', least)
+  }
 }
 // Another model for a main object, or none. Its references change with it.
 // A primitive has sizes and a color, and a file has a scale, so values that the new one doesn't have go.

@@ -37,4 +37,5 @@ When behavior is implemented, verify intermediate states as well as the end resu
 - A logic block must be [just as useful in a completely different game](design/intent.md#general-blocks-only).
 - Before adding anything to the interface, check that it is [good for every project](design/intent.md#decided), not only the one in front of you.
 - Controls marked WIP show where an interaction might live. Their presence does not authorize building an editor, runtime, file format or storage system.
+- An outside AI may fill a branch named `gemini-workshop` with independent parts, in `workshop/`. Nothing from there enters `docs/` without our own review and tests.
 - Give each fact one home. The [README](README.md#where-to-read) says which file holds what.

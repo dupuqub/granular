@@ -205,10 +205,7 @@ function lookAtDistance(view, camera, forward) {
 function fitView(view, aspect, placements) {
   const corners = placements.flatMap(placement => placement.corners)
   if (!corners.length) return { look: [0, 0, 0], zoom: 1 }
-  const look = [0, 1, 2].map(axis => {
-    const values = corners.map(corner => corner[axis])
-    return (values.reduce((a, b) => Math.min(a, b)) + values.reduce((a, b) => Math.max(a, b))) / 2
-  })
+  const look = middleOf(boundsOf(corners))
   const { right, up, near } = cameraAxes(view)
   const base = baseZoom(view, aspect)
   const filled = .87

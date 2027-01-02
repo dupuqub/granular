@@ -88,24 +88,16 @@ function drawLever(context, { origin, point, facing }, hot) {
   const across = point.x - origin.x
   const down = point.y - origin.y
   const long = Math.hypot(across, down)
-  function stroke(width) {
-    context.strokeStyle = '#101317'
-    context.lineWidth = width + 2.5
-    context.stroke()
-    context.strokeStyle = '#87e9bf'
-    context.lineWidth = width
-    context.stroke()
-  }
   context.lineCap = 'round'
   if (long > radius) {
     context.beginPath()
     context.moveTo(origin.x, origin.y)
     context.lineTo(point.x - across / long * radius, point.y - down / long * radius)
-    stroke(1.5)
+    strokeSign(context, signColors.chosen, 1.5)
   }
   context.beginPath()
   context.arc(point.x, point.y, radius, 0, 2 * Math.PI)
-  context.fillStyle = '#101317'
+  context.fillStyle = signColors.dark
   context.fill()
-  stroke(hot ? 3 : 2)
+  strokeSign(context, signColors.chosen, hot ? 3 : 2)
 }

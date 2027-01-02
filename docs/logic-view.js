@@ -705,9 +705,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     moveButton.querySelector('path').setAttribute('d', inTab ? 'M3 4h18v16H3zM3 13h18' : 'M14 4h6v6M20 4l-9 9M10 5H4v15h15v-6')
   }
 
-  root.querySelector('.logic-new').onclick = event => {
-    addBox()
-  }
+  root.querySelector('.logic-new').onclick = () => addBox()
   // A new box, or one that this Step doesn't have yet.
   function stepChoices() {
     const others = project.logic.filter(box => !scene.step.boxes.includes(box.id))
@@ -936,15 +934,20 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     })
   }
 
+  // The same list with a box at the line under the pointer.
+  function boxesWith(boxes, id, event) {
+    const others = boxes.filter(other => other !== id)
+    const index = Math.floor((pointIn(event).y - boxAt(step).y - row) / row)
+    return others.toSpliced(Math.max(0, Math.min(others.length, index)), 0, id)
+  }
+
   // A line of the Step goes where it is dragged, and a click goes to its box.
   function moveRow(event, id) {
     showCopy()
     const line = stepParts.rows.get(id)
     drag(event, at => {
       line.classList.add('dragged')
-      const index = Math.floor((pointIn(at).y - boxAt(step).y - row) / row)
-      step.boxes.splice(step.boxes.indexOf(id), 1)
-      step.boxes.splice(Math.max(0, Math.min(step.boxes.length, index)), 0, id)
+      step.boxes = boxesWith(step.boxes, id, at)
     }, (moved, done) => {
       const { boxes } = step
       if (moved && done && String(boxes) !== String(scene.step.boxes)) edit((logic, step) => { step.boxes = boxes })
@@ -1079,12 +1082,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     carrying = true
     const { left, right, top, bottom } = stepParts.node.getBoundingClientRect()
     const landing = at.clientX >= left && at.clientX < right && at.clientY >= top && at.clientY < bottom
-    let { boxes } = scene.step
-    if (landing) {
-      boxes = boxes.filter(other => other !== id)
-      const index = Math.floor((pointIn(at).y - boxAt(step).y - row) / row)
-      boxes.splice(Math.max(0, Math.min(boxes.length, index)), 0, id)
-    }
+    const boxes = landing ? boxesWith(scene.step.boxes, id, at) : scene.step.boxes
     if (String(boxes) !== String(step.boxes)) showStep({ ...scene.step, boxes }, id)
     dragging = true
     return landing

@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.101, on 2 January 2027.
+As of v0.0.102, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with four kinds of block: While held, Add, Set and If. Variables on Actors, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
 
@@ -32,6 +32,9 @@ As of v0.0.101, on 2 January 2027.
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |
 | [menu.js](docs/menu.js) | Short lists that float over the page, and the menu of the right button. `giveMenu` gives any part of the page one |
+| [drag.js](docs/drag.js) | Picking something up by its name, with a mouse or a finger, for tabs and for what Project lists |
+| [carry.js](docs/carry.js) | Carrying an Actor or a model from Project to a scene, and a box to a Step |
+| [vision.js](docs/vision.js) | Vision: the name, values, variables and color of what is selected |
 | [tabs.js](docs/tabs.js) | Dragging a tab along its strip. Knows nothing about what the tabs open |
 | [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |
@@ -60,7 +63,7 @@ As of v0.0.101, on 2 January 2027.
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
 | [project-bar.js](docs/project-bar.js) | The Project bar: the tree of PROJECT, its folding, keys and +, and the list of SCENE. A branch holds items or more branches, so folders and families can come without changing its shape |
-| [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
+| [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, importing, deleting, Play's buttons, the 2D and 3D toggle and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
 | [lobby.js](docs/lobby.js) | Examples, collections, making, opening and deleting a project, keyboard shortcuts and menu dismissal |
 | [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |
@@ -164,7 +167,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **The Project bar**
 
 1. PROJECT, on top, is one tree: Assets, Actors, Logic and Scenes, each with how many it has and its own +. Thin lines join what belongs together. SCENE, below, lists what is placed in the scene whose tab is in front, its logic tab included, and nothing when no scene is. Drag the line between the two.
-2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset, when the names start alike. A different file with a taken name gets a number. Assets has a branch for each kind of file, shown when there is one. Only Models exists today. Another kind is a line in `assetKinds`, plus its importing.
+2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset, when one name starts like the other. A different file with a taken name gets a number. Assets has a branch for each kind of file, shown when there is one. Only Models exists today. Another kind is a line in `assetKinds`, plus its importing.
 3. + in Actors lists None, then Primitives, Lights and, when the project has some, Models. The new Actor's name is selected in Vision, so typing replaces it. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. In Vision, its File, or Shape for a primitive, changes the model.
 4. Logic lists every box of the project. Double-click goes to it. Drag it onto the Step to add it there, at the line under the pointer. The right button also adds it to the Step of the scene in front, or takes it out. + is the same as + in a scene's logic.
 5. + in Scenes makes an empty scene and opens it. Scenes lists only the scenes.
@@ -267,8 +270,8 @@ logic.json           the boxes, which every scene can use
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
 - A scene's `step` has its place in `x` and `y`, and in `boxes` the IDs of the boxes it runs, in order. `stepsPerSecond` in project.json is a whole number from 1 to 240.
-- logic.json has a list of `boxes`. A box has an `id`, a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the `value` to change, such as `position.x`, and whose: `main`, for every Actor made from that main one, or `actor`, the ID of one placed Actor. `set` has a `target` and a `value`. An `amount` or a `value` is written as it is, or is a path like a target's, or a calculation: a list of numbers, paths and the signs `+ - * / ( )`, in the order they were typed. Before v0.0.97 a path could have `times`, a number that multiplied it. `checkLogic` turns that into a calculation. `if` has a `target`, a `test` (is, not, less, more, most or least) and a `value`. Its `next` is for true, and `nextFalse` for false. Inside a box the order comes from the places, as the author sees them, never from the order of the list. Places are multiples of 12 unless the author held Ctrl. Until format 5 each scene had its own boxes, and opening such a project gives them to the project: `moveLogic` does that and can go away once nobody has one.
-- A project without IDs, or with shapes listed in `models`, was made before v0.0.76. It is refused with a message, and stays in the browser until the author deletes it.
+- logic.json has a list of `boxes`. A box has an `id`, a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the `value` to change, such as `position.x`, and whose: `main`, for every Actor made from that main one, or `actor`, the ID of one placed Actor. `set` has a `target` and a `value`. An `amount` or a `value` is written as it is, or is a path like a target's, or a calculation: a list of numbers, paths and the signs `+ - * / ( )`, in the order they were typed. `if` has a `target`, a `test` (is, not, less, more, most or least) and a `value`. Its `next` is for true, and `nextFalse` for false. Inside a box the order comes from the places, as the author sees them, never from the order of the list. Places are multiples of 12 unless the author held Ctrl.
+- Only format 5 opens. A project in an older one is refused with a message, and stays in the browser until the author deletes it. Before 0.1 no code is kept to read old files. Raise `projectFormat` in project.js when a change would make recent files mean something else.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
 - `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built. `webFolder`, which reads a project from a web address, waits for the lobby's first example, so nothing uses it today.
 - `projectTexts` is its opposite: every file but the models, as text. The models are kept as they were read. Saving to a real folder can use both.

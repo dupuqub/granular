@@ -31,405 +31,6 @@ for (const button of workspace.querySelectorAll('[data-show]')) {
 }
 showZone('stage')
 
-const rowNames = { position: 'Position', rotation: 'Rotation', scale: 'Scale' }
-
-function tidy(number) {
-  return Number(number.toPrecision(3))
-}
-
-// Stays open from one Actor to the next, to color several.
-let colorOpen = false
-
-// One table of values. A placed Actor can change any of them, for itself alone.
-function showFields(item) {
-  const target = find('#inspector')
-  target.replaceChildren()
-  showLive = null
-  if (!item) return
-  const main = mainOf(item)
-  const heading = element('div', main ? main.name : item.group)
-  heading.className = 'caption'
-  target.append(heading)
-
-  function addRow(name, ...cells) {
-    const row = element('div', '')
-    row.className = 'row'
-    const label = element('span', name)
-    label.className = 'row-name'
-    label.title = name
-    const holder = element('div', '')
-    holder.className = 'cells'
-    holder.append(...cells)
-    row.append(label, holder)
-    target.append(row)
-    return row
-  }
-
-  function addFact(name, text, color) {
-    const fact = element('span', text)
-    fact.className = 'fact'
-    fact.title = text
-    if (color) {
-      const swatch = element('i', '')
-      swatch.style.background = color
-      fact.prepend(swatch)
-    }
-    addRow(name, fact)
-  }
-
-  function nameInput() {
-    const input = document.createElement('input')
-    input.type = 'text'
-    input.setAttribute('aria-label', 'Name')
-    input.value = nameOf(item)
-    input.onchange = () => {
-      const typed = input.value.trim()
-      // Without a name of its own, a placed Actor goes back to its main object's.
-      if (main) item.name = typed && typed !== main.name ? typed : undefined
-      else item.name = typed || item.name
-      input.value = nameOf(item)
-      showChange(item)
-      recordStep(item)
-    }
-    return input
-  }
-
-  // Finishing one number can change another, such as a capsule's height.
-  const cellsShown = []
-
-  // The dot takes the place of the letter, so it takes no room from the number.
-  // What a placed Actor's value would be without its own, for the dot and the value itself.
-  function sourceValue(key) {
-    const value = main.values[key]
-    return value === '' ? 'empty' : value
-  }
-  function explainDot(dot, name, key) {
-    dot.title = `${name} is different from ${main.name} (${sourceValue(key)}). Click to put it back.`
-    dot.setAttribute('aria-label', dot.title)
-  }
-
-  function numberCell(key, name, mark = '') {
-    const cell = element('div', '')
-    cell.className = 'cell'
-    const letter = element('span', mark)
-    letter.setAttribute('aria-hidden', 'true')
-    const dot = element('button', '')
-    dot.className = 'different'
-    const input = document.createElement('input')
-    input.type = 'number'
-    input.step = 'any'
-    if (!canBeNegative(key)) input.min = 0
-    if (key === 'angle') input.max = 180
-    if (key === 'fov') Object.assign(input, { min: 1, max: 170 })
-    input.setAttribute('aria-label', name)
-
-    function show() {
-      input.value = shownValues(item)[key]
-      showDifference()
-    }
-    function showDifference() {
-      const differs = !!main && differsFromSource(item, key)
-      input.title = `${name}: ${input.value}${differs ? ` (${main.name}: ${sourceValue(key)})` : ''}`
-      dot.hidden = !differs
-      letter.hidden = differs
-      if (!differs) return
-      explainDot(dot, name, key)
-    }
-    function changed() {
-      show()
-      showChange(item)
-    }
-    // Escape goes back to how the value was when the field was entered, or at the last Enter.
-    let before = null
-    function remember() {
-      before = { own: Object.hasOwn(item.values, key), value: item.values[key] }
-    }
-    function finish() {
-      // Only now, because typing 45 passes through 4, and an Actor whose own value is 4 must keep it.
-      fitSizes(item)
-      if (item.id) for (const name of Object.keys(item.values)) followWhereEqual(item, name)
-      remember()
-      changed()
-      for (const showCell of cellsShown) showCell()
-      recordStep(item)
-    }
-    input.onfocus = remember
-    input.onblur = finish
-    // The wheel, arrow keys, typing and pasting all arrive here. Rewriting the field would disturb typing.
-    input.oninput = () => {
-      if (!input.value || !input.validity.valid) return
-      setValue(item, key, Number(input.value))
-      showDifference()
-      showChange(item)
-    }
-    input.onkeydown = event => {
-      if (event.key === 'Enter') finish()
-      if (event.key !== 'Escape' || !before) return
-      if (before.own) item.values[key] = before.value
-      else delete item.values[key]
-      changed()
-    }
-    dot.onclick = () => {
-      delete item.values[key]
-      changed()
-      recordStep(item)
-      input.focus()
-    }
-    cellsShown.push(show)
-    show()
-    cell.append(letter, dot, input)
-    return cell
-  }
-
-  // A boolean or a string. Each click or finished text is a change.
-  function plainCell(key) {
-    const cell = element('div', '')
-    cell.className = 'cell'
-    const dot = element('button', '')
-    dot.className = 'different'
-    const isText = typeof valuesOf(item)[key] === 'string'
-    const control = document.createElement(isText ? 'input' : 'button')
-    control.setAttribute('aria-label', key)
-    function show() {
-      const value = shownValues(item)[key]
-      if (isText) control.value = value
-      else {
-        control.textContent = value
-        control.setAttribute('aria-pressed', value)
-      }
-      dot.hidden = !main || !differsFromSource(item, key)
-      control.title = `${key}: ${isText ? value : control.textContent}${dot.hidden ? '' : ` (${main.name}: ${sourceValue(key)})`}`
-      if (!dot.hidden) explainDot(dot, key, key)
-    }
-    function finish(work) {
-      work()
-      if (item.id) followWhereEqual(item, key)
-      for (const showCell of cellsShown) showCell()
-      showChange(item)
-      recordStep(item)
-      checkSaved()
-    }
-    if (isText) {
-      control.type = 'text'
-      control.onchange = () => finish(() => setValue(item, key, control.value))
-      control.onkeydown = event => { if (event.key === 'Escape') show() }
-    } else control.onclick = () => finish(() => setValue(item, key, !valuesOf(item)[key]))
-    dot.onclick = () => finish(() => { delete item.values[key] })
-    cellsShown.push(show)
-    show()
-    cell.append(dot, control)
-    return cell
-  }
-
-  // What the author adds to a main Actor. Everything made from it has the same ones, each with its own value,
-  // so adding, naming and deleting from a placed one is for all of them.
-  function addVariables() {
-    const source = main || item
-    const variables = variablesOf(item)
-    const names = variables.map(({ name }) => name)
-    const caption = element('div', main ? 'Instance' : 'Actor')
-    caption.className = 'caption'
-    target.append(caption)
-    const change = (owner, from, to) => {
-      renameValue(owner, from, to)
-      if (to) project.logic = renameInLogic(project.logic, owner.id, from, to)
-      recordStep(item)
-      showFields(item)
-      showChange(source)
-    }
-    function startNaming(name) {
-      const input = target.querySelector(`[data-variable="${name}"]`)
-      input.focus()
-      input.select()
-    }
-    const add = element('button', '+')
-    add.title = `Add to every ${source.name}`
-    add.setAttribute('aria-label', add.title)
-    const kinds = { Number: 'number', Boolean: 'boolean', String: 'string' }
-    add.onclick = () => showChoices(add, Object.entries(kinds).map(([title, type]) => [title, () => {
-      let name = 'variable'
-      for (let number = 2; names.includes(name); number++) name = `variable${number}`
-      source.values[name] = freshValues[type]
-      recordStep(item)
-      showFields(item)
-      showChange(source)
-      startNaming(name)
-    }]))
-    caption.append(add)
-    for (const { name, from } of variables) {
-      const row = addRow(name, typeof from.values[name] === 'number' ? numberCell(name, name) : plainCell(name))
-      const input = document.createElement('input')
-      input.type = 'text'
-      input.value = name
-      input.dataset.variable = name
-      input.setAttribute('aria-label', `Name of ${name}`)
-      let now = name // A new name draws every row again, so this field only does it once.
-      function finish() {
-        const typed = input.value.trim()
-        if (now === name && typed !== name && canBeVariable(typed) && !names.includes(typed)) {
-          now = typed
-          change(from, name, typed)
-        } else input.value = now
-      }
-      input.onchange = finish
-      input.onkeydown = event => {
-        if (event.key === 'Escape') input.value = name
-        if (event.key !== 'Enter' && (event.key !== 'Tab' || event.shiftKey)) return
-        event.preventDefault()
-        finish()
-        const value = target.querySelector(`.row:has([data-variable="${now}"]) .cell > :last-child`) // Next to type.
-        value.focus()
-        value.select?.()
-      }
-      const label = row.querySelector('.row-name')
-      label.replaceChildren(input)
-      label.classList.add('named')
-      const remove = element('button', '×')
-      remove.className = 'remove'
-      remove.title = `Remove from every ${from.name}`
-      remove.setAttribute('aria-label', remove.title)
-      remove.onclick = () => change(from, name, null)
-      row.append(remove)
-      giveMenu(row, () => [['Rename', () => startNaming(name)], ['Delete', () => change(from, name, null)]])
-    }
-  }
-
-  // The picker opens under its row and moves the rows below, so it covers nothing.
-  function addColor() {
-    const cell = element('div', '')
-    cell.className = 'cell'
-    const dot = element('button', '')
-    dot.className = 'different'
-    const swatch = element('button', '')
-    swatch.className = 'swatch'
-    let picker = null
-    let first = null
-
-    function show() {
-      const { color } = valuesOf(item)
-      swatch.style.setProperty('--color', color)
-      swatch.title = `Color: ${color}`
-      swatch.setAttribute('aria-label', swatch.title)
-      dot.hidden = !main || !differsFromSource(item, 'color')
-      if (dot.hidden) return
-      explainDot(dot, 'Color', 'color')
-    }
-    function change(color) {
-      setValue(item, 'color', color)
-      show()
-      showChange(item)
-    }
-    function finish() {
-      if (item.id) followWhereEqual(item, 'color')
-      show()
-      recordStep(item)
-    }
-    function close(back) {
-      if (back) {
-        change(first)
-        finish()
-      }
-      open(false)
-      swatch.focus()
-    }
-    function open(on) {
-      colorOpen = on
-      swatch.setAttribute('aria-expanded', on)
-      const shown = picker
-      picker = null
-      shown?.root.remove()
-      if (!on) return
-      first = valuesOf(item).color
-      picker = createColorPicker(first, colorsInUse, { change, finish, close })
-      cell.closest('.row').after(picker.root)
-    }
-    swatch.onclick = () => open(!picker)
-    dot.onclick = () => {
-      delete item.values.color
-      show()
-      picker?.show(valuesOf(item).color)
-      showChange(item)
-      recordStep(item)
-      swatch.focus()
-    }
-    cell.append(dot, swatch)
-    addRow('Color', cell)
-    show()
-    open(colorOpen)
-  }
-
-  // Only the number that counts is shown: how wide a camera with perspective sees, or how high a flat one.
-  function addLens() {
-    addRow('Flat', plainCell('flat'))
-    const wide = addRow('FOV', numberCell('fov', 'Field of view'))
-    wide.querySelector('.row-name').title = 'Field of view'
-    const high = addRow('Height', numberCell('size.height', 'Height'))
-    const show = () => {
-      const { flat } = shownValues(item)
-      wide.hidden = flat
-      high.hidden = !flat
-    }
-    cellsShown.push(show)
-    show()
-  }
-
-  if (!isAsset(item)) addRow('Name', nameInput())
-  if (main) addFact('ID', String(item.placedId))
-  const values = valuesOf(item)
-  for (const vector of vectors) {
-    if (Object.hasOwn(values, `${vector}.x`)) {
-      addRow(rowNames[vector], ...axisNames.map(axis => numberCell(`${vector}.${axis}`, `${rowNames[vector]} ${axis}`, axis)))
-    }
-  }
-  const source = main || item
-  const primitive = primitives[source.file]
-  for (const name of Object.keys(primitive?.sizes || {})) {
-    const title = name[0].toUpperCase() + name.slice(1)
-    addRow(title, numberCell(`size.${name}`, title))
-  }
-  if (values.color) addColor()
-  if (isCamera(source)) addLens()
-  if (item.actors) {
-    const button = element('button', 'Open in Stage')
-    button.className = 'open-scene'
-    button.onclick = () => openItem(item)
-    target.append(button)
-  }
-  for (const name of ['strength', 'angle']) {
-    const title = name[0].toUpperCase() + name.slice(1)
-    if (Object.hasOwn(values, name)) addRow(title, numberCell(name, title))
-  }
-
-  if (!source.shape) return
-  const light = lights[source.file]
-  const rowName = light ? 'Light' : primitive ? 'Shape' : 'File'
-  const fileName = (light || primitive)?.name || source.file || 'None'
-  const camera = isCamera(source) // There is only one kind.
-  if (item.id && !camera) {
-    const button = element('button', fileName)
-    button.className = 'fact'
-    button.title = light ? 'Choose a light' : 'Choose a model'
-    const change = asset => setModel(item, asset)
-    button.onclick = () => showChoices(button, light ? lightChoices(change) : [['None', () => change()], ...shapeChoices(change), ...modelChoices(change)], { chosen: fileName })
-    addRow(rowName, button)
-  } else if (!camera) addFact(rowName, fileName)
-  showLive = () => { for (const showCell of cellsShown) showCell() }
-  if (!isAsset(item)) return addVariables()
-
-  const { box, meshes, materials } = item.shape
-  const count = key => meshes.reduce((sum, mesh) => sum + mesh[key], 0).toLocaleString('en')
-  addFact('Size', box.max.map((value, axis) => tidy(value - box.min[axis])).join('×') + ' m')
-  addFact('Meshes', String(meshes.length))
-  addFact('Vertices', count('vertices'))
-  addFact('Triangles', count('triangles'))
-  const caption = element('div', 'Materials')
-  caption.className = 'caption'
-  target.append(caption)
-  for (const { name, color, opacity } of materials) {
-    addFact(name, opacity < 1 ? `${color} ${Math.round(opacity * 100)}%` : color, color)
-  }
-}
-
 function showName(item) {
   const { button, tab, marks } = pieces.get(item)
   button.title = fullName(item)
@@ -451,12 +52,6 @@ function nameTab(item) {
   const { tab } = pieces.get(item)
   tab.firstChild.textContent = item.name
   tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
-}
-
-// While a game runs, Vision shows the values that its Actor has there.
-let showLive = null // Writes the values on screen again.
-function shownValues(item) {
-  return playing?.actors.find(actor => actor.placedId === item.placedId)?.values || valuesOf(item)
 }
 
 // Everything else that shows an item, after one of its fields changed.
@@ -551,6 +146,8 @@ function logicTabOf(scene) {
   }
   return piece.logicTab
 }
+// The scene in front, the last one that was open, or the project's first.
+const sceneAtHand = () => openScene() || opened.findLast(item => item.actors) || firstSceneOf(project)
 const openLogic = scene => openItem(logicTabOf(scene))
 // Sending it to a tab leaves the author in the scene.
 function moveLogicView(scene) {
@@ -785,7 +382,7 @@ function inspect(item) {
 
 // Like a click on empty space: the scene takes the place of the Actor that was selected in it.
 function clearSelection() {
-  const scene = projectItems.find(item => item.actors?.includes(selected))
+  const scene = sceneWith(selected)
   if (scene) inspect(scene)
 }
 
@@ -834,7 +431,7 @@ for (const part of [workspace, find('#choices')]) giveMenu(part, () => null)
 
 // Takes a placed Actor out of its scene. A main object is never removed.
 function removeActor(actor) {
-  const scene = projectItems.find(item => item.actors?.includes(actor))
+  const scene = sceneWith(actor)
   if (!scene) return
   const wasFocused = pieces.get(actor).button === document.activeElement
   scene.actors.splice(scene.actors.indexOf(actor), 1)
@@ -869,7 +466,7 @@ async function removeItem(item) {
     dialog.querySelector('h2').textContent = `Delete ${fullName(item)}?`
     dialog.querySelector('p').textContent = isAsset(item) ? 'These Actors use it and will have no model:' : 'These use it and will be deleted too:'
     dialog.querySelector('ul').replaceChildren(...users.map(user => {
-      const scene = projectItems.find(other => other.actors?.includes(user))
+      const scene = sceneWith(user)
       return element('li', scene ? `${scene.name} / ${fullName(user)}` : user.name)
     }))
     if (await ask(dialog) !== 'delete' || project !== from) return
@@ -881,7 +478,7 @@ async function removeItem(item) {
   for (const user of users) {
     if (isAsset(item)) giveModel(user, null)
     else {
-      const { actors } = projectItems.find(other => other.actors?.includes(user))
+      const { actors } = sceneWith(user)
       actors.splice(actors.indexOf(user), 1)
     }
   }
@@ -953,9 +550,11 @@ async function importModels(files) {
     try {
       if (!/\.glb$/i.test(file.name)) throw new Error(`${file.name} is not a .glb file.`)
       const bytes = await file.arrayBuffer()
-      const word = file.name.replace(/\.glb$/i, '').replace(/[\\/:]/g, '-').trim() || 'model'
+      const stemOf = name => name.replace(/\.glb$/i, '')
+      const word = stemOf(file.name).replace(/[\\/:]/g, '-').trim() || 'model'
+      const alike = (one, other) => one.startsWith(other) || other.startsWith(one)
       const known = [...projectItems.filter(isAsset), ...added]
-      const same = known.find(asset => asset.bytes && asset.name.toLowerCase().startsWith(word.toLowerCase()) && sameBytes(asset.bytes, bytes))
+      const same = known.find(asset => asset.bytes && alike(stemOf(asset.name).toLowerCase(), word.toLowerCase()) && sameBytes(asset.bytes, bytes))
       if (same) {
         chosen = same
         continue
@@ -1030,147 +629,19 @@ function mainFor(asset) {
 
 // The copy goes beside the Actor, touching it, so pressing again builds a row.
 function duplicateActor(actor) {
-  const scene = projectItems.find(item => item.actors?.includes(actor))
+  const scene = sceneWith(actor)
   if (!scene || playing || pieces.get(active)?.view?.isDragging?.()) return
   const { button } = pieces.get(actor)
   const wasFocused = button === document.activeElement
   if (document.activeElement.matches('#inspector input')) document.activeElement.blur()
-  const { corners } = placementFrom(actor)
-  const sizes = axisNames.map((_, i) => Math.max(...corners.map(corner => corner[i])) - Math.min(...corners.map(corner => corner[i])))
+  const { min, max } = boundsOf(placementFrom(actor).corners)
+  const sizes = max.map((value, i) => value - min[i])
   const i = Math.max(0, sizes.findIndex(size => size > .001))
   const key = `position.${axisNames[i]}`
   const values = { ...actor.values, [key]: Number((actor.values[key] + sizes[i]).toFixed(4)) }
   const copy = { name: actor.name, main: actor.main, values }
   addActor(scene, copy, scene.actors.indexOf(actor) + 1)
   if (wasFocused) pieces.get(copy).button.focus()
-}
-
-// Carrying an Actor or a model from Project to Stage or SCENE, or a box to a Step. A mouse starts by moving, a finger by staying still,
-// because a finger that moves scrolls the list.
-let carried = null
-
-function startCarrying(item, event) {
-  if (loading || carried || event.button || !(item.id || isAsset(item) || item.box)) return
-  const button = event.currentTarget
-  const start = { clientX: event.clientX, clientY: event.clientY }
-  const touch = event.pointerType === 'touch'
-  const carry = carried = { on: false, at: start }
-  const stop = new AbortController()
-  const listen = (target, type, work, options) => target.addEventListener(type, work, { signal: stop.signal, ...options })
-  const waiting = touch && setTimeout(pickUp, 350)
-
-  const inside = ({ left, right, top, bottom }, at) => at.clientX >= left && at.clientX < right && at.clientY >= top && at.clientY < bottom
-  const scenePart = find('#scene')
-
-  function pickUp() {
-    if (item.box) Object.assign(carry, { on: true })
-    else holdActor()
-    carry.tag = element('div', carry.main?.name || item.name)
-    carry.tag.className = 'carried'
-    document.body.append(carry.tag)
-    document.body.classList.add('carrying')
-    if (touch) showZone('stage')
-    move(carry.at)
-  }
-
-  function holdActor() {
-    const main = item.id ? item : mainFor(item)
-    Object.assign(carry, { on: true, main, actor: { main: main.id, values: {}, shape: main.shape } })
-    // Until the main Actor is in the project, the one on its way holds its values.
-    if (!projectItems.includes(main)) carry.actor.values = { ...main.values }
-  }
-
-  // A box has one place to go: the Step of the scene in front.
-  function moveBox(at) {
-    if (!carry.logic && inside(find('#stage').getBoundingClientRect(), at)) {
-      const scene = openScene() || opened.findLast(other => other.actors) || firstSceneOf(project)
-      if (scene) carry.logic = bringLogic(scene)
-    }
-    carry.landing = !!carry.logic?.showBox(item.box, at)
-  }
-
-  function move(at) {
-    carry.at = at
-    if (item.box) moveBox(at)
-    else moveActor(at)
-    carry.tag.hidden = item.box ? carry.landing : !!carry.position && !carry.listed
-    carry.tag.style.transform = `translate(${at.clientX + 12}px, ${at.clientY + 12}px)`
-  }
-
-  // Over SCENE it goes to the middle of the picture, or to what the scene was last looked at from, when its logic is in front.
-  function moveActor(at) {
-    const bounds = find('#editor').getBoundingClientRect()
-    const stage = find('#stage').getBoundingClientRect()
-    carry.listed = inside(scenePart.getBoundingClientRect(), at)
-    if (inside(stage, at) || carry.listed && !openScene()) bringScene()
-    carry.scene = openScene()
-    scenePart.classList.toggle('receiving', carry.listed && !!carry.scene)
-    const view = active?.actors && (carry.listed || inside(find('#editor').hidden ? stage : bounds, at)) ? pieces.get(active).view : null
-    if (carry.view && carry.view !== view) carry.view.hideGuest()
-    carry.view = view
-    const middle = () => {
-      const { left, top, width, height } = view.root.querySelector('canvas').getBoundingClientRect()
-      return { clientX: left + width / 2, clientY: top + height / 2, ctrlKey: at.ctrlKey }
-    }
-    carry.position = view?.showGuest(carry.actor, carry.listed ? middle() : at)
-    if (!view && carry.listed && carry.scene) carry.position = (sceneViews.get(carry.scene)?.look || [0, 0, 0]).map(value => Number(value.toFixed(2)))
-  }
-
-  function finish(drop) {
-    clearTimeout(waiting)
-    stop.abort()
-    carried = null
-    if (!carry.on) return
-    carry.tag.remove()
-    document.body.classList.remove('carrying')
-    carry.view?.hideGuest()
-    scenePart.classList.remove('receiving')
-    carry.logic?.dropBox(drop && carry.landing)
-    if (!drop || !carry.position) return
-    const { main, position } = carry
-    if (!projectItems.includes(main)) projectItems.splice(projectItems.findLastIndex(other => other.id || isAsset(other)) + 1, 0, main)
-    const values = Object.fromEntries(axisNames.map((axis, i) => [`position.${axis}`, position[i]]))
-    if (isCamera(main)) Object.assign(values, firstAim(carry.scene, main, position))
-    addActor(carry.scene, { main: main.id, values })
-    carry.view?.focus()
-  }
-
-  button.setPointerCapture(event.pointerId)
-  listen(window, 'pointermove', at => {
-    if (at.pointerId !== event.pointerId) return
-    const far = Math.hypot(at.clientX - start.clientX, at.clientY - start.clientY) > 5
-    if (carry.on) move(at)
-    else if (far) touch ? finish(false) : pickUp()
-    if (!carry.on) carry.at = at
-  })
-  listen(window, 'pointerup', at => {
-    if (at.pointerId !== event.pointerId) return
-    if (carry.on) {
-      move(at)
-      // The browser still sends a click to the name where this began.
-      const swallow = click => { click.stopPropagation(); click.preventDefault() }
-      window.addEventListener('click', swallow, { capture: true, once: true })
-      setTimeout(() => window.removeEventListener('click', swallow, true))
-    }
-    finish(true)
-  })
-  listen(window, 'pointercancel', at => { if (at.pointerId === event.pointerId) finish(false) })
-  listen(window, 'blur', () => finish(false))
-  listen(button, 'touchmove', at => { if (carry.on) at.preventDefault() }, { passive: false })
-  listen(window, 'contextmenu', at => at.preventDefault())
-  // Nothing else may change the project meanwhile.
-  listen(window, 'keydown', key => {
-    if (!carry.on) return
-    key.preventDefault()
-    key.stopImmediatePropagation()
-    if (key.key === 'Escape') finish(false)
-  }, { capture: true })
-}
-
-// Something carried over Stage needs a scene there: the one in front, the last one open, or the project's first.
-function bringScene() {
-  if (active?.actors) return
-  openItem(opened.findLast(item => item.actors) || firstSceneOf(project))
 }
 
 // Direction is -1 to undo and 1 to redo.
@@ -1190,7 +661,6 @@ function undoOrRedo(direction) {
   inspect(item)
   checkSaved()
 }
-
 
 // While a project loads, only the log and its tab react.
 function blockWorkspace(blocked) {
@@ -1280,6 +750,7 @@ function leaveProject() {
   clearProject()
   project = null
   projectItems = []
+  sceneViews.clear()
   // The log was about this project, and its tab would cover the lobby.
   if (opened.includes(logItem)) closeTab(logItem)
   activate(null)
@@ -1472,7 +943,7 @@ function closeTab(item) {
 }
 function openItem(item) {
   if (!item) return
-  if (item.main) return openItem(projectItems.find(other => other.actors?.includes(item))) // It is seen in its scene.
+  if (item.main) return openItem(sceneWith(item)) // It is seen in its scene.
   if (isAsset(item)) {
     openItem(assets)
     pieces.get(assets).view.open(item)

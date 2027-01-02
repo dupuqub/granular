@@ -73,7 +73,7 @@ Don't bring these back unless the owner asks.
 | A switch in Stage with every camera's name | Which camera a game uses is for logic. Stage only asks Editor or Game. |
 | A camera's ring that aims at what is under the pointer | It jumped between near and far things. It is a lever now. |
 | Separate fields for who and which value | One path, such as Hero.position.x, says both. |
-| Opening projects made before v0.0.76 | Nothing worth keeping was made with them. |
+| Opening projects in an older format | Before 0.1, code that only reads old files isn't worth keeping. |
 
 ## Game logic
 

@@ -172,7 +172,7 @@ function addToTree(item) {
     }
     if (isDelete(event) && selected === item) removeItem(item)
   }
-  button.onpointerdown = event => startCarrying(item, event)
+  letCarry(item, button)
   giveMenu(row, () => itemMenu(item))
 }
 
@@ -290,7 +290,7 @@ function newScene() {
 
 // The same as + in a scene's logic, which also adds the box to its Step. Without any scene, the box waits in the tree.
 function newBox() {
-  const scene = openScene() || opened.findLast(item => item.actors) || firstSceneOf(project)
+  const scene = sceneAtHand()
   if (scene) return bringLogic(scene).addBox()
   const id = nextLogicId(project.logic)
   project.logic = [...project.logic, { id, name: unusedBoxName('Box'), x: 0, y: 0, blocks: [] }]

@@ -13,6 +13,13 @@ const emptyShape = { parts: [], meshes: [], materials: [], box: { min: [-.5, -.5
 // Pairs of corners, as placeShape orders them.
 const boxEdges = new Uint32Array([0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7])
 
+// The least and the most of some points along each axis.
+function boundsOf(points) {
+  const along = pick => [0, 1, 2].map(axis => points.reduce((found, point) => pick(found, point[axis]), points[0][axis]))
+  return { min: along(Math.min), max: along(Math.max) }
+}
+const middleOf = ({ min, max }) => min.map((value, axis) => (value + max[axis]) / 2)
+
 function boxCenter(placement) {
   const { corners } = placement
   return corners[0].map((value, i) => (value + corners[7][i]) / 2)
@@ -173,8 +180,8 @@ function flatAxis(shape) {
 }
 
 // Where a line meets the shape, and which way the face there points.
-// By default take the smallest signed hit. A camera can choose which hits to keep.
-function hitShape(placement, origin, direction, prefer = (t, best) => best === null || t < best) {
+// The direction comes toward the viewer, and prefer chooses which hits to keep. Like drawing, it skips the back of what has one side.
+function hitShape(placement, origin, direction, prefer) {
   const { position, axes, scale, shape } = placement
   const { min, max } = shape.box
 
@@ -203,7 +210,8 @@ function hitShape(placement, origin, direction, prefer = (t, best) => best === n
   const epsilon = 1e-10
   let best = null
   let face = null
-  for (const { positions: v, indices } of shape.parts) {
+  for (const { positions: v, indices, material } of shape.parts) {
+    const { doubleSided } = shape.materials[material]
     let next = 0
     while (next < indices.length) {
       const i = next
@@ -221,7 +229,7 @@ function hitShape(placement, origin, direction, prefer = (t, best) => best === n
       const py = dz * vx - dx * vz
       const pz = dx * vy - dy * vx
       const det = ux * px + uy * py + uz * pz
-      if (!det) continue
+      if (!det || det > 0 && !doubleSided) continue
 
       const tx = x - v[a] * sx
       const ty = y - v[a + 1] * sy

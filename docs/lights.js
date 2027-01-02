@@ -49,22 +49,19 @@ function signAt(placements, camera, point, reach = 15) {
   return nearest?.placement || null
 }
 
-// Each light's sign in its own color. Only the editor draws them.
-function drawLights(context, camera, placements, outlined, hot) {
-  const dark = '#101317'
-  const mint = '#87e9bf'
-  context.lineCap = 'round'
-  context.lineJoin = 'round'
+const signColors = { dark: '#101317', plain: '#c5ccd3', chosen: '#87e9bf' }
 
-  // A dark line under each one keeps it visible over any color.
-  function stroke(color, width) {
-    context.strokeStyle = dark
-    context.lineWidth = width + 2.5
-    context.stroke()
-    context.strokeStyle = color
-    context.lineWidth = width
+// A dark line under each one keeps it visible over any color.
+function strokeSign(context, color, width) {
+  for (const [style, lineWidth] of [[signColors.dark, width + 2.5], [color, width]]) {
+    Object.assign(context, { strokeStyle: style, lineWidth })
     context.stroke()
   }
+}
+
+// Each light's sign in its own color. Only the editor draws them.
+function drawLights(context, camera, placements, outlined, hot) {
+  context.lineCap = context.lineJoin = 'round'
 
   function drawCone(placement, handle) {
     const { position, axes, light } = placement
@@ -82,7 +79,7 @@ function drawLights(context, camera, placements, outlined, hot) {
       context.moveTo(handle.origin.x, handle.origin.y)
       context.lineTo(ring[i].x, ring[i].y)
     }
-    stroke(mint, 1)
+    strokeSign(context, signColors.chosen, 1)
   }
 
   for (const placement of placements) {
@@ -91,6 +88,7 @@ function drawLights(context, camera, placements, outlined, hot) {
     const { x, y, w } = camera.project(placement.position)
     if (w <= .01) continue
     const chosen = placement === outlined
+    const line = chosen ? signColors.chosen : signColors.plain
     const handle = chosen && leverHandle(placement, camera)
     if (handle) {
       if (kind === 'spot') drawCone(placement, handle)
@@ -115,11 +113,11 @@ function drawLights(context, camera, placements, outlined, hot) {
       context.lineTo(x + 9, y + 8)
       context.lineTo(x + 4, y - 7)
     }
-    stroke(chosen ? mint : '#c5ccd3', 1.5)
+    strokeSign(context, line, 1.5)
     context.beginPath()
     context.arc(x, y - (kind === 'sun' ? 0 : 1), kind === 'spot' ? 4 : 6, 0, 2 * Math.PI)
     context.fillStyle = color
     context.fill()
-    stroke(chosen ? mint : '#c5ccd3', 1.5)
+    strokeSign(context, line, 1.5)
   }
 }

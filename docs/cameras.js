@@ -32,9 +32,9 @@ function cameraView({ position, axes, lens }, aspect, placements) {
   const corners = placements.flatMap(placement => placement.corners)
   let farthest = 1
   let outside = 0 // How far the camera is from the box around everything.
-  for (let axis = 0; axis < 3 && corners.length; axis++) {
-    const values = corners.map(corner => corner[axis] - position[axis])
-    const [low, high] = [values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b))]
+  const { min, max } = boundsOf(corners.length ? corners : [position])
+  for (let axis = 0; axis < 3; axis++) {
+    const [low, high] = [min[axis] - position[axis], max[axis] - position[axis]]
     farthest = Math.hypot(farthest, Math.max(-low, high))
     outside = Math.hypot(outside, Math.max(0, low, -high))
   }
@@ -51,17 +51,11 @@ function cameraView({ position, axes, lens }, aspect, placements) {
 function firstAim(scene, main, position) {
   const corners = scene.actors.map(placementFrom).filter(placement => !hasSign(placement)).flatMap(placement => placement.corners)
   if (!corners.length || axisNames.some(axis => main.values[`rotation.${axis}`])) return {}
-  const middle = [0, 1, 2].map(axis => {
-    const values = corners.map(corner => corner[axis])
-    return (values.reduce((a, b) => Math.min(a, b)) + values.reduce((a, b) => Math.max(a, b))) / 2
-  })
-  return rotationToward({ lens: true }, middle.map((value, i) => value - position[i]))
+  return rotationToward({ lens: true }, middleOf(boundsOf(corners)).map((value, i) => value - position[i]))
 }
 
 // Draws each camera, and faintly the edges of what it sees in a picture of this shape. Only the editor does.
 function drawCameras(context, camera, placements, outlined, hot) {
-  const dark = '#101317'
-  const mint = '#87e9bf'
   context.lineCap = context.lineJoin = 'round'
 
   for (const placement of placements) {
@@ -70,6 +64,7 @@ function drawCameras(context, camera, placements, outlined, hot) {
     const { x, y, w } = camera.project(position)
     if (w <= .01) continue
     const chosen = placement === outlined
+    const line = chosen ? signColors.chosen : signColors.plain
     const long = 120 * w / camera.scale
     const half = lens.flat ? lens.height / 2 : long * halfSlope(lens) / Math.hypot(1, halfSlope(lens))
     const far = lens.flat ? long : long / Math.hypot(1, halfSlope(lens))
@@ -92,7 +87,7 @@ function drawCameras(context, camera, placements, outlined, hot) {
       for (const { x, y } of [mark[1], mark[2], mark[0]]) context.lineTo(x, y)
     }
     context.globalAlpha = chosen ? .9 : .35
-    context.strokeStyle = chosen ? mint : '#c5ccd3'
+    context.strokeStyle = line
     context.lineWidth = 1
     context.stroke()
     context.globalAlpha = 1
@@ -106,14 +101,9 @@ function drawCameras(context, camera, placements, outlined, hot) {
     context.lineTo(x + 10, y - 5)
     context.lineTo(x + 10, y + 5)
     context.lineTo(x + 4, y + 1)
-    context.fillStyle = dark
-    context.strokeStyle = dark
-    context.lineWidth = 4
-    context.stroke()
+    context.fillStyle = signColors.dark
     context.fill()
-    context.strokeStyle = chosen ? mint : '#c5ccd3'
-    context.lineWidth = 1.5
-    context.stroke()
+    strokeSign(context, line, 1.5)
   }
 }
 
@@ -131,7 +121,7 @@ function drawLittle(context, little, width, height) {
   const [across, down] = [width, height].map(length => Math.round(length * littleSize(width)))
   const [x, y] = [width - across - 12, height - down - 12]
   context.drawImage(little, x, y, across, down)
-  context.strokeStyle = '#87e9bf'
+  context.strokeStyle = signColors.chosen
   context.lineWidth = 1
   context.strokeRect(x + .5, y + .5, across - 1, down - 1)
 }

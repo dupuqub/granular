@@ -6,13 +6,15 @@ let steps = []
 let position = 0 // How many of the steps are done. The ones after it were undone.
 let recorded = new Map() // The data after the last step, one entry for each item.
 
+const keptKeys = ['name', 'locked', 'hidden', 'file', 'shape', 'step', 'logic', 'stepsPerSecond'] // Each item has some of them.
+
 function sameValues(first, second) {
   const keys = Object.keys(first)
   return keys.length === Object.keys(second).length &&
     keys.every(key => Object.hasOwn(second, key) && first[key] === second[key])
 }
 function sameEntry(first, second) {
-  return first.name === second.name && first.locked === second.locked && first.hidden === second.hidden && first.file === second.file && first.shape === second.shape && first.step === second.step && first.logic === second.logic && first.stepsPerSecond === second.stepsPerSecond && sameValues(first.values, second.values) &&
+  return keptKeys.every(key => first[key] === second[key]) && sameValues(first.values, second.values) &&
     sameValues(first.actors || [], second.actors || [])
 }
 
@@ -21,8 +23,8 @@ function currentData() {
   const data = new Map()
   // The project itself comes along for its logic. Its name isn't part of history.
   for (const item of [...project ? [project] : [], ...projectItems.flatMap(item => [item, ...item.actors || []])]) {
-    const { name, locked, hidden, file, shape, step, logic, stepsPerSecond } = item
-    const entry = { name, locked, hidden, file, shape, step, logic, stepsPerSecond, values: { ...item.values }, actors: item.actors && [...item.actors] }
+    const entry = Object.fromEntries(keptKeys.map(key => [key, item[key]]))
+    Object.assign(entry, { values: { ...item.values }, actors: item.actors && [...item.actors] })
     const before = recorded.get(item)
     data.set(item, before && sameEntry(before, entry) ? before : entry)
   }

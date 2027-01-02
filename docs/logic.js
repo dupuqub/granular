@@ -256,26 +256,6 @@ function partsOf({ main: id, actor: placedId, value }, reader) {
   return { name: main ? thingName(main) : '?', id: actor ? String(placedId) : reader && reader === id ? ownOne : everyOne, group, part }
 }
 
-// Until format 5 each scene had boxes of its own, which ran from top to bottom. Gives them to the project, with new IDs.
-function moveLogic(boxes, old, actors, format) {
-  const start = nextLogicId(boxes) - 1
-  for (const box of old) {
-    delete box.kind
-    for (const item of [box, ...box.blocks]) {
-      item.id += start
-      if (format === 2) Object.assign(item, { x: onLogicGrid(item.x), y: onLogicGrid(item.y) })
-    }
-    box.x += 20 * logicCell // Beside the Step.
-    for (const block of box.blocks) {
-      block.next = block.next.map(id => id + start)
-      // Until format 4 a path without an ID meant the only one there was, and now it means all of them.
-      const actor = format < 4 && actors.find(actor => actor.placedId === block.target?.actor)
-      if (actor && !actor.name && actors.filter(other => other.main === actor.main).length === 1) block.target = { main: actor.main, value: block.target.value }
-    }
-  }
-  boxes.push(...old)
-  return { ...newStep(), boxes: old.sort(byPlace).map(box => box.id) }
-}
 function checkStep(step, path, boxes, { checkKeys }) {
   const fail = text => { throw new Error(`${path} ${text}`) }
   if (!step || !Number.isFinite(step.x) || !Number.isFinite(step.y) || !Array.isArray(step.boxes)) fail('needs a step with x, y and a list of boxes.')
@@ -310,13 +290,6 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
       if (exitsOf(block).some(exit => !Array.isArray(block[exit]))) fail('needs an array for next in each block, and for nextFalse in each If.')
       if ('test' in start && !Object.hasOwn(tests, block.test)) fail(`has the test "${block.test}", which Granular doesn't know.`)
       if ('key' in start && block.key !== null && (typeof block.key !== 'string' || !/^\w+$/.test(block.key))) fail('needs the name of a key, such as KeyD.')
-      for (const key of ['amount', 'value']) {
-        const old = key in start && isPath(block[key]) && block[key].times // Until v0.0.96 a path had a number to multiply it.
-        if (old === undefined || old === false) continue
-        if (!Number.isFinite(old)) fail('needs a number for times.')
-        const { times, ...path } = block[key]
-        block[key] = times === 1 ? path : [path, '*', ...times < 0 ? ['-'] : [], Math.abs(times)]
-      }
       for (const math of [block.amount, block.value].filter(isMath)) {
         if (math.some(part => !Number.isFinite(part) && !isPath(part) && !(part && mathSigns.includes(part)))) fail('has something in a calculation that Granular doesn\'t know.')
         mathTree(math)

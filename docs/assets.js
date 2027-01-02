@@ -141,7 +141,10 @@ function createAssetsView({ choose, changed, depthChanged }) {
       const { card } = cards.get(model)
       if (shelf.children[index] !== card) shelf.insertBefore(card, shelf.children[index])
     }
-    if (stand.actors.length && !cards.has(stand.actors[0])) show()
+    if (stand.actors.length && !cards.has(stand.actors[0])) {
+      show()
+      depthChanged()
+    }
   }
 
   function show(model) {

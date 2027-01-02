@@ -10,7 +10,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.101">
+    <img alt="" src="${example.image}?v=0.0.102">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -19,6 +19,9 @@ const exampleCards = examples.map(example => {
 
 // Projects saved in this browser, in Recent projects and in the Open project dialog.
 let recentList = null // Null until the browser has answered, so an empty list never shows too early.
+let recentFailed = false
+const noneSaved = 'No projects yet'
+const cantRead = 'This browser can\'t read saved projects'
 let showingRecent = false
 
 const savedTime = saved => saved.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -87,11 +90,14 @@ async function deleteProject({ id, name, saved }) {
 async function listRecent() {
   try {
     recentList = await savedProjects()
+    recentFailed = false
   } catch {
-    recentList = [] // Some browsers block storage. Saving then says so.
+    recentList = []
+    recentFailed = true // Some browsers block storage.
   }
   if (showingRecent) selectSection(true)
   projectDialog.querySelector('fieldset').replaceChildren(...recentList.map(item => recentButton(item, '')))
+  projectDialog.querySelector('p').textContent = recentFailed ? cantRead : noneSaved
   projectDialog.querySelector('p').hidden = recentList.length > 0
 }
 
@@ -103,7 +109,7 @@ function selectSection(recent) {
   cards.replaceChildren(...shown)
   cards.hidden = views.hidden = !shown.length
   find('#empty').hidden = shown.length > 0 || recent && !recentList
-  find('#empty h2').textContent = recent ? 'No projects yet' : 'No examples yet'
+  find('#empty h2').textContent = !recent ? 'No examples yet' : recentFailed ? cantRead : noneSaved
 }
 
 const [grid, list] = views.querySelectorAll('button')
@@ -192,7 +198,7 @@ async function newProject() {
   if (await ask(dialog) !== 'create') return
   leaveProject()
   startLog().say('project created')
-  showProject({ name: field.value.trim(), nextId: 1, stepsPerSecond: usualRate, logic: [], items: [], shapes: [] })
+  showProject({ name: field.value.trim(), nextId: 1, stepsPerSecond: usualRate, logic: [], items: [] })
   project.keptText = null
   showSaved()
   activate(null)
@@ -209,6 +215,7 @@ async function openProject(read, savedId = null) {
     log.expect(['project.json', prepare])
     const project = await loadProject(read, log)
     await log.run(prepare, arrived => prepareShapes(project.shapes, arrived))
+    delete project.shapes // Its items have them.
     if (log.stopped) return
     project.savedId = savedId
     project.savedAt = read.savedAt

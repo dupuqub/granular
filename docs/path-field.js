@@ -278,11 +278,7 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
   }
   function finishMath() {
     try {
-      const value = readMath(input.value, pathAt)
-      if (JSON.stringify(value) !== JSON.stringify(current())) keepValue(value)
-      startOver()
-      input.setSelectionRange(input.value.length, input.value.length)
-      close()
+      keep(readMath(input.value, pathAt))
       return true
     } catch (error) {
       showWrong(error.message)

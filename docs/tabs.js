@@ -1,5 +1,4 @@
 // Lets a tab be dragged along its strip by its name. The others make room as it passes their middle.
-// On a touch screen it starts by holding, because moving right away scrolls the strip.
 function makeDraggable(tab, handle, { allowed, done }) {
   let on = false
   // The browser decides who gets a swipe when the finger lands, so this has to be here already by then.
@@ -9,19 +8,14 @@ function makeDraggable(tab, handle, { allowed, done }) {
     if (event.button || !allowed()) return
     const strip = tab.parentNode
     const before = [...strip.children]
-    const touch = event.pointerType === 'touch'
-    const start = event.clientX
-    const stop = new AbortController()
-    const listen = (target, type, work, options) => target.addEventListener(type, work, { signal: stop.signal, ...options })
-    const waiting = touch && setTimeout(pickUp, 350)
-    let x = start
+    let x = event.clientX
     let grab = 0
     let frame = 0
 
     function pickUp() {
-      if (strip.children.length < 2) return finish()
+      if (strip.children.length < 2) return false
       on = true
-      grab = start - tab.getBoundingClientRect().left
+      grab = event.clientX - tab.getBoundingClientRect().left
       tab.classList.add('dragged')
       document.body.classList.add('carrying')
       follow()
@@ -50,48 +44,23 @@ function makeDraggable(tab, handle, { allowed, done }) {
       tab.style.transform = `translateX(${wanted - home}px)`
     }
 
-    function finish(keep = false) {
-      clearTimeout(waiting)
-      cancelAnimationFrame(frame)
-      stop.abort()
-      if (!on) return
-      on = false
-      tab.style.transform = ''
-      tab.classList.remove('dragged')
-      document.body.classList.remove('carrying')
-      if (keep) done([...strip.children])
-      else strip.append(...before)
-    }
-
-    handle.setPointerCapture(event.pointerId)
-    listen(window, 'pointermove', at => {
-      if (at.pointerId !== event.pointerId) return
-      x = at.clientX
-      if (on || Math.abs(x - start) <= 5) return
-      if (touch) finish()
-      else pickUp()
-    })
-    listen(window, 'pointerup', at => {
-      if (at.pointerId !== event.pointerId) return
-      if (on) {
+    startDragging(handle, event, {
+      far: at => Math.abs(at.clientX - event.clientX),
+      pickUp,
+      move(at) {
         x = at.clientX
         place()
-        // The browser still sends a click to the name where this began.
-        const swallow = click => { click.stopPropagation(); click.preventDefault() }
-        window.addEventListener('click', swallow, { capture: true, once: true })
-        setTimeout(() => window.removeEventListener('click', swallow, true))
+      },
+      end(drop) {
+        cancelAnimationFrame(frame)
+        if (!on) return
+        on = false
+        tab.style.transform = ''
+        tab.classList.remove('dragged')
+        document.body.classList.remove('carrying')
+        if (drop) done([...strip.children])
+        else strip.append(...before)
       }
-      finish(true)
     })
-    listen(window, 'pointercancel', at => { if (at.pointerId === event.pointerId) finish() })
-    listen(window, 'blur', () => finish())
-    listen(window, 'contextmenu', at => at.preventDefault())
-    // Nothing else may open or close a tab meanwhile.
-    listen(window, 'keydown', key => {
-      if (!on) return
-      key.preventDefault()
-      key.stopImmediatePropagation()
-      if (key.key === 'Escape') finish()
-    }, { capture: true })
   }
 }
