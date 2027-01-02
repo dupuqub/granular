@@ -374,6 +374,7 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-body { position: relative; }
 .logic-block { position: absolute; top: 0; left: 0; width: max-content; outline: 1px solid #3a424d; outline-offset: -1px; background: var(--panel); cursor: grab; }
 .logic-landing { position: absolute; top: 0; left: 0; z-index: 3; outline: 1px dashed var(--mint); outline-offset: -1px; pointer-events: none; }
+.logic-block.under:not(.picked, .marked, .ran, .wrong, .dropped) { outline-color: transparent; box-shadow: inset 1px 0 #3a424d, inset -1px 0 #3a424d, inset 0 -1px #3a424d; }
 .logic-block.picked { z-index: 2; outline-color: var(--mint); }
 .logic-block.picked .logic-line span { visibility: hidden; }
 .logic-row.ran { color: var(--mint); }

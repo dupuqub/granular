@@ -502,7 +502,6 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   // is moved there. Then what is on screen becomes what is kept.
   const idOf = item => item.id || 'step'
   const gap = 2 * logicCell // Enough to see a line between two blocks.
-  const stackGap = logicCell // Blocks with more empty room than this between them are not one column.
   const toGrid = value => toStep(value, logicCell)
   const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: held?.get(block.id)?.width ?? widths.get(block.id), height: heightOf(block) })
   function boxRect(box) {
@@ -517,7 +516,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     for (const box of shown) {
       // While something is moved, every width stays as it was. Columns settle when it is put down.
       const rects = box.blocks.map(block => moving ? blockRect(block) : { ...blockRect(block), width: nodes.get(block.id).folded, settled: nodes.get(block.id).settled })
-      for (const [id, { x, y, width }] of pushAside(rects, gap, toGrid, stackGap)) {
+      for (const [id, { x, y, width }] of pushAside(rects, gap, toGrid)) {
         spots.set(id, { x, y })
         drawn.set(id, width)
       }
@@ -603,6 +602,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
         const { x, y } = blockAt(block, box)
         node.style.transform = `translate(${x}px, ${y}px)`
         number.textContent = order.indexOf(block.id) + 1
+        // Where two touch, only the upper one draws the line between them.
+        node.classList.toggle('under', box.blocks.some(other => {
+          const above = blockAt(other, box)
+          return above.x === x && above.y + heightOf(other) === y
+        }))
       }
       const [width, height] = bodySize(box)
       body.style.width = `${width}px`
@@ -1026,7 +1030,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     if (inBox) {
       const moved = ids.map(each => ({ id: each, ...from.get(each), height: heightOf(nodes.get(each).item), settled: nodes.get(each).folded }))
       for (const column of Map.groupBy(moved, item => item.x).values()) {
-        for (const stack of stacks(column, stackGap)) for (const item of stack) sizes.set(item.id, widest(stack))
+        for (const stack of stacks(column)) for (const item of stack) sizes.set(item.id, widest(stack))
       }
     }
     showCopy()
