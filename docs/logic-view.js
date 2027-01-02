@@ -2,10 +2,10 @@
 // It can be under the scene's picture or in a tab of its own, and move asks for the other place.
 // Whether a closed line, as points, crosses a rectangle or goes around it.
 function lassoes(points, { left, top, right, bottom }) {
-  let around = false // Whether the top left corner is inside.
+  let around = 0 // How many times the line goes around the top left corner, one way less the other.
   return points.some(([x1, y1], i) => {
     const [x2, y2] = points[(i + 1) % points.length]
-    if (y1 > top !== y2 > top && left < x1 + (top - y1) / (y2 - y1) * (x2 - x1)) around = !around
+    if (y1 > top !== y2 > top && left < x1 + (top - y1) / (y2 - y1) * (x2 - x1)) around += y2 > y1 ? 1 : -1
     // The part of this side that is between the rectangle's edges, from 0 at its start to 1 at its end.
     let [enter, leave] = [0, 1]
     for (const [by, room] of [[x1 - x2, x1 - left], [x2 - x1, right - x1], [y1 - y2, y1 - top], [y2 - y1, bottom - y1]]) {
@@ -14,7 +14,7 @@ function lassoes(points, { left, top, right, bottom }) {
       if (by > 0) leave = Math.min(leave, room / by)
     }
     return enter <= leave
-  }) || around
+  }) || around !== 0
 }
 
 function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) {
