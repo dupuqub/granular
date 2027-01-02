@@ -35,6 +35,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   let queued = false
   let placements = []
   let outlined = null
+  let pointing = false
   let guest = null // An Actor on its way in, shown where it would land.
   let wireframe = false
   let inGame = false // A game has nothing to select, and no signs of the editor.
@@ -104,7 +105,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     const shown = guest ? [...placements, guest] : placements
     const solid = shown.filter(({ light, shape }) => !light && (!inGame || shape.parts.length))
     const { camera } = draw(solid, view, outlined, { wireframe, lit, lighting: lightingFrom(shown), ...gridsFor(view.depth) })
-    const parts = outlined && !outlined.actor.locked ? arrowParts(outlined, camera, hot) : []
+    const parts = outlined && !pointing && !outlined.actor.locked ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 
     if (overlay.width !== canvas.width) overlay.width = canvas.width
@@ -525,9 +526,11 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   // Keep the actor beside its placement, so picking and arrows know whose it is.
   // A game has Actors of its own. It shows the hidden ones too, because hiding is for editing.
-  function refresh(selected, game = null) {
+  // An Actor that is only pointed at has no arrows.
+  function refresh(selected, game = null, onlyPointed = false) {
     if (game && drag?.handle) cancelDrag()
     inGame = !!game
+    pointing = onlyPointed
     placements = (game || scene.actors.filter(actor => !actor.hidden)).map(actor => ({ ...placementFrom(actor), actor }))
     outlined = placements.find(placement => placement.actor === selected) || null
     if (!drag) hot = null

@@ -3,7 +3,8 @@
 //
 // box    { id, kind, name, x, y, blocks }
 // block  { id, kind, x, y, next, and its own values }. next lists the blocks its lines lead to.
-// target { actor, value }: a placed Actor's ID and the name of one of its numbers, such as position.x
+// target { main, value } or { actor, value }: every Actor made from a main one, or one placed Actor by its ID, and the name of
+//        one of its numbers, such as position.x
 
 const boxKinds = {
   always: { name: 'Run always', start: 'Loop' }
@@ -86,19 +87,68 @@ function numbersOf(actor) {
   return Object.keys(values).filter(key => typeof values[key] === 'number')
 }
 
-// How a target reads, such as Hero.position.x. The ID is added when another Actor in the scene has the same name.
-function pathOf({ actor: id, value }, scene) {
-  const actor = scene.actors.find(other => other.placedId === id)
-  if (!actor) return `?.${value}`
-  const name = nameOf(actor)
-  const shared = scene.actors.some(other => other !== actor && nameOf(other).toLowerCase() === name.toLowerCase())
-  return `${shared ? `${name} ${id}` : name}.${value}`
+// Another main Actor with the same name makes it say which one.
+function thingName(main) {
+  const shared = projectItems.some(other => other.id && other !== main && other.name.toLowerCase() === main.name.toLowerCase())
+  return shared ? `${main.name} (${main.id})` : main.name
+}
+
+// How a target reads. Hero.position.x is every Hero in the scene, and Hero 3.position.x only that one.
+function pathOf({ main: id, actor: placedId, value }, scene) {
+  if (id) {
+    const main = projectItems.find(item => item.id === id)
+    return `${main ? thingName(main) : '?'}.${value}`
+  }
+  const actor = scene.actors.find(other => other.placedId === placedId)
+  return `${actor ? fullName(actor) : '?'}.${value}`
 }
 function logicPaths(scene) {
-  return scene.actors.flatMap(actor => numbersOf(actor).map(value => {
-    const target = { actor: actor.placedId, value }
-    return { path: pathOf(target, scene), target }
-  }))
+  const all = scene.actors.flatMap(actor => numbersOf(actor).flatMap(value => [{ main: actor.main, value }, { actor: actor.placedId, value }]))
+  return all.map(target => ({ path: pathOf(target, scene), target }))
+}
+
+// A path is chosen one part at a time: the thing, all of them or one of them when there are several, a group of numbers such as
+// position, and one of them. A number of its own, such as strength, is a group without parts.
+// Takes the wanted parts and follows them as far as they lead. Returns what each part can be and what it is. Only the last one
+// can be nothing: what is still to choose. A whole path has a target.
+const everyOne = 'All'
+function pathSteps(scene, wanted) {
+  const steps = []
+  function step(kind, options) {
+    const chosen = options.find(option => option.toLowerCase() === wanted[kind]?.toLowerCase()) || null
+    steps.push({ kind, options, chosen })
+    return chosen
+  }
+  const mains = [...new Set(scene.actors.map(mainOf))]
+  const name = step('name', mains.map(thingName))
+  const main = mains.find(main => thingName(main) === name)
+  if (!main) return { steps }
+  const placed = scene.actors.filter(actor => actor.main === main.id)
+  const ids = placed.map(actor => String(actor.placedId))
+  const id = ids.length > 1 || ids.includes(wanted.id) ? step('id', [everyOne, ...ids]) : everyOne
+  if (!id) return { steps }
+  const actor = placed[ids.indexOf(id)]
+
+  const groups = new Map()
+  for (const value of numbersOf(placed[0])) {
+    const [group, part] = value.split('.')
+    groups.set(group, [...groups.get(group) || [], ...part ? [part] : []])
+  }
+  const usual = Object.keys(valueNames)
+  const place = group => usual.includes(group) ? usual.indexOf(group) : usual.length
+  const group = step('group', [...groups.keys()].sort((a, b) => place(a) - place(b)))
+  if (!group) return { steps, actor }
+  const parts = groups.get(group)
+  const part = parts.length ? step('part', parts) : ''
+  if (part === null) return { steps, actor }
+  const value = part ? `${group}.${part}` : group
+  return { steps, actor, target: actor ? { actor: actor.placedId, value } : { main: main.id, value } }
+}
+function partsOf({ main: id, actor: placedId, value }, scene) {
+  const actor = scene.actors.find(other => other.placedId === placedId)
+  const main = actor ? mainOf(actor) : projectItems.find(item => item.id && item.id === id)
+  const [group, part] = value.split('.')
+  return { name: main ? thingName(main) : '?', id: actor ? String(placedId) : everyOne, group, part }
 }
 
 // Checks what a scene's file says. An Actor that is gone is not an error: its ID is never used again, and the block shows it.
@@ -129,9 +179,11 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
       if ('amount' in start && !Number.isFinite(block.amount)) fail('needs a number for each amount in logic.')
       if ('target' in start && block.target !== null) {
         const { target } = block
-        if (!target || typeof target !== 'object') fail('needs an actor and a value for each target in logic.')
-        checkKeys(target, ['actor', 'value'], `A target in the logic of ${path}`)
-        checkId(target.actor, `actor of a target in the logic of ${path}`)
+        if (!target || typeof target !== 'object') fail('needs an object for each target in logic.')
+        checkKeys(target, ['main', 'actor', 'value'], `A target in the logic of ${path}`)
+        if (Object.hasOwn(target, 'main') === Object.hasOwn(target, 'actor')) fail('needs either main or actor in each target in logic.')
+        if (Object.hasOwn(target, 'actor')) checkId(target.actor, `actor of a target in the logic of ${path}`)
+        else if (!target.main || typeof target.main !== 'string') fail('needs the name of a main Actor\'s file in main, in logic.')
         const [group, name, more] = String(target.value).split('.')
         const known = !more && (name === undefined ? lightNumbers.includes(group) : Object.hasOwn(valueNames, group) && valueNames[group].includes(name))
         if (!known) fail(`has the target value "${target.value}", which Granular doesn't know.`)

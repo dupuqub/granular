@@ -11,16 +11,18 @@ function startGame(scene, shown) {
   // Each one holds every value it needs, so nothing in a game looks in the project.
   const actors = scene.actors.map(actor => {
     const { file, shape } = mainOf(actor)
-    return { placedId: actor.placedId, file, shape, values: valuesOf(actor) }
+    return { placedId: actor.placedId, main: actor.main, file, shape, values: valuesOf(actor) }
   })
-  const byId = new Map(actors.map(actor => [actor.placedId, actor]))
   const game = playing = { scene, actors, step: 0, ran: new Set() }
   heldKeys.clear()
   tappedKeys.clear()
 
-  function change({ actor, value }, work) {
-    const values = byId.get(actor)?.values
-    if (typeof values?.[value] !== 'number') return // The Actor is gone, or its model has no such value.
+  // Every Actor a target means changes from its own value.
+  function change({ main, actor, value }, work) {
+    for (const { values } of actors.filter(other => main ? other.main === main : other.placedId === actor)) changeOne(values, value, work)
+  }
+  function changeOne(values, value, work) {
+    if (typeof values[value] !== 'number') return // Its model has no such value.
     // Adding .05 twenty times should give 1, and not .99999999.
     const result = Number(work(values[value]).toPrecision(14))
     if (!Number.isFinite(result)) return

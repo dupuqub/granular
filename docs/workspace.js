@@ -324,7 +324,7 @@ function refreshStage() {
   if (!active) return
   const { view, tab, logic } = pieces.get(active)
   const game = playing?.scene === active ? playing : null
-  view.refresh(game ? null : selected, game?.actors)
+  view.refresh(game ? null : pointedAt || selected, game?.actors, !!pointedAt)
   if (logicOpen) logic?.refresh(game?.ran)
   if (view.title) tab.firstChild.textContent = view.title()
 }
@@ -359,12 +359,20 @@ let logicOpen = false
 let logicShare = 50 // Percent of the height.
 function showLogic(scene) {
   const piece = pieces.get(scene)
-  piece.logic ||= createLogicView(scene, { picked: clearSelection, changed: logicChanged })
+  piece.logic ||= createLogicView(scene, { picked: clearSelection, changed: logicChanged, pointed: pointAt })
   piece.logicDivider ||= createLogicDivider(piece.logic.root)
   if (!logicOpen) {
     piece.logicDivider.remove()
     piece.logic.root.remove()
   } else if (piece.logic.root.parentNode !== piece.view.root) piece.view.root.append(piece.logicDivider, piece.logic.root)
+}
+
+// An Actor that a list means, outlined until the pointer leaves it.
+let pointedAt = null
+function pointAt(actor) {
+  if (pointedAt === actor) return
+  pointedAt = actor
+  refreshStage()
 }
 
 function logicChanged(scene) {
@@ -642,8 +650,8 @@ function makeActor(asset) {
   find('#inspector input').select()
 }
 
-// A short list under what was clicked. Without focus, the field it belongs to keeps the keyboard.
-function showChoices(anchor, list, focus = true) {
+// A short list under what was clicked. Without focus, the field it belongs to keeps the keyboard. Returns the buttons.
+function showChoices(anchor, list, { focus = true, closed } = {}) {
   const choices = find('#choices')
   choices.replaceChildren(...list.map(choice => {
     if (typeof choice === 'string') return element('div', choice)
@@ -656,12 +664,19 @@ function showChoices(anchor, list, focus = true) {
     return button
   }))
   choices.onmousedown = event => { if (!focus) event.preventDefault() }
+  choices.ontoggle = event => { if (event.newState === 'closed') closed?.() }
   if (!choices.matches(':popover-open')) choices.showPopover()
-  const { left, bottom } = anchor.getBoundingClientRect()
+  // Above when there is more room there, and never taller than the room.
+  const { left, bottom, top = bottom } = anchor.getBoundingClientRect()
+  choices.style.maxHeight = ''
+  const [above, below] = [top - 8, innerHeight - bottom - 8]
+  const up = choices.offsetHeight > below && above > below
+  choices.style.maxHeight = Math.min(up ? above : below, innerHeight * .75) + 'px'
   choices.style.left = Math.max(4, Math.min(left, innerWidth - choices.offsetWidth - 4)) + 'px'
-  choices.style.top = Math.max(4, Math.min(bottom + 4, innerHeight - choices.offsetHeight - 4)) + 'px'
+  choices.style.top = (up ? top - 4 - choices.offsetHeight : bottom + 4) + 'px'
   choices.scrollTop = 0
   if (focus) choices.querySelector('button').focus()
+  return [...choices.querySelectorAll('button')]
 }
 
 function setModel(main, asset) {

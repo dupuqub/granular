@@ -64,7 +64,7 @@
 #choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 75vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
 #choices button { width: 100%; padding: 8px 12px; font-size: 12px; }
 #choices div { display: block; padding: 8px 12px 3px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-#choices button:is(:hover, :focus-visible) { background: #19322c; color: var(--mint); outline: 0; }
+#choices button:is(:hover, :focus-visible, .on) { background: #19322c; color: var(--mint); outline: 0; }
 @media(pointer: coarse) {
   #lists button { padding: 12px 0; }
   #lists :is(#add, #remove) { flex-basis: 46px; font-size: 18px; }

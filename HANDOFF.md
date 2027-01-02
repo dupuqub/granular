@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.83, on 2 January 2027.
+As of v0.0.84, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with a scene's logic as boxes: one kind of box, Run always, and two kinds of block, While held and Add.
 
@@ -202,20 +202,21 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 1. Open a scene with a Floor, a light and a capsule named Hero. Choose Logic, the second button beside Stage. A free, flat space opens under the picture. The line between them moves.
 2. + in the corner, then Run always, makes a box named Loop. What is inside runs on every step.
-3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and type or choose Hero.position.x. When two Actors share a name, the path has the ID, as in Hero 3.position.x.
+3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and choose Hero, then position, then x. Each choice opens the next short list. Click one part of a finished path to change only that part. Typing narrows the list, and a dot or Enter takes the marked option.
+   When there are several Heroes, All or one of their IDs comes after the name, and pointing at an ID outlines that one. Hero.position.x is every Hero, later ones too, and Hero 3.position.x is only that one.
 4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another tab stops it too.
 5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Delete removes the selected one. Ctrl D copies a block with everything after it. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
 6. Drag blocks and boxes by themselves. The small number on a block is its place in the step: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
 7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
 8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.
-9. Delete Hero from the scene. The path says ?.position.x in red, and the block does nothing. Ctrl Z brings both back.
+9. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
 
 ## Project folder
 
 A saved project has these files. The format is a first proposal.
 
 ```
-project.json         name, format version (3), first scene (selected after loading), and the lists of scenes, main Actors and models
+project.json         name, format version (4), first scene (selected after loading), and the lists of scenes, main Actors and models
 models/tree.glb      an asset: a shape and its materials, made in any 3D tool
 actors/tree.json     a main Actor: its name, its model, and its initial rotation and scale, or sizes
 scenes/forest.json   placed references: ID, which main object, position, and only what differs from it. Then the scene's logic
@@ -228,7 +229,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
-- A scene's `logic` is a list of boxes, left out when there are none. A box has an `id`, a `kind` (`always`), a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the ID of a placed Actor and the `value` to change, such as `position.x`. The order comes from the places, as the author sees them, never from the order of a list. Places are multiples of 12 unless the author held Ctrl. Opening format 2, which had no grid, rounds them.
+- A scene's `logic` is a list of boxes, left out when there are none. A box has an `id`, a `kind` (`always`), a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the `value` to change, such as `position.x`, and whose: `main`, for every Actor made from that main one, or `actor`, the ID of one placed Actor. Before format 4 there was only `actor`, and opening turns the only one of its kind into `main`. The order comes from the places, as the author sees them, never from the order of a list. Places are multiples of 12 unless the author held Ctrl. Opening format 2, which had no grid, rounds them.
 - A project without IDs, or with shapes listed in `models`, was made before v0.0.76. It is refused with a message, and stays in the browser until the author deletes it.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
 - `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built. `webFolder`, which reads a project from a web address, waits for the lobby's first example, so nothing uses it today.
@@ -280,7 +281,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - While a game runs the keys are its own, except with Ctrl, function keys and typing. Escape can't be chosen as a key yet, because it cancels choosing. There are no keys on a phone.
 - A key pressed and let go between two steps counts for one step.
 - After each change a number is rounded to 14 digits, so adding .05 twenty times gives 1. Sizes, scales and strengths stop at zero.
-- Logic reaches the numbers of Actors in its own scene, by ID, so renaming one breaks nothing.
+- Logic reaches the numbers of Actors in its own scene, by what they are made from or by ID, so renaming one breaks nothing. Add changes each one from its own value.
 - A higher z is closer to the camera when it looks from the front.
 - x is red, y is green and z is blue on the corner axes, the arrows and the grid's zero lines. `axisColors` in axes.js holds them for all three.
 - Where the camera is isn't part of the project, so looking around is nothing to save. This browser remembers each scene's last view, for saved projects. A scene nobody has looked around in opens showing everything.
