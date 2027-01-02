@@ -184,7 +184,7 @@ function bringLogic(scene) {
 
 // A box picked there is selected, as in the tree. Anything else there selects nothing, so the scene stands for it.
 function logicPicked(id, scene) {
-  if (id) inspect(boxItem(id))
+  if (id) inspect(boxItem(id), true)
   else if (selected?.box) inspect(scene)
   else clearSelection()
 }
@@ -369,8 +369,9 @@ function actorFinished(actor) {
   recordStep(actor)
 }
 
-function inspect(item) {
-  if (item !== selected && !item?.actors) reveal(item) // A scene is also what stays selected when nothing in it is.
+// A pick made outside Project can leave its folds as they are.
+function inspect(item, keepFolds) {
+  if (item !== selected && !item?.actors) reveal(item, keepFolds) // A scene is also what stays selected when nothing in it is.
   selected = item
   for (const [entry, piece] of pieces) {
     piece.button?.setAttribute('aria-pressed', entry === selected)
@@ -656,9 +657,9 @@ function undoOrRedo(direction) {
   const { item } = moved
   selected = item
   matchTree()
-  reveal(item)
+  reveal(item, true)
   for (const entry of pieces.keys()) if (pieces.get(entry).button) showName(entry)
-  inspect(item)
+  inspect(item, true)
   checkSaved()
 }
 

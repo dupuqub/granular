@@ -176,10 +176,10 @@ function addToTree(item) {
   giveMenu(row, () => itemMenu(item))
 }
 
-// Unfolds what an item is under, and brings it into sight.
-function reveal(item) {
+// Unfolds what an item is under, unless the folds stay, and brings it into sight.
+function reveal(item, keepFolds) {
   if (!item) return
-  if (!item.main) {
+  if (!item.main && !keepFolds) {
     const parts = (isAsset(item) ? assetPath(item) : item.group).split('/')
     parts.forEach((_, i) => setFolded(parts.slice(0, i + 1).join('/'), false))
   }
@@ -291,7 +291,10 @@ function newScene() {
 // The same as + in a scene's logic, which also adds the box to its Step. Without any scene, the box waits in the tree.
 function newBox() {
   const scene = sceneAtHand()
-  if (scene) return bringLogic(scene).addBox()
+  if (scene) {
+    bringLogic(scene).addBox()
+    return reveal(selected) // It was asked for in Project, so it shows there.
+  }
   const id = nextLogicId(project.logic)
   project.logic = [...project.logic, { id, name: unusedBoxName('Box'), x: 0, y: 0, blocks: [] }]
   matchTree()

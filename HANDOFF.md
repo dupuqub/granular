@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.106, on 2 January 2027.
+As of v0.0.107, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with four kinds of block: While held, Add, Set and If. Variables on main Actors and on single placed ones, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
 
@@ -173,7 +173,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 5. + in Scenes makes an empty scene and opens it. Scenes lists only the scenes.
 6. Drag an Actor or an asset onto SCENE and it lands in the middle of the picture. Onto Stage, it lands under the pointer.
 7. Up and Down walk a list and select. Left folds, or goes out to the heading. Right unfolds, or goes in. Enter opens.
-8. Selecting something folded away unfolds it. This browser remembers what is folded and where both lists are scrolled to, for saved projects, and the sizes for every project. None of it is an unsaved change.
+8. Making or importing something unfolds its branch. Picking a box in logic, and Ctrl Z, leave the folds as they are. This browser remembers what is folded and where both lists are scrolled to, for saved projects, and the sizes for every project. None of it is an unsaved change.
 9. − beside the project's name, Delete or the right button removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. A box goes without a question, as in logic. Each answer is one step for Ctrl Z. Even the last scene can go.
 
 **Models, for what a 3D file holds**
