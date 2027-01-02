@@ -32,5 +32,32 @@ function followWhereEqual(main, key) {
 function placementFrom(item) {
   const values = valuesOf(item)
   const [position, rotation, scale] = vectors.map(name => axisNames.map(axis => values[`${name}.${axis}`] ?? (name === 'scale' ? 1 : 0)))
-  return placeShape((mainOf(item) || item).shape, position, rotation, scale)
+  const { file, shape } = mainOf(item) || item
+  const primitive = primitives[file]
+  if (!primitive) {
+    const resize = axisNames.map((axis, i) => ({ key: `scale.${axis}`, value: scale[i], reach: scaleReach(shape, i) || .5 }))
+    return { ...placeShape(shape, position, rotation, scale), resize }
+  }
+  const sizes = Object.fromEntries(Object.entries(primitive.sizes).map(([name, start]) => [name, values[`size.${name}`] ?? start]))
+  const sized = sizedPrimitive(file, sizes)
+  const resize = primitive.resize.map(name => name && { key: `size.${name}`, value: sizes[name], reach: name === 'radius' ? 1 : .5 })
+  return { ...placeShape(sized.shape, position, rotation, sized.scale), resize }
+}
+// A capsule's height includes its two round ends, so a finished change never leaves it shorter than them.
+function fitSizes(item) {
+  if ((mainOf(item) || item).file !== 'capsule') return
+  const values = valuesOf(item)
+  const least = Number((2 * values['size.radius']).toPrecision(12))
+  if (values['size.height'] < least) setValue(item, 'size.height', least)
+}
+// Another model for a main object, or none. Its references change with it.
+// A primitive has sizes and a file has a scale, so values that the new one doesn't have go.
+function giveModel(main, asset) {
+  Object.assign(main, { file: asset?.file, shape: asset?.shape || emptyShape })
+  const start = startingValues(main.file)
+  for (const key of Object.keys(start)) start[key] = main.values[key] ?? start[key]
+  main.values = start
+  for (const { values } of referencesTo(main)) {
+    for (const key of Object.keys(values)) if (!key.startsWith('position.') && !Object.hasOwn(start, key)) delete values[key]
+  }
 }

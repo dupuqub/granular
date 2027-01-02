@@ -1,5 +1,6 @@
-function scaleReach(placement, axis) {
-  const { min, max } = placement.shape.box
+// How far the shape goes from its center along an axis, before any scale.
+function scaleReach(shape, axis) {
+  const { min, max } = shape.box
   return max[axis] >= -min[axis] ? max[axis] : min[axis]
 }
 
@@ -23,9 +24,11 @@ function arrowParts(placement, camera, hot) {
   // Arrows follow the world's axes and squares follow the shape's own, so a turned shape has them apart.
   const rotated = placement.axes.some((axis, i) => axis[i] !== 1)
 
-  function makeSquare(axis, property, color) {
+  function makeSquare(axis, color) {
+    if (!placement.resize[axis]) return { closer: 0, parts: [] } // A plane has no depth to change.
+    const { key: property, value, reach: stretch } = placement.resize[axis]
     const direction = placement.axes[axis]
-    const reach = scaleReach(placement, axis)
+    const reach = scaleReach(placement.shape, axis)
     const sign = reach < 0 ? -1 : 1
 
     // On a very small shape the squares stay outside the center.
@@ -46,7 +49,7 @@ function arrowParts(placement, camera, hot) {
 
     const handle = {
       axis, property, color,
-      resize: true, offset: edge, cursor: arrowCursor(across, down)
+      resize: true, value, reach: stretch, offset: edge, cursor: arrowCursor(across, down)
     }
     const parts = []
     if (rotated) {
@@ -72,7 +75,7 @@ function arrowParts(placement, camera, hot) {
     return { closer: difference / screenLength, parts }
   }
 
-  function makeArrow(axis, property, color, sizeProperty) {
+  function makeArrow(axis, property, color) {
     function pointAlong(distance) {
       const position = [...center]
       position[axis] += distance
@@ -134,7 +137,7 @@ function arrowParts(placement, camera, hot) {
     }
 
     const parts = [shaft]
-    if (!rotated) parts.push(...makeSquare(axis, sizeProperty, color).parts)
+    if (!rotated) parts.push(...makeSquare(axis, color).parts)
 
     // All three arrows start together. At a crossing, compare how quickly each
     // one comes closer for every pixel it travels across the picture.
@@ -146,14 +149,14 @@ function arrowParts(placement, camera, hot) {
   }
 
   const arrows = [
-    makeArrow(0, 'position.x', axisColors[0], 'scale.x'),
-    makeArrow(1, 'position.y', axisColors[1], 'scale.y'),
-    makeArrow(2, 'position.z', axisColors[2], 'scale.z')
+    makeArrow(0, 'position.x', axisColors[0]),
+    makeArrow(1, 'position.y', axisColors[1]),
+    makeArrow(2, 'position.z', axisColors[2])
   ]
   if (rotated) {
-    arrows.push(makeSquare(0, 'scale.x', axisColors[0]))
-    arrows.push(makeSquare(1, 'scale.y', axisColors[1]))
-    arrows.push(makeSquare(2, 'scale.z', axisColors[2]))
+    arrows.push(makeSquare(0, axisColors[0]))
+    arrows.push(makeSquare(1, axisColors[1]))
+    arrows.push(makeSquare(2, axisColors[2]))
   }
   arrows.sort((first, second) => first.closer - second.closer)
   return arrows.flatMap(arrow => arrow.parts)
@@ -303,8 +306,8 @@ function grabArrow(camera, placement, handle, point) {
 // Step is the grid's cell size while snapping, or null. Only positions snap.
 function arrowValue(camera, placement, handle, across, down, step) {
   const distance = distanceAlongAxis(camera, placement, handle, across, down)
-  const original = handle.resize ? placement.scale[handle.axis] : placement.position[handle.axis]
-  const reach = handle.resize ? scaleReach(placement, handle.axis) || .5 : 1
+  const original = handle.resize ? handle.value : placement.position[handle.axis]
+  const reach = handle.resize ? handle.reach : 1
   const digits = dragDigits(camera, placement)
   if (step && !handle.resize) return snapTo(original + distance, step)
   const rounded = roundDrag(original + distance / reach, digits)

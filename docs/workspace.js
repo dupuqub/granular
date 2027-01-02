@@ -85,20 +85,21 @@ function showFields(item) {
     return input
   }
 
+  // Finishing one number can change another, such as a capsule's height.
+  const cellsShown = []
+
   // The dot takes the place of the letter, so it takes no room from the number.
-  function numberCell(vector, axis) {
-    const key = `${vector}.${axis}`
-    const name = `${rowNames[vector]} ${axis}`
+  function numberCell(key, name, mark = '') {
     const cell = element('div', '')
     cell.className = 'cell'
-    const letter = element('span', axis)
+    const letter = element('span', mark)
     letter.setAttribute('aria-hidden', 'true')
     const dot = element('button', '')
     dot.className = 'different'
     const input = document.createElement('input')
     input.type = 'number'
     input.step = 'any'
-    if (vector === 'scale') input.min = 0
+    if (/^(scale|size)/.test(key)) input.min = 0
     input.setAttribute('aria-label', name)
 
     function show() {
@@ -125,9 +126,11 @@ function showFields(item) {
     }
     function finish() {
       // Only now, because typing 45 passes through 4, and an Actor whose own value is 4 must keep it.
-      if (item.id) followWhereEqual(item, key)
+      fitSizes(item)
+      if (item.id) for (const name of Object.keys(item.values)) followWhereEqual(item, name)
       remember()
       changed()
+      for (const showCell of cellsShown) showCell()
       recordStep(item)
     }
     input.onfocus = remember
@@ -152,6 +155,7 @@ function showFields(item) {
       recordStep(item)
       input.focus()
     }
+    cellsShown.push(show)
     show()
     cell.append(letter, dot, input)
     return cell
@@ -161,19 +165,26 @@ function showFields(item) {
   const values = valuesOf(item)
   for (const vector of vectors) {
     if (Object.hasOwn(values, `${vector}.x`)) {
-      addRow(rowNames[vector], ...axisNames.map(axis => numberCell(vector, axis)))
+      addRow(rowNames[vector], ...axisNames.map(axis => numberCell(`${vector}.${axis}`, `${rowNames[vector]} ${axis}`, axis)))
     }
   }
-
   const source = main || item
+  const primitive = primitives[source.file]
+  for (const name of Object.keys(!isAsset(item) && primitive?.sizes || {})) {
+    const title = name[0].toUpperCase() + name.slice(1)
+    addRow(title, numberCell(`size.${name}`, title))
+  }
+
   if (!source.shape) return
+  const rowName = primitive ? 'Shape' : 'File'
+  const fileName = primitive?.name || source.file || 'None'
   if (item.id) {
-    const button = element('button', item.file || 'None')
+    const button = element('button', fileName)
     button.className = 'fact'
     button.title = 'Choose a model'
     button.onclick = () => chooseModel(button, asset => setModel(item, asset))
-    addRow('File', button)
-  } else addFact('File', source.file || 'None')
+    addRow(rowName, button)
+  } else addFact(rowName, fileName)
   if (!isAsset(item)) return
 
   const { box, meshes, materials } = item.shape
@@ -225,7 +236,7 @@ function showInStage(item) {
   const editor = find('#editor')
   const piece = pieces.get(item)
   piece.view ||= item.actors
-    ? createSceneView(item, { select: inspect, changed: actorChanged, finished: recordStep, remove: removeActor, depthChanged: showDimensions })
+    ? createSceneView(item, { select: inspect, changed: actorChanged, finished: actorFinished, remove: removeActor, depthChanged: showDimensions })
     : item.id ? createActorView(item)
     : createAssetsView({ choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
@@ -255,6 +266,12 @@ function actorChanged(actor) {
   if (actor === selected) showFields(actor)
   refreshStage()
   checkSaved()
+}
+
+function actorFinished(actor) {
+  fitSizes(actor)
+  actorChanged(actor)
+  recordStep(actor)
 }
 
 function inspect(item) {
@@ -313,7 +330,7 @@ async function removeItem(item) {
   const index = siblings.indexOf(item)
   const next = siblings[index + 1] || siblings[index - 1] || null
   for (const user of users) {
-    if (isAsset(item)) Object.assign(user, { file: undefined, shape: emptyShape })
+    if (isAsset(item)) giveModel(user, null)
     else {
       const { actors } = projectItems.find(other => other.actors?.includes(user))
       actors.splice(actors.indexOf(user), 1)
@@ -336,7 +353,7 @@ function showList(name) {
   shownList = name
   for (const button of listButtons) button.setAttribute('aria-pressed', button.dataset.list === name)
   for (const group of find('#tree').children) group.hidden = group.dataset.title !== name
-  const label = { Assets: 'Import models', Actors: 'New Actor', Scenes: 'New Scene' }[name]
+  const label = { Assets: 'New asset', Actors: 'New Actor', Scenes: 'New Scene' }[name]
   find('#add').title = label
   find('#add').setAttribute('aria-label', label)
   showRemove()
@@ -352,7 +369,10 @@ function showRemove() {
 }
 find('#remove').onclick = () => removeItem(selected)
 find('#add').onclick = () => {
-  if (shownList === 'Assets') find('#import').click()
+  if (shownList === 'Assets') {
+    const shapes = Object.entries(primitives).map(([kind, { name }]) => [name, () => addPrimitive(kind)])
+    showChoices(find('#add'), [['Import file', () => find('#import').click()], ...shapes])
+  }
   if (shownList === 'Actors') chooseModel(find('#add'), asset => addItem(newMain(asset)))
   if (shownList === 'Scenes') {
     const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [] }
@@ -373,14 +393,28 @@ function addItem(...items) {
   checkSaved()
 }
 
-// A short list under what was clicked: every model, or none.
+// Every model, or none.
 function chooseModel(anchor, done) {
+  showChoices(anchor, [null, ...projectItems.filter(isAsset)].map(asset => [asset?.name || 'None', () => done(asset)]))
+}
+
+// A project holds each primitive once. Choosing it again shows the one that is there.
+function addPrimitive(kind) {
+  const known = projectItems.find(item => isAsset(item) && item.file === kind)
+  const asset = known || createAsset(kind)
+  if (known) inspect(known)
+  else addItem(asset)
+  openItem(asset)
+}
+
+// A short list under what was clicked.
+function showChoices(anchor, list) {
   const choices = find('#choices')
-  choices.replaceChildren(...[null, ...projectItems.filter(isAsset)].map(asset => {
-    const button = element('button', asset?.name || 'None')
+  choices.replaceChildren(...list.map(([name, work]) => {
+    const button = element('button', name)
     button.onclick = () => {
       choices.hidePopover()
-      done(asset)
+      work()
     }
     return button
   }))
@@ -392,7 +426,7 @@ function chooseModel(anchor, done) {
 }
 
 function setModel(main, asset) {
-  Object.assign(main, { file: asset?.file, shape: asset?.shape || emptyShape })
+  giveModel(main, asset)
   recordStep(main)
   inspect(main)
   checkSaved()
@@ -411,7 +445,7 @@ async function importModels(files) {
       const bytes = await file.arrayBuffer()
       const word = file.name.replace(/\.glb$/i, '').replace(/[\\/:]/g, '-')
       const known = [...projectItems.filter(isAsset), ...added]
-      const same = known.find(asset => asset.name.toLowerCase().startsWith(word.toLowerCase()) && sameBytes(asset.bytes, bytes))
+      const same = known.find(asset => asset.bytes && asset.name.toLowerCase().startsWith(word.toLowerCase()) && sameBytes(asset.bytes, bytes))
       if (same) {
         chosen = same
         continue
@@ -854,7 +888,7 @@ async function saveProject() {
     const encoder = new TextEncoder()
     const texts = Object.entries(projectTexts(saved)).map(([path, words]) => [path, encoder.encode(words)])
     const id = saved.savedId || Date.now().toString(36) + Math.random().toString(36).slice(2)
-    const models = saved.items.filter(isAsset).map(asset => [asset.file, asset.bytes])
+    const models = saved.items.filter(item => isAsset(item) && item.bytes).map(asset => [asset.file, asset.bytes])
     await saveFiles(id, saved.name, Object.fromEntries([...models, ...texts]))
     saved.savedId = id
     saved.keptText = text

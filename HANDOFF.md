@@ -87,7 +87,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Project's three lists**
 
 1. Assets, Actors and Scenes are tabs in Project, with the look of Stage's tabs and level with them, and one list shows at a time. The project's name is in the header row above. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
-2. + in Assets imports .glb files from the computer. Dropping files on Project does the same. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
+2. + in Assets offers Import file, for .glb files from the computer, and six primitives: plane, box, sphere, cylinder, cone and capsule. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
 3. + in Actors asks for a model, or None. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
 4. + in Scenes makes an empty scene and opens it.
 5. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
@@ -105,6 +105,14 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Choose the main Actor in Actors. Change its Rotation z. Every one without a dot there turns.
 4. Drag a square on one of them. That axis of Scale gets a dot when it differs from the main Actor.
 
+**Primitives, for building without a 3D file**
+
+1. Choose + in Assets, then Box. It appears in Models, gray and one meter wide. A project holds each primitive once, and a new project has none.
+2. Make an Actor from it, or drag it into a scene. Vision shows its sizes in meters where other Actors have Scale: width and height for a plane, and depth too for a box. A sphere has a radius. A cylinder, a cone and a capsule have a radius and a height.
+3. Each placed Actor can have its own sizes, with the same dots as any other value. The squares in Stage change them.
+4. Make a capsule longer. Its ends stay round. Its height includes them, so it is never less than twice the radius.
+5. A plane stands upright facing the front. A floor is a plane with Rotation x at -90.
+
 ## Project folder
 
 A saved project has these files. The format is a first proposal.
@@ -112,12 +120,13 @@ A saved project has these files. The format is a first proposal.
 ```
 project.json         name, format version (2), first scene (selected after loading), and the lists of scenes, main Actors and models
 models/tree.glb      an asset: a shape and its materials, made in any 3D tool
-actors/tree.json     a main Actor: its name, its .glb file, and its initial rotation and scale
+actors/tree.json     a main Actor: its name, its model, and its initial rotation and scale, or sizes
 scenes/forest.json   placed references: which main object, position, and only what differs from it
 ```
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
+- A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file` and in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, and no `scale`. Versions before v0.0.65 refuse these projects.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
@@ -152,6 +161,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Assets and an open main Actor have one white light, above the viewer's left shoulder. It turns with the view, so what you look at is always lit. There are no shadows. Colors look a little darker than the file's where a face turns away from it.
 - Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
+- Primitives are made by Granular and can't be edited yet, color and number of sides included. Giving an Actor another model keeps the values both have, and the others start over. Ctrl Z brings them back.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
 - In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because dupuqub asked for them to turn continuously and has animations off. An open model stays still, as dupuqub decided. Only boxes on screen are drawn.
@@ -188,6 +198,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | --- | --- |
 | [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
 | [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
+| [primitives.js](docs/primitives.js) | The shapes Granular makes itself, their sizes, and the same plain data that glb.js gives |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |

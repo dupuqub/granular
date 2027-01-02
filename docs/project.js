@@ -38,9 +38,18 @@ async function readBody(response, arrived) {
   }
 }
 
-// The rows that Vision shows, and the names of one Actor's values, such as 'scale.x'.
+// The names of one Actor's values, such as 'scale.x' or 'size.radius'.
 const vectors = ['position', 'rotation', 'scale']
 const axisNames = ['x', 'y', 'z']
+const valueNames = { position: axisNames, rotation: axisNames, scale: axisNames, size: sizeNames }
+
+// A main Actor starts unturned. A primitive has its sizes, and anything else the model's own size.
+function startingValues(file) {
+  const values = { 'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0 }
+  if (!primitives[file]) return { ...values, 'scale.x': 1, 'scale.y': 1, 'scale.z': 1 }
+  for (const [name, size] of Object.entries(primitives[file].sizes)) values[`size.${name}`] = size
+  return values
+}
 
 // Reads and checks every file before returning, so a broken project never opens halfway.
 // Each file is a step in the log, checks included, so a problem shows on the line of the file that has it.
@@ -87,28 +96,30 @@ async function loadProject(read, log) {
     }
   }
 
-  // Files group x, y and z. In memory each number has its own name, because each can be an Actor's own.
+  // Files group x, y and z, and the sizes. In memory each number has its own name, because each can be an Actor's own.
   function readValues(item, allowed, path) {
     const values = {}
     for (const name of allowed) {
       const vector = item[name]
       if (vector === undefined) continue
       if (!vector || typeof vector !== 'object' || Array.isArray(vector)) {
-        throw new Error(`${path} needs x, y or z inside ${name}.`)
+        throw new Error(`${path} needs ${name === 'size' ? 'its sizes' : 'x, y or z'} inside ${name}.`)
       }
-      checkKeys(vector, axisNames, `The ${name} in ${path}`)
-      for (const axis of axisNames) {
+      checkKeys(vector, valueNames[name], `The ${name} in ${path}`)
+      for (const axis of valueNames[name]) {
         if (!Object.hasOwn(vector, axis)) continue
         const value = vector[axis]
         if (!Number.isFinite(value)) throw new Error(`${path} needs a number for ${name} ${axis}.`)
-        if (name === 'scale' && value < 0) throw new Error(`${path} needs a scale ${axis} of 0 or more.`)
+        if ((name === 'scale' || name === 'size') && value < 0) throw new Error(`${path} needs a ${name} ${axis} of 0 or more.`)
         values[`${name}.${axis}`] = value
       }
     }
     return values
   }
 
+  // A model is a .glb file in the folder, or the name of a primitive.
   function checkModelPath(file, path) {
+    if (Object.hasOwn(primitives, file)) return
     if (typeof file !== 'string' || !file) throw new Error(`${path} needs the file of its 3D model.`)
     if (!/\.glb$/i.test(file)) throw new Error(`${path} names ${file}. Granular reads .glb files.`)
     const inside = file.split('/').every(part => part && part !== '.' && part !== '..') && !/[\\:]/.test(file)
@@ -152,12 +163,12 @@ async function loadProject(read, log) {
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
         checkName(actor, where)
-        checkKeys(actor, ['name', 'main', ...vectors], where)
+        checkKeys(actor, ['name', 'main', ...Object.keys(valueNames)], where)
         const { name, main } = actor
         if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
         if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
-        return { name, main, values: { ...start, ...readValues(actor, vectors, where) } }
+        return { name, main, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
       })
       return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors }
     }))
@@ -168,6 +179,7 @@ async function loadProject(read, log) {
   const models = new Map() // The files themselves, for saving.
   async function readModel(file) {
     if (shapes.has(file)) return
+    if (primitives[file]) return shapes.set(file, primitiveShape(file))
     shapes.set(file, await log.run(file, async arrived => {
       models.set(file, await read(file, arrived))
       return readGlb(models.get(file), file)
@@ -177,9 +189,19 @@ async function loadProject(read, log) {
     const path = actorPath(id)
     const { name, file, values: written } = await readFile(path, actor => {
       checkName(actor, path)
-      checkKeys(actor, ['name', 'file', 'rotation', 'scale'], path)
+      checkKeys(actor, ['name', 'file', 'rotation', 'scale', 'size'], path)
       if (actor.file !== undefined) checkModelPath(actor.file, path)
-      return { name: actor.name, file: actor.file, values: readValues(actor, ['rotation', 'scale'], path) }
+      const values = readValues(actor, ['rotation', 'scale', 'size'], path)
+      const known = startingValues(actor.file)
+      function checkFits(values, where) {
+        const extra = Object.keys(values).find(key => !key.startsWith('position.') && !Object.hasOwn(known, key))
+        if (extra) throw new Error(`${where} has a ${extra.replace('.', ' ')}, which ${primitives[actor.file]?.name.toLowerCase() || 'its model'} doesn't use.`)
+      }
+      checkFits(values, path)
+      for (const scene of items) {
+        for (const placed of scene.actors || []) if (placed.main === id) checkFits(placed.values, `${placed.name} in ${scenePath(scene.fileName)}`)
+      }
+      return { name: actor.name, file: actor.file, values }
     })
     if (file) await readModel(file)
     const main = createMain(id, name, file, shapes.get(file), written)
@@ -204,13 +226,14 @@ async function loadProject(read, log) {
 // The number tells two files apart when one takes the place of another with the same name.
 let assetsMade = 0
 function createAsset(file, shape, bytes) {
+  // There is only one of each primitive, and nothing to save but its name.
+  if (primitives[file]) return { group: 'Assets', name: primitives[file].name, file, shape: primitiveShape(file), number: '', values: {} }
   return { group: 'Assets', name: file.replace(/^models\//, ''), file, shape, bytes, number: assetsMade++, values: {} }
 }
 
-// A main Actor. What isn't given starts unturned and at the model's own size. It may have no model.
+// A main Actor. It may have no model.
 function createMain(id, name, file, shape = emptyShape, values) {
-  const start = { 'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0, 'scale.x': 1, 'scale.y': 1, 'scale.z': 1 }
-  return { id, fileName: id, group: 'Actors', name, file, shape, values: { ...start, ...values } }
+  return { id, fileName: id, group: 'Actors', name, file, shape, values: { ...startingValues(file), ...values } }
 }
 
 // The first scene can be deleted. The next one takes its place, unless there is none.
@@ -218,7 +241,7 @@ function firstSceneOf({ firstScene, items }) {
   return items.includes(firstScene) ? firstScene : items.find(item => item.actors)
 }
 
-// Assets are the project's models: files that Granular shows and never changes.
+// Assets are the project's models: files that Granular shows and never changes, and primitives that it makes.
 function isAsset(item) {
   return item.group === 'Assets'
 }
@@ -228,8 +251,8 @@ function projectTexts(project) {
   const { name, items } = project
   function writeValues(item) {
     const written = {}
-    for (const vector of vectors) {
-      const own = axisNames.filter(axis => Object.hasOwn(item.values, `${vector}.${axis}`))
+    for (const [vector, names] of Object.entries(valueNames)) {
+      const own = names.filter(axis => Object.hasOwn(item.values, `${vector}.${axis}`))
       if (own.length) written[vector] = Object.fromEntries(own.map(axis => [axis, item.values[`${vector}.${axis}`]]))
     }
     return written
