@@ -74,6 +74,10 @@ function connectBlocks(box, from, to) {
   from?.next.push(to.id)
 }
 
+// Places are on a grid, in pixels, unless the author asked for a free one. Every size on screen follows it too.
+const logicCell = 12
+const onLogicGrid = value => Math.round(value / logicCell) * logicCell
+
 const nextLogicId = logic => Math.max(0, ...logic.flatMap(box => [box.id, ...box.blocks.map(block => block.id)])) + 1
 
 // The numbers of an Actor that logic can reach.

@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.82, on 2 January 2027.
+As of v0.0.83, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with a scene's logic as boxes: one kind of box, Run always, and two kinds of block, While held and Add.
 
@@ -204,7 +204,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. + in the corner, then Run always, makes a box named Loop. What is inside runs on every step.
 3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and type or choose Hero.position.x. When two Actors share a name, the path has the ID, as in Hero 3.position.x.
 4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another tab stops it too.
-5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Delete removes the selected one. Ctrl D copies a block with everything after it.
+5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Delete removes the selected one. Ctrl D copies a block with everything after it. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
 6. Drag blocks and boxes by themselves. The small number on a block is its place in the step: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
 7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
 8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.
@@ -215,7 +215,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 A saved project has these files. The format is a first proposal.
 
 ```
-project.json         name, format version (2), first scene (selected after loading), and the lists of scenes, main Actors and models
+project.json         name, format version (3), first scene (selected after loading), and the lists of scenes, main Actors and models
 models/tree.glb      an asset: a shape and its materials, made in any 3D tool
 actors/tree.json     a main Actor: its name, its model, and its initial rotation and scale, or sizes
 scenes/forest.json   placed references: ID, which main object, position, and only what differs from it. Then the scene's logic
@@ -228,7 +228,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
-- A scene's `logic` is a list of boxes, left out when there are none. A box has an `id`, a `kind` (`always`), a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the ID of a placed Actor and the `value` to change, such as `position.x`. The order comes from the places, as the author sees them, never from the order of a list.
+- A scene's `logic` is a list of boxes, left out when there are none. A box has an `id`, a `kind` (`always`), a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the ID of a placed Actor and the `value` to change, such as `position.x`. The order comes from the places, as the author sees them, never from the order of a list. Places are multiples of 12 unless the author held Ctrl. Opening format 2, which had no grid, rounds them.
 - A project without IDs, or with shapes listed in `models`, was made before v0.0.76. It is refused with a message, and stays in the browser until the author deletes it.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
 - `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built. `webFolder`, which reads a project from a web address, waits for the lobby's first example, so nothing uses it today.

@@ -127,7 +127,7 @@ Proposed:
 - Anything that takes time is a box with a line for when it is done, and it never freezes the game. The same box can start in the middle of a game, such as loading a cave as the hero gets near.
 - A reused box is a reference, like a placed Actor: change the main one and every use changes.
 - A value or an Actor can also be dropped straight into a connector. Otherwise every number needs a line, and a big game becomes unreadable. Most lines then show only what happens next.
-- Built: a block folds to one line when it isn't being edited, logic opens under the picture, and where blocks stand gives the order of what no line connects, from top to bottom. The number on each block shows that order.
+- Built: a block folds to one line when it isn't being edited, logic opens under the picture, and where blocks stand gives the order of what no line connects, from top to bottom. The number on each block shows that order. Boxes and blocks snap to a grid, with Ctrl to place them freely. Lines meet the middle of a circle's edge, and a circle with a line is filled: both were the owner's wish. Widths grow in steps and can't be dragged, so similar blocks stay equal.
 
 ### Values and paths
 

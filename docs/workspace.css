@@ -293,7 +293,7 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
   flex: 0 0 var(--logic, 50%);
   min-height: 0;
   overflow: hidden;
-  background: radial-gradient(circle at 1px 1px, #262c35 1px, transparent 1.5px) 0 0 / var(--dots) var(--dots);
+  background: radial-gradient(circle, #262c35 .75px, transparent 1.25px);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -302,41 +302,46 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 }
 .logic:focus-visible { outline: 0; }
 .logic-space { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
-.logic-space svg { position: absolute; z-index: 1; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--muted); stroke-width: 1.5; pointer-events: none; }
+/* Lines around boxes and blocks are outlines, which take no room, so every size and place stays on the grid. */
+.logic-body > svg { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--muted); stroke-width: 1.5; pointer-events: none; }
 .logic-new { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; justify-content: center; border: 1px solid var(--line); background: var(--bg); color: var(--mint); font-size: 15px; }
-.logic-box { position: absolute; width: max-content; border: 1px solid var(--line); background: #14181eee; }
-.logic-box.picked { border-color: var(--mint); }
-.logic-box > header { display: flex; align-items: center; gap: 10px; height: 26px; padding-left: 10px; border-bottom: 1px solid var(--line); background: #191e25; cursor: grab; }
+.logic-box { position: absolute; width: max-content; outline: 1px solid var(--line); outline-offset: -1px; background: #14181eee; }
+.logic-box.picked { outline-color: var(--mint); }
+.logic-box > header { display: flex; align-items: center; gap: 10px; height: 24px; padding-left: 10px; border-bottom: 1px solid var(--line); background: #191e25; cursor: grab; }
 .logic-box > header span { color: var(--muted); font-size: 11px; }
-.logic-box > header button { margin-left: auto; width: 26px; height: 25px; justify-content: center; color: var(--mint); font-size: 15px; }
+.logic-box > header button { margin-left: auto; width: 26px; height: 23px; justify-content: center; color: var(--mint); font-size: 15px; }
 .logic-box > header input { width: 110px; }
 .logic input { min-width: 0; height: 18px; padding: 0 6px; border: 0; border-radius: 0; background: #0e1216; color: var(--ink); font: 12px var(--mono); appearance: textfield; user-select: text; -webkit-user-select: text; }
 .logic input::-webkit-inner-spin-button { appearance: none; }
 .logic input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }
 .logic-body { position: relative; }
-.logic-block { position: absolute; top: 0; left: 0; width: max-content; border: 1px solid #3a424d; background: var(--panel); cursor: grab; }
-.logic-block.picked { z-index: 2; border-color: var(--mint); }
-.logic-block.ran { border-color: var(--mint); background: #19322c; }
-.logic-line { display: flex; gap: 7px; height: 24px; padding: 3px 12px 3px 8px; white-space: nowrap; }
+.logic-block { position: absolute; top: 0; left: 0; width: max-content; outline: 1px solid #3a424d; outline-offset: -1px; background: var(--panel); cursor: grab; }
+.logic-block.picked { z-index: 2; outline-color: var(--mint); }
+.logic-block.picked .logic-line span { visibility: hidden; }
+.logic-block.ran { outline-color: var(--mint); background: #19322c; }
+.logic-line, .logic-line span { display: flex; gap: 7px; }
+.logic-line { height: 24px; padding: 3px 12px 3px 8px; white-space: nowrap; }
 .logic-line i { min-width: 8px; color: #737c87; font-size: 10px; font-style: normal; }
 .logic-line b { font-weight: 500; color: var(--mint); }
 .logic-line .gone { color: #ff7b72; }
-.logic-port { position: absolute; z-index: 1; top: 4px; width: 16px; height: 18px; cursor: crosshair; }
-.logic-port::before { content: ''; position: absolute; inset: 5px 4px; border: 1px solid var(--muted); border-radius: 50%; background: var(--bg); }
+/* The circle's center is on the block's side, halfway up its first row. A line ends at its edge, and fills it. */
+.logic-port { position: absolute; z-index: 1; top: 4px; width: 16px; height: 16px; cursor: crosshair; }
+.logic-port::before { content: ''; position: absolute; inset: 4px; border: 1px solid var(--muted); border-radius: 50%; background: var(--bg); }
+.logic-port.linked::before { background: var(--muted); }
 .logic-port:hover::before { border-color: var(--mint); background: var(--mint); }
-.logic-port.in { left: -9px; }
-.logic-port.out { right: -9px; }
-.logic-field { display: flex; height: 21px; border-top: 1px solid #22272e; }
-.logic-field span { width: 62px; padding: 1px 0 0 10px; color: var(--muted); }
-.logic-field :is(input, button) { flex: 1; width: 170px; height: 20px; padding: 0 8px; background: #0e1216; font-size: 12px; text-align: left; }
+.logic-port.in { left: -8px; }
+.logic-port.out { right: -8px; }
+.logic-field { display: flex; height: 24px; padding: 0 1px 1px; border-top: 1px solid #22272e; }
+.logic-field span { width: 62px; flex: none; padding: 2px 0 0 9px; color: var(--muted); }
+.logic-field :is(input, button) { flex: 1; width: 0; height: 100%; padding: 0 8px; background: #0e1216; font-size: 12px; text-align: left; }
 .logic-field .waiting { color: var(--mint); }
 @media(pointer: coarse) {
-  .logic-port { width: 34px; height: 34px; top: -4px; }
-  .logic-port::before { inset: 13px; }
-  .logic-port.in { left: -18px; }
-  .logic-port.out { right: -18px; }
+  .logic-port { width: 32px; height: 32px; top: -4px; }
+  .logic-port::before { inset: 12px; }
+  .logic-port.in { left: -16px; }
+  .logic-port.out { right: -16px; }
   .logic-new { width: 40px; height: 40px; }
-  .logic-field { height: 34px; }
-  .logic-field span { padding-top: 7px; }
-  .logic-field :is(input, button) { height: 33px; font-size: 16px; }
+  .logic-field { height: 36px; }
+  .logic-field span { padding-top: 8px; }
+  .logic-field :is(input, button) { font-size: 16px; }
 }

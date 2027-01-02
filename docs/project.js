@@ -153,7 +153,7 @@ async function loadProject(read, log) {
 
   const project = await readFile('project.json', project => {
     // Before v0.0.76 placed Actors had no IDs, or shapes were listed as models.
-    if (project?.format !== 2 || !project.nextId || project.models?.some?.(file => Object.hasOwn(primitives, file))) {
+    if (![2, 3].includes(project?.format) || !project.nextId || project.models?.some?.(file => Object.hasOwn(primitives, file))) {
       throw new Error('This project was made with an older version of Granular, and this one can\'t open it.')
     }
     checkName(project, 'project.json')
@@ -197,6 +197,8 @@ async function loadProject(read, log) {
         return { placedId, name, main, locked: locked || undefined, hidden: hidden || undefined, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
       })
       const logic = checkLogic(scene.logic ?? [], path, { checkKeys, checkName, checkId })
+      // Format 2 had no grid for logic.
+      if (project.format === 2) for (const item of logic.flatMap(box => [box, ...box.blocks])) Object.assign(item, { x: onLogicGrid(item.x), y: onLogicGrid(item.y) })
       return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors, logic }
     }))
   }
@@ -320,7 +322,7 @@ function projectTexts(project) {
   const mains = items.filter(item => item.id)
   const files = {
     'project.json': {
-      format: 2, name, firstScene: firstSceneOf(project)?.fileName,
+      format: 3, name, firstScene: firstSceneOf(project)?.fileName,
       scenes: scenes.map(scene => scene.fileName),
       actors: mains.map(main => main.fileName),
       models: items.filter(isAsset).map(asset => asset.file),

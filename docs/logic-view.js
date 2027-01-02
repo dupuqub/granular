@@ -4,15 +4,18 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
   root.className = 'logic'
   root.tabIndex = -1
   root.innerHTML = `
-    <div class="logic-space"><svg aria-hidden="true"><path/></svg></div>
+    <div class="logic-space"></div>
     <button class="logic-new" aria-label="New box" title="New box">+</button>`
   const space = root.querySelector('.logic-space')
-  const lines = root.querySelector('path')
   const view = { x: 16, y: 16, zoom: 1 }
-  const edge = 12 // How close to a box's side a block may be.
+  const edge = logicCell // How close to a box's side a block may be.
+  const row = 2 * logicCell // The height of a folded block, and of a box's heading.
+  const widthStep = 6 * logicCell // Blocks are this wide or a multiple of it, so similar ones are equal.
+  const reach = 3.5 // From a circle's center to where a line meets its edge.
+  const toStep = (size, step) => Math.ceil(size / step) * step
   let shown = null // The logic on screen. During a drag it is a copy.
   let known = '' // What the screen was made from, besides the logic.
-  let nodes = new Map() // By ID: { item, box, node, body, number }
+  let nodes = new Map() // By ID: { item, box, node, body, lines } or { item, box, node, number, label, ports }
   let picked = null
   let waiting = null // Ends the wait for a key.
   let pulled = null // A line on its way: { from, x, y }
@@ -30,7 +33,11 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     scene.logic = next
     if (!redraw) {
       shown = next
-      for (const box of next) for (const item of [box, ...box.blocks]) Object.assign(nodes.get(item.id), { item, box })
+      for (const box of next) {
+        for (const item of [box, ...box.blocks]) Object.assign(nodes.get(item.id), { item, box })
+        for (const block of box.blocks) nodes.get(block.id).label()
+      }
+      measure()
       place()
     }
     changed(scene)
@@ -53,7 +60,8 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     known = names()
     if (picked && !findIn(shown, picked)) picked = null
     nodes = new Map()
-    space.replaceChildren(...shown.map(boxNode), lines.ownerSVGElement)
+    space.replaceChildren(...shown.map(boxNode))
+    measure()
     place()
   }
 
@@ -81,9 +89,10 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     head.append(add)
     const body = element('div', '')
     body.className = 'logic-body'
+    body.innerHTML = '<svg aria-hidden="true"><path/></svg>'
     node.append(head, body)
     node.dataset.id = box.id
-    nodes.set(box.id, { item: box, box, node, body })
+    nodes.set(box.id, { item: box, box, node, body, lines: body.querySelector('path') })
     body.append(...box.blocks.map(block => blockNode(block, box)))
     return node
   }
@@ -95,7 +104,6 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     const open = picked === block.id
     node.classList.toggle('picked', open)
     const number = element('i', '')
-    nodes.set(block.id, { item: block, box, node, number })
     const line = element('div', '')
     line.className = 'logic-line'
     const chip = (text, name = '') => {
@@ -109,10 +117,17 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
       return port
     })
     const { name } = blockKinds[block.kind]
-    const gone = block.target && !scene.actors.some(actor => actor.placedId === block.target.actor)
-    line.append(number, name)
-    if (!open && block.kind === 'held') line.append(chip(keyLabel(block.key)))
-    if (!open && block.kind === 'add') line.append(chip(block.amount), 'to', chip(block.target ? pathOf(block.target, scene) : '…', gone ? 'gone' : ''))
+    // An open block keeps these, unseen, so opening one never changes its width.
+    const said = element('span', '')
+    function label() {
+      const { key, amount, target } = nodes.get(block.id).item
+      const gone = target && !scene.actors.some(actor => actor.placedId === target.actor)
+      if (block.kind === 'held') said.replaceChildren(chip(keyLabel(key)))
+      if (block.kind === 'add') said.replaceChildren(chip(amount), 'to', chip(target ? pathOf(target, scene) : '…', gone ? 'gone' : ''))
+    }
+    nodes.set(block.id, { item: block, box, node, number, label, ports: [before, after] })
+    label()
+    line.append(number, name, said)
     node.append(before, line, after)
     if (open && block.kind === 'held') node.append(field('Key', keyField(block)))
     if (open && block.kind === 'add') node.append(field('Amount', amountField(block)), field('To', pathField(block)))
@@ -219,22 +234,30 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     return input
   }
 
+  function measure() {
+    for (const { item, box, node } of nodes.values()) {
+      if (item === box) continue
+      node.style.width = ''
+      node.style.width = `${toStep(node.offsetWidth, widthStep)}px`
+    }
+  }
+
   // Placing: everything that changes while something is dragged.
 
   function place() {
     space.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`
-    root.style.setProperty('--dots', `${20 * view.zoom}px`)
-    root.style.backgroundPosition = `${view.x}px ${view.y}px`
+    const dots = logicCell * (view.zoom < .6 ? 4 : 1) * view.zoom
+    root.style.backgroundSize = `${dots}px ${dots}px`
+    root.style.backgroundPosition = `${view.x - dots / 2}px ${view.y - dots / 2}px`
     const order = logicOrder(shown)
-    let path = ''
-    const curve = (x1, y1, x2, y2) => {
+    const curve = ([x1, y1], [x2, y2]) => {
       const bend = Math.max(16, Math.abs(x2 - x1) / 2)
-      path += `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`
+      return `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`
     }
     for (const box of shown) {
-      const { node, body } = nodes.get(box.id)
+      const { node, body, lines } = nodes.get(box.id)
       node.style.transform = `translate(${box.x}px, ${box.y}px)`
-      let [width, height] = [200, 40]
+      let [width, height] = [3 * widthStep, 2 * row]
       for (const block of box.blocks) {
         const { node, number } = nodes.get(block.id)
         node.style.transform = `translate(${block.x}px, ${block.y}px)`
@@ -242,29 +265,27 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
         width = Math.max(width, block.x + node.offsetWidth + edge)
         height = Math.max(height, block.y + node.offsetHeight + edge)
       }
-      body.style.width = `${width}px`
-      body.style.height = `${height}px`
+      body.style.width = `${toStep(width, logicCell)}px`
+      body.style.height = `${toStep(height, logicCell)}px`
+      let path = ''
+      const led = new Set(box.blocks.flatMap(block => block.next))
       for (const block of box.blocks) {
-        const from = outOf(block, box)
-        for (const next of followersOf(block, box)) curve(...from, ...into(next, box))
-        if (pulled?.from === block.id) curve(...from, pulled.x, pulled.y)
+        const { node, ports } = nodes.get(block.id)
+        ports[0].classList.toggle('linked', led.has(block.id))
+        ports[1].classList.toggle('linked', block.next.length > 0 || pulled?.from === block.id)
+        const from = [block.x + node.offsetWidth + reach, block.y + row / 2]
+        for (const next of followersOf(block, box)) path += curve(from, [next.x - reach, next.y + row / 2])
+        if (pulled?.from === block.id) path += curve(from, inBody(pulled, box))
       }
+      lines.setAttribute('d', path)
     }
-    lines.setAttribute('d', path)
   }
 
-  function corner(block, box) {
-    const { body } = nodes.get(box.id)
-    return [box.x + body.offsetLeft + block.x, box.y + body.offsetTop + block.y]
-  }
-  function into(block, box) {
-    const [x, y] = corner(block, box)
-    return [x, y + 13]
-  }
-  function outOf(block, box) {
-    const [x, y] = corner(block, box)
-    return [x + nodes.get(block.id).node.offsetWidth, y + 13]
-  }
+  // A point of the space, from the corner of what a box holds.
+  const inBody = ({ x, y }, box) => [x - box.x, y - box.y - row]
+
+  // Where the pointer puts something. Ctrl lets go of the grid while it is held, as in a scene.
+  const snapped = (value, { ctrlKey }) => ctrlKey ? Math.round(value) : onLogicGrid(value)
 
   // The same point as the pointer's, in the space.
   function pointIn(event) {
@@ -295,14 +316,14 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
   // Under the others, or where a line was let go.
   function addBlock(boxId, kind, at, from) {
     const box = nodes.get(boxId).item
-    const bottom = Math.max(0, ...box.blocks.map(block => block.y + nodes.get(block.id).node.offsetHeight))
+    const bottom = Math.max(0, ...box.blocks.map(block => block.y + row)) // The one that is open folds now.
     const id = nextLogicId(scene.logic)
     const { x, y } = at || { x: edge, y: bottom + edge }
     picked = id
     tellPicked()
     edit(logic => {
       const box = findIn(logic, boxId)
-      const block = { id, kind, x: Math.max(edge, Math.round(x)), y: Math.max(edge, Math.round(y)), next: [], ...structuredClone(blockKinds[kind].start) }
+      const block = { id, kind, x: Math.max(edge, x), y: Math.max(edge, y), next: [], ...structuredClone(blockKinds[kind].start) }
       box.blocks.push(block)
       if (from) connectBlocks(box, findIn(logic, from), block)
     })
@@ -323,7 +344,7 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     const { start } = boxKinds[kind]
     let name = start
     for (let number = 2; names.includes(name); number++) name = `${start} ${number}`
-    edit(logic => { logic.push({ id, kind, name, x: 0, y: Math.round(Math.max(-20, ...bottoms) + 20), blocks: [] }) })
+    edit(logic => { logic.push({ id, kind, name, x: 0, y: onLogicGrid(Math.max(-row, ...bottoms) + row), blocks: [] }) })
     fit()
   }
 
@@ -348,7 +369,7 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     const chain = [first]
     for (const block of chain) chain.push(...followersOf(block, box))
     const top = Math.min(...chain.map(block => block.y))
-    const bottom = Math.max(...box.blocks.map(block => block.y + nodes.get(block.id).node.offsetHeight))
+    const bottom = Math.max(...box.blocks.map(block => block.y + row))
     const start = nextLogicId(scene.logic)
     const copyOf = id => start + chain.findIndex(block => block.id === id)
     picked = start
@@ -423,8 +444,8 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
     const least = item === box ? -Infinity : edge
     const start = { x: item.x, y: item.y }
     drag(event, at => {
-      item.x = Math.round(Math.max(least, start.x + (at.clientX - event.clientX) / view.zoom))
-      item.y = Math.round(Math.max(least, start.y + (at.clientY - event.clientY) / view.zoom))
+      item.x = Math.max(least, snapped(start.x + (at.clientX - event.clientX) / view.zoom, at))
+      item.y = Math.max(least, snapped(start.y + (at.clientY - event.clientY) / view.zoom, at))
     }, (moved, done) => {
       const { x, y } = item
       if (moved && done) edit(logic => Object.assign(findIn(logic, id), { x, y }))
@@ -462,9 +483,8 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
       }
       if (incoming) return edit(logic => connectBlocks(boxIn(logic, from), null, findIn(logic, id)))
       if (!root.contains(over)) return
-      const { x, y } = pointIn(done)
-      const { body } = nodes.get(box.id)
-      const at = { x: x - box.x - body.offsetLeft, y: y - box.y - body.offsetTop - 13 }
+      const [x, y] = inBody(pointIn(done), box)
+      const at = { x: snapped(x, done), y: snapped(y - row / 2, done) }
       const spot = { getBoundingClientRect: () => ({ left: done.clientX, bottom: done.clientY }) }
       chooseBlock(spot, kind => addBlock(box.id, kind, at, from))
     })
@@ -506,8 +526,10 @@ function createLogicView(scene, { picked: tellPicked, changed }) {
   new ResizeObserver(() => {
     if (fitted || !root.clientWidth) return
     fitted = true
+    build() // Nothing can be measured before it shows.
     fit()
   }).observe(root)
+  document.fonts.ready.then(() => { if (fitted && !dragging) { measure(); place() } })
 
   // Called often, so it only builds again when something it shows is different.
   function refresh(ran) {
