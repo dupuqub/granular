@@ -3,6 +3,13 @@
 function mainOf(item) {
   return projectItems.find(other => other.id && other.id === item.main)
 }
+// A placed Actor has its main object's name, unless it was given one of its own. Its ID tells it from the others.
+function nameOf(item) {
+  return item.name ?? mainOf(item).name
+}
+function fullName(item) {
+  return item.main ? `${nameOf(item)} ${item.placedId}` : item.name
+}
 function valuesOf(item) {
   return { ...mainOf(item)?.values, ...item.values }
 }

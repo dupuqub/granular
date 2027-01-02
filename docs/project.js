@@ -75,6 +75,10 @@ async function loadProject(read, log) {
     }
   }
 
+  function checkId(id, where) {
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error(`The ${where} must be a whole number from 1.`)
+  }
+
   function checkList(list, key) {
     if (!Array.isArray(list)) {
       throw new Error(`project.json needs an array of file names for ${key}.`)
@@ -140,7 +144,8 @@ async function loadProject(read, log) {
     }
     if (project?.format !== 2) throw new Error('The format in project.json must be 2.')
     checkName(project, 'project.json')
-    checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors', 'models'], 'project.json')
+    checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors', 'models', 'nextId'], 'project.json')
+    if (project.nextId !== undefined) checkId(project.nextId, 'nextId in project.json')
     checkList(project.scenes, 'scenes')
     checkList(project.actors, 'actors')
     if (project.models !== undefined) checkModels(project.models)
@@ -154,6 +159,7 @@ async function loadProject(read, log) {
   log.expect([...project.scenes.map(scenePath), ...project.actors.map(actorPath)])
 
   const items = []
+  const usedIds = new Set()
   for (const id of project.scenes) {
     const path = scenePath(id)
     items.push(await readFile(path, scene => {
@@ -162,13 +168,18 @@ async function loadProject(read, log) {
       if (!Array.isArray(scene.actors)) throw new Error(`${path} needs an array of actors.`)
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
-        checkName(actor, where)
-        checkKeys(actor, ['name', 'main', ...Object.keys(valueNames)], where)
-        const { name, main } = actor
+        if (actor?.name !== undefined || !actor) checkName(actor, where)
+        checkKeys(actor, ['id', 'name', 'main', ...Object.keys(valueNames)], where)
+        const { id: placedId, name, main } = actor
+        if (placedId !== undefined) {
+          checkId(placedId, `id of ${where}`)
+          if (usedIds.has(placedId)) throw new Error(`${where} has the id ${placedId}, which another Actor already has.`)
+          usedIds.add(placedId)
+        }
         if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
         if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
-        return { name, main, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
+        return { placedId, name, main, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
       })
       return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors }
     }))
@@ -199,7 +210,7 @@ async function loadProject(read, log) {
       }
       checkFits(values, path)
       for (const scene of items) {
-        for (const placed of scene.actors || []) if (placed.main === id) checkFits(placed.values, `${placed.name} in ${scenePath(scene.fileName)}`)
+        for (const placed of scene.actors || []) if (placed.main === id) checkFits(placed.values, `An Actor made from ${id} in ${scenePath(scene.fileName)}`)
       }
       return { name: actor.name, file: actor.file, values }
     })
@@ -213,13 +224,23 @@ async function loadProject(read, log) {
       }
     }
   }
+  // Projects from before v0.0.67 have no IDs, and numbered every name instead. A name that isn't like that was typed, so it stays.
+  let nextId = Math.max(project.nextId || 1, ...[...usedIds].map(id => id + 1))
+  for (const placed of items.flatMap(item => item.actors || [])) {
+    const main = items.find(item => item.id === placed.main)
+    const base = placed.name?.replace(/ \d+$/, '').toLowerCase()
+    const numbered = !placed.placedId && base !== placed.name?.toLowerCase() && [main.name.toLowerCase(), main.id.toLowerCase()].includes(base)
+    if (numbered || placed.name === main.name) placed.name = undefined
+    placed.placedId ||= nextId++
+  }
+
   // An Actor's model is an asset even when project.json doesn't list it.
   for (const file of project.models || []) await readModel(file)
   const assets = [...new Set([...project.models || [], ...shapes.keys()])].map(file => {
     return createAsset(file, shapes.get(file), models.get(file))
   })
   items.unshift(...assets)
-  return { name: project.name, firstScene, items, shapes: [...shapes.values()] }
+  return { name: project.name, firstScene, nextId, items, shapes: [...shapes.values()] }
 }
 
 // A model. Its bytes are the file as it came, for saving.
@@ -248,7 +269,7 @@ function isAsset(item) {
 
 // The opposite of loadProject: every file but the models, as text, by its path in the project folder.
 function projectTexts(project) {
-  const { name, items } = project
+  const { name, items, nextId } = project
   function writeValues(item) {
     const written = {}
     for (const [vector, names] of Object.entries(valueNames)) {
@@ -265,11 +286,12 @@ function projectTexts(project) {
       format: 2, name, firstScene: firstSceneOf(project)?.fileName,
       scenes: scenes.map(scene => scene.fileName),
       actors: mains.map(main => main.fileName),
-      models: items.filter(isAsset).map(asset => asset.file)
+      models: items.filter(isAsset).map(asset => asset.file),
+      nextId
     }
   }
   for (const scene of scenes) {
-    const actors = scene.actors.map(actor => ({ name: actor.name, main: actor.main, ...writeValues(actor) }))
+    const actors = scene.actors.map(actor => ({ id: actor.placedId, name: actor.name, main: actor.main, ...writeValues(actor) }))
     files[`scenes/${scene.fileName}.json`] = { name: scene.name, actors }
   }
   for (const main of mains) {

@@ -183,7 +183,7 @@ async function newProject() {
   if (await ask(dialog) !== 'create') return
   leaveProject()
   startLog().say('project created')
-  showProject({ name: field.value.trim(), items: [], shapes: [] })
+  showProject({ name: field.value.trim(), nextId: 1, items: [], shapes: [] })
   project.keptText = null
   showSaved()
   activate(null)

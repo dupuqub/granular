@@ -75,10 +75,13 @@ function showFields(item) {
     const input = document.createElement('input')
     input.type = 'text'
     input.setAttribute('aria-label', 'Name')
-    input.value = item.name
+    input.value = nameOf(item)
     input.onchange = () => {
-      item.name = input.value.trim() || item.name
-      input.value = item.name
+      const typed = input.value.trim()
+      // Without a name of its own, a placed Actor goes back to its main object's.
+      if (main) item.name = typed && typed !== main.name ? typed : undefined
+      else item.name = typed || item.name
+      input.value = nameOf(item)
       showChange(item)
       recordStep(item)
     }
@@ -162,6 +165,7 @@ function showFields(item) {
   }
 
   if (!isAsset(item)) addRow('Name', nameInput())
+  if (main) addFact('ID', String(item.placedId))
   const values = valuesOf(item)
   for (const vector of vectors) {
     if (Object.hasOwn(values, `${vector}.x`)) {
@@ -203,7 +207,8 @@ function showFields(item) {
 
 function showName(item) {
   const { button, tab } = pieces.get(item)
-  button.textContent = item.name
+  button.textContent = nameOf(item)
+  if (item.main) button.append(' ', element('small', item.placedId))
   if (!tab) return
   tab.firstChild.textContent = item.name
   tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
@@ -212,6 +217,7 @@ function showName(item) {
 // Everything else that shows an item, after one of its fields changed.
 function showChange(item) {
   showName(item)
+  if (item.id) referencesTo(item).forEach(showName)
   refreshStage()
   checkSaved()
 }
@@ -317,11 +323,11 @@ async function removeItem(item) {
   const users = isAsset(item) ? projectItems.filter(other => other.id && other.file === item.file) : item.id ? referencesTo(item) : []
   if (users.length) {
     const dialog = find('#deleting')
-    dialog.querySelector('h2').textContent = `Delete ${item.name}?`
+    dialog.querySelector('h2').textContent = `Delete ${fullName(item)}?`
     dialog.querySelector('p').textContent = isAsset(item) ? 'These Actors use it and will have no model:' : 'These use it and will be deleted too:'
     dialog.querySelector('ul').replaceChildren(...users.map(user => {
       const scene = projectItems.find(other => other.actors?.includes(user))
-      return element('li', scene ? `${scene.name} / ${user.name}` : user.name)
+      return element('li', scene ? `${scene.name} / ${fullName(user)}` : user.name)
     }))
     if (await ask(dialog) !== 'delete' || project !== from) return
   }
@@ -363,7 +369,7 @@ for (const button of listButtons) button.onclick = () => showList(button.dataset
 function showRemove() {
   const button = find('#remove')
   button.disabled = !selected || listOf(selected) !== shownList
-  const label = button.disabled ? 'Delete' : `Delete ${selected.name}`
+  const label = button.disabled ? 'Delete' : `Delete ${fullName(selected)}`
   button.title = label
   button.setAttribute('aria-label', label)
 }
@@ -517,15 +523,8 @@ function matchTree() {
   if (!hasModels && opened.includes(assets)) closeTab(assets)
 }
 
-// The name without its number, then the first number that is free.
-function freeName(name, others) {
-  const base = name.replace(/ \d+$/, '')
-  let number = 1
-  while (others.some(other => other.name === `${base} ${number}`)) number++
-  return `${base} ${number}`
-}
-
 function addActor(scene, actor, index = scene.actors.length) {
+  actor.placedId = project.nextId++ // Never used again, even after a delete or an undo.
   scene.actors.splice(index, 0, actor)
   matchTree()
   recordStep(actor)
@@ -571,7 +570,7 @@ function duplicateActor(actor) {
   const i = Math.max(0, sizes.findIndex(size => size > .001))
   const key = `position.${axisNames[i]}`
   const values = { ...actor.values, [key]: Number((actor.values[key] + sizes[i]).toFixed(4)) }
-  const copy = { name: freeName(actor.name, scene.actors), main: actor.main, values }
+  const copy = { name: actor.name, main: actor.main, values }
   addActor(scene, copy, scene.actors.indexOf(actor) + 1)
   if (wasFocused) pieces.get(copy).button.focus()
 }
@@ -629,7 +628,7 @@ function startCarrying(item, event) {
     const { main, position } = carry
     if (!projectItems.includes(main)) projectItems.splice(projectItems.findLastIndex(other => other.id || isAsset(other)) + 1, 0, main)
     const values = Object.fromEntries(axisNames.map((axis, i) => [`position.${axis}`, position[i]]))
-    addActor(active, { name: freeName(main.name, active.actors), main: main.id, values })
+    addActor(active, { main: main.id, values })
     carry.view.focus()
   }
 
@@ -689,8 +688,9 @@ function undoOrRedo(direction) {
 
 
 function addToTree(item, group, nested) {
-  const button = element('button', item.name)
+  const button = element('button', '')
   pieces.set(item, { button })
+  showName(item)
   button.classList.toggle('nested', nested)
   // On narrow screens Vision takes Project's place, so a double click can't happen. A scene opens at once there,
   // and anything else when it is already selected.
@@ -833,7 +833,8 @@ function showIdle() {
 
 // Save can be used while the project differs from its saved copy. One that was never saved here has none.
 const saveButton = find('#save-project')
-const everyText = () => [...Object.values(projectTexts(project)), ...projectItems.filter(isAsset).map(asset => asset.number)].join('')
+// The next ID alone is nothing to save: until the project is, no file has the ones it skipped.
+const everyText = () => [...Object.values(projectTexts({ ...project, nextId: undefined })), ...projectItems.filter(isAsset).map(asset => asset.number)].join('')
 let saving = false
 
 // A name counts from when its field is left.

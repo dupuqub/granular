@@ -53,11 +53,18 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Adding Actors to a scene**
 
-1. Import crow.glb from extras, and make an Actor from it. Drag Crow from Actors in Project onto the Stage. It shows in the scene where it would land, and letting go places it, selected, as Crow 1. Escape, or letting go outside Stage, cancels. If no scene is in front, the last one open comes to the front, or else the project's first.
+1. Import crow.glb from extras, and make an Actor from it. Drag Crow from Actors in Project onto the Stage. It shows in the scene where it would land, and letting go places it, selected. Escape, or letting go outside Stage, cancels. If no scene is in front, the last one open comes to the front, or else the project's first.
 2. It lands touching what is under the pointer, on the side that faces you. Over empty space it lands as deep as the middle of the view.
 3. Drag crow.glb from Assets. It places the first Actor that uses the model. If none does, one is made with the file's name, and it is undone and saved together with the placed one.
 4. Press Ctrl D to duplicate the selected Actor, its own values included. The copy goes beside it, touching it, so pressing again builds a row.
 5. On a phone, hold a name until Stage shows, then drag and let go. Moving right away scrolls the list as usual.
+
+**Names and IDs**
+
+1. Place a few Actors. Each keeps its main Actor's name, with its ID beside it in Scenes and in Vision. There is one count for everything placed in the project, such as Pill 1, Box 2, Pill 3.
+2. Delete Pill 3 and place another. It is Pill 4, because an ID never changes and is never used again. Only undoing the delete brings 3 back.
+3. Rename the main Actor and every placed one follows. One that was given its own name in Vision keeps it. Clear its Name to follow again.
+4. Open a project saved before v0.0.67. Its Actors get IDs in the order Scenes lists them. Automatic names such as Crow 2 go, and names that were typed stay.
 
 **Undo and redo**
 
@@ -121,11 +128,12 @@ A saved project has these files. The format is a first proposal.
 project.json         name, format version (2), first scene (selected after loading), and the lists of scenes, main Actors and models
 models/tree.glb      an asset: a shape and its materials, made in any 3D tool
 actors/tree.json     a main Actor: its name, its model, and its initial rotation and scale, or sizes
-scenes/forest.json   placed references: which main object, position, and only what differs from it
+scenes/forest.json   placed references: ID, which main object, position, and only what differs from it
 ```
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
+- A placed Actor has an `id`, and a `name` only when it is its own. `nextId` in project.json is the one the next Actor gets. Both may be left out.
 - A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file` and in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, and no `scale`. Versions before v0.0.65 refuse these projects.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
