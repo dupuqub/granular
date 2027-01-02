@@ -7,9 +7,9 @@ let lastCheck = 0
 const isNewer = (a, b) => a.slice(1).localeCompare(b.slice(1), 'en', { numeric: true }) > 0
 
 // The page itself says its version, so a release has nothing more to keep up to date.
-// Each address is asked only once, so no copy kept on the way can answer.
+// Each address is asked only once, so the browser can't answer with a copy. GitHub drops its own at each release.
 async function checkVersion() {
-  if (document.hidden || !location.protocol.startsWith('http') || Date.now() - lastCheck < 20000) return
+  if (document.hidden || !location.protocol.startsWith('http') || Date.now() - lastCheck < 5000) return
   lastCheck = Date.now()
   try {
     const response = await fetch(`${location.pathname}?check=${lastCheck}`, { cache: 'no-store' })
@@ -30,5 +30,5 @@ version.onclick = async () => {
 if (new URLSearchParams(location.search).has('version')) history.replaceState(null, '', location.pathname)
 
 checkVersion()
-setInterval(checkVersion, 5 * 60 * 1000)
+setInterval(checkVersion, 30 * 1000)
 document.addEventListener('visibilitychange', checkVersion)

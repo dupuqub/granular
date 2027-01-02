@@ -27,7 +27,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 
 **New version**
 
-When a newer version is online, the one in the header breathes and says, for example, "v0.0.50 ready". It checks on opening, every five minutes and when the tab comes back into view. Clicking it loads the new version, and asks first if something isn't saved.
+When a newer version is online, the one in the header breathes and says, for example, "v0.0.50 ready". It checks on opening, every 30 seconds while the page is visible, and when the tab comes back into view. Clicking it loads the new version, and asks first if something isn't saved.
 
 **Workspace**
 
