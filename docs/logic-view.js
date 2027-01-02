@@ -275,7 +275,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       second.lastChild.dataset.exit = 'nextFalse'
       node.append(second)
     }
-    if (open && 'key' in block) node.append(field('Key', keyField(block)))
+    if (open && 'key' in block) node.append(keyField(block))
     if (open && block.kind === 'add') node.append(valueField('Amount', 'amount'), targetField('To'))
     if (open && block.kind === 'set') node.append(targetField('Set'), valueField('To', 'value'))
     if (open && block.kind === 'if') {
@@ -495,7 +495,73 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       }, { capture: true, signal: stop.signal })
       button.addEventListener('blur', stopWaiting, { signal: stop.signal })
     }
-    return button
+    const list = element('button', '⌄')
+    list.className = 'logic-read'
+    list.setAttribute('aria-label', 'Choose key')
+    list.onclick = () => {
+      stopWaiting()
+      const groups = {
+        Special: 'Escape Space Tab Enter Backspace Delete Insert CapsLock PrintScreen ScrollLock Pause ContextMenu',
+        Navigation: 'ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown',
+        Modifiers: 'ShiftLeft ShiftRight ControlLeft ControlRight AltLeft AltRight MetaLeft MetaRight',
+        Letters: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => 'Key' + c).join(' '),
+        Numbers: [...'0123456789'].map(c => 'Digit' + c).join(' '),
+        Function: Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)).join(' '),
+        Numpad: 'NumLock Numpad0 Numpad1 Numpad2 Numpad3 Numpad4 Numpad5 Numpad6 Numpad7 Numpad8 Numpad9 NumpadAdd NumpadSubtract NumpadMultiply NumpadDivide NumpadDecimal NumpadEnter NumpadEqual',
+        Punctuation: 'Minus Equal BracketLeft BracketRight Backslash Semicolon Quote Backquote Comma Period Slash IntlBackslash IntlRo IntlYen'
+      }
+      const choices = find('#choices')
+      const search = element('input', '')
+      search.placeholder = 'Search keys'
+      search.setAttribute('aria-label', 'Search keys')
+      search.style.cssText = 'width:100%;padding:6px 10px;position:sticky;top:0;background:var(--panel);color:var(--ink)'
+      const codes = []
+      const items = []
+      for (const [group, keys] of Object.entries(groups)) {
+        items.push(group)
+        for (const code of keys.split(' ')) {
+          codes.push(code)
+          items.push([keyLabel(code), () => {
+            edit(logic => { findIn(logic, block.id).key = code }, false)
+            button.textContent = keyLabel(code)
+            button.focus({ preventScroll: true })
+          }])
+        }
+      }
+      const buttons = showChoices(list, items, { focus: false })
+      choices.prepend(search)
+      choices.onmousedown = event => { if (event.target !== search) event.preventDefault() }
+      let visible, index
+      function highlight(i) {
+        buttons.forEach(b => b.classList.remove('on'))
+        index = i
+        visible[i]?.classList.add('on')
+      }
+      search.oninput = () => {
+        const query = search.value.trim().toLowerCase().replace('ctrl', 'control')
+        visible = buttons.filter((b, i) => {
+          b.hidden = ![b.textContent, codes[i]].some(word => word.toLowerCase().includes(query))
+          return !b.hidden
+        })
+        for (const title of choices.querySelectorAll('div')) title.hidden = !!query
+        const exact = visible.findIndex(b => b.textContent.toLowerCase() === query)
+        highlight(Math.max(0, exact))
+        choices.scrollTop = 0
+      }
+      search.onkeydown = event => {
+        if (event.key === 'Escape') return
+        event.stopPropagation()
+        if (event.key === 'Enter') visible[index]?.click()
+        if (['ArrowDown','ArrowUp'].includes(event.key) && visible.length) {
+          event.preventDefault()
+          highlight((index + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length)
+          visible[index].scrollIntoView({ block: 'center' })
+        }
+      }
+      search.oninput()
+      search.focus({ preventScroll: true })
+    }
+    return field('Key', button, list)
   }
 
   function measure() {

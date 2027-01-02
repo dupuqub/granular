@@ -33,7 +33,7 @@ const run = `
   startGame(scene,()=>{})
   playing.pause(true)
   function key(type, repeat=false) {
-    handlers[type]({type,repeat,code:'Space',key:' ',target:{},preventDefault(){},stopImmediatePropagation(){}})
+    handlers[type]({type,repeat,code:'Space',key:' ',target:{matches:()=>true},preventDefault(){},stopImmediatePropagation(){}})
   }
   const down = () => key('keydown')
   const up = () => key('keyup')
@@ -73,6 +73,30 @@ const run = `
   down()
   step('111',3,3,1)
   step('010',3,3,1)
+  function dispatch(code, options={}) {
+    let prevented = false
+    handlers.keydown({type:'keydown', code, key:code, target:{matches:()=>true},
+      preventDefault(){prevented=true}, stopImmediatePropagation(){}, ...options})
+    return prevented
+  }
+  assert.equal(dispatch('KeyS',{ctrlKey:true}),true)
+  assert.equal(dispatch('KeyR',{metaKey:true}),true)
+  assert.equal(dispatch('F5'),true)
+  assert.equal(dispatch('F8'),false)
+  assert.equal(dispatch('Tab'),false)
+  assert.equal(dispatch('KeyX',{target:{matches:()=>false}}),false)
+  assert.equal(heldKeys.has('KeyX'),false)
+  handlers.blur()
+  for (const code of ['Escape','F8','Tab','ShiftRight','NumpadEnter']) {
+    press.key = release.key = held.key = code
+    assert.equal(dispatch(code),true)
+    playing.next()
+    assert(playing.ran.has(press.id) && playing.ran.has(held.id))
+    handlers.focusout({target:{matches:()=>true}})
+    playing.next()
+    assert(playing.ran.has(release.id))
+  }
+  console.log('ok    shortcut capture, focus loss and special keys')
   console.log('ok    press, hold, repeat, release, tap, replay, branch, blur, bindings')
 })()`
 vm.runInNewContext(code+'\n'+demo+'\n'+run,{assert,fs,console,window,document,handlers,performance,TextEncoder,TextDecoder,structuredClone,requestAnimationFrame(){},find(){}})

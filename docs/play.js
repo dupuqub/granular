@@ -169,7 +169,13 @@ function stopGame() {
   playing = null
 }
 
-// While a game runs the keys are the game's. Typing, a button reached with Tab, function keys and the browser's own combinations work as always.
+// Reserve the transport shortcuts only when the scene has no binding for them.
+function gameBinds(code) {
+  return boxesOf(playing.scene).some(box => box.blocks.some(block => block.key === code))
+}
+
+// Only the focused scene captures browser shortcuts. Always let a key up
+// finish a press, even when focus has since moved into an editor field.
 function gameKey(event) {
   if (!playing) return
   if (event.type === 'keyup' && heldKeys.delete(event.code)) {
@@ -177,24 +183,28 @@ function gameKey(event) {
     playing.keysChanged()
   }
   const { target } = event
-  if (target.matches?.('input, textarea, select') || find('dialog[open]')) return
-  if (target.matches?.('button:focus-visible') && ['Enter', ' '].includes(event.key)) return
-  if (event.ctrlKey && event.key !== 'Control' || event.metaKey || /^F\d+$/.test(event.key)) return
+  if (!target.matches?.('canvas[aria-label="Scene view"]') || find('dialog[open], [popover]:popover-open, details[open]')) return
+  const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
+  if (plain && ['F8', 'F9', 'F10'].includes(event.code) && !gameBinds(event.code)) return
+  if (event.key === 'Tab' && !gameBinds('Tab') && !event.ctrlKey && !event.altKey && !event.metaKey) return
   if (event.type === 'keydown' && event.code && !event.repeat && !heldKeys.has(event.code)) {
     heldKeys.add(event.code)
     tappedKeys.add(event.code)
   }
-  if (event.key === 'Tab') return
   playing.keysChanged()
   event.preventDefault()
   event.stopImmediatePropagation()
 }
 window.addEventListener('keydown', gameKey, true)
 window.addEventListener('keyup', gameKey, true)
-window.addEventListener('blur', () => {
+function releaseGameKeys() {
   if (playing) for (const key of heldKeys) releasedKeys.add(key)
   heldKeys.clear()
   playing?.keysChanged()
+}
+window.addEventListener('blur', releaseGameKeys)
+window.addEventListener('focusout', event => {
+  if (playing && event.target.matches?.('canvas[aria-label="Scene view"]')) releaseGameKeys()
 })
 
 const keySigns = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }

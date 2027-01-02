@@ -285,7 +285,7 @@ backButton.onclick = stepBack
 nextButton.onclick = nextStep
 // The keyboard stays with the game, so a key can be held while these are clicked.
 for (const button of [pauseButton, backButton, nextButton]) button.onpointerdown = event => event.preventDefault()
-// Function keys are never the game's. Holding one for steps goes on, step after step.
+// The focused game gets first choice of F8, F9 and F10. Holding one for steps goes on, step after step.
 window.addEventListener('keydown', event => {
   const work = { F8: pauseGame, F9: stepBack, F10: nextStep }[event.key]
   if (!work || !playing || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || find('dialog[open]')) return

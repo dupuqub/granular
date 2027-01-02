@@ -12,6 +12,8 @@ As of v0.0.111, on 2 January 2027.
 
 **Doesn't exist yet:** collision, Pick, families, values of the Game or of a Scene, boxes that load, wait or run once, changing cameras during a game, chance, sound, images, and a game that runs outside the editor.
 
+**Key picker:** Click a key to record it, or use the chevron to search and choose Escape and other keys. Escape cancels recording. During Play a focused scene consumes cancelable keyboard shortcuts. Tab moves focus unless bound, and F8–F10 retain their playback actions unless bound in the scene's Step. Use the mouse for playback when those keys belong to the game. Browser and OS reserved shortcuts may still take precedence.
+
 **Astra input test:** Open playground.html and create Astra inputs. Select Hero in Room and play. Press Space to raise Tower and increment presses once. Holding does not increment it again. Release lowers Tower and increments releases. A tap between steps registers all three key conditions for one step. The Step order decides what happens last. Repeated events from the OS are ignored. Losing focus releases held keys. Back and Next replay the recorded transitions.
 
 **Next, and talked through before each piece:** [game logic](design/intent.md#game-logic). That section says what is decided, what is only proposed and what is built, with the reasons.
