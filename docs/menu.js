@@ -1,8 +1,9 @@
 // Short lists that float over the page: what a button offers, and what the right button does. One at a time.
 // A list has pairs of a name and its work, and words alone, which are headings.
 
-// A short list under what was clicked. Without focus, the field it belongs to keeps the keyboard. Returns the buttons.
-function showChoices(anchor, list, { focus = true, closed } = {}) {
+// A short list under what was clicked. Without focus, the field it belongs to keeps the keyboard. Chosen is the name of what
+// is there now, where the list opens. Typed gets each key first, and answers whether it was for it. Returns the buttons.
+function showChoices(anchor, list, { focus = true, closed, chosen, typed } = {}) {
   const choices = find('#choices')
   choices.replaceChildren(...list.map(choice => {
     if (typeof choice === 'string') return element('div', choice)
@@ -28,12 +29,13 @@ function showChoices(anchor, list, { focus = true, closed } = {}) {
   choices.scrollTop = 0
   const buttons = [...choices.querySelectorAll('button')]
   choices.onkeydown = event => {
+    if (typed?.(event)) return
     const turn = { ArrowUp: -1, ArrowDown: 1 }[event.key]
     if (!turn) return
     event.preventDefault()
     buttons[(buttons.indexOf(document.activeElement) + turn + buttons.length) % buttons.length].focus()
   }
-  if (focus) buttons[0].focus()
+  if (focus) (buttons.find(button => button.textContent === chosen) || buttons[0]).focus()
   return buttons
 }
 

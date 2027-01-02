@@ -7,7 +7,7 @@ const measuring = document.createElement('canvas').getContext('2d')
 // current()   what is kept now: a path, or nothing
 // keep(path)  keeps another
 // grew()      after the text, and so the field's width, may have changed
-// done(whole) after Enter or the last choice. Whole says that a path was chosen, and not something typed
+// done(whole) after Enter or the last choice. Whole says that a path was chosen, and not something typed or what was there
 // pointed(actor)  an option means this Actor, or none
 // alive()     whether this is still the field on screen
 // limits()    what pathSteps needs to know
@@ -28,6 +28,7 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
   let options = [] // What the list shows, and which one Enter takes.
   let buttons = []
   let marked = -1
+  let usedBefore = false // Whether it had the keyboard already when it was pressed.
 
   const stepsOf = parts => pathSteps(scene, parts, limits())
   const typed = () => input.value.slice(head.length, input.value.length - tail.length)
@@ -64,8 +65,16 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
     if (input.isConnected) grew()
   }
 
+  // Says in red that what is typed is nothing it can keep. The old value stays until something else is.
+  function showWrong(wrong) {
+    input.setCustomValidity(wrong ? 'wrong' : '')
+    input.title = wrong ? `Not kept. It still has ${literals && !isPath(current()) ? literals.say(current()) : current() ? pathOf(current()) : 'nothing'}.` : ''
+  }
+  const isWrong = () => !input.validity.valid
+
   function startOver() {
     const now = current()
+    showWrong(false)
     wanted = isPath(now) ? partsOf(now, limits().reader) : {}
     goTo(Infinity)
     if (!literals || isPath(now)) return
@@ -102,7 +111,8 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
     } }
     buttons = showChoices(anchor, options.map(option => [labelOf(option), () => take(option)]), { focus: false, closed: () => pointed(null) })
     buttons.forEach((button, i) => { button.onpointerenter = () => { mark(i); point(options[i]) } })
-    mark(text || !input.value ? 0 : Math.max(0, options.indexOf(chosen)))
+    const now = chosen || (kind === 'name' && literals && !isPath(current()) ? literals.say(current()) : null)
+    mark(text ? 0 : Math.max(0, options.indexOf(now)))
   }
 
   function open(index) {
@@ -136,18 +146,28 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
     if (steps[at].kind === 'name' && now[1]?.kind === 'id') return open(1)
     if (onward && at + 1 < now.length) open(at + 1)
     else if (target) {
+      const old = JSON.stringify(current())
       keep(target)
-      done(true)
+      done(old !== JSON.stringify(current()))
     } else open(now.length - 1)
   }
 
-  input.onpointerdown = () => { input.pressed = true }
+  input.onpointerdown = () => {
+    input.pressed = true
+    usedBefore = document.activeElement === input
+  }
   input.onfocus = () => { if (!input.pressed && !literals && !stepsOf(wanted).target) open(at) }
   input.onclick = () => {
     input.pressed = false
+    // A value is selected whole, to type over. After that the clicks are the text's own.
+    if (literals && !isPath(current())) {
+      if (literals.options().length) openList()
+      else if (!usedBefore) input.select()
+      return
+    }
+    if (isWrong()) return
     const caret = input.selectionStart
     startOver()
-    if (literals && !isPath(current())) return literals.options().length ? openList() : undefined
     let end = 0
     const index = steps.findIndex(step => written(step) && caret <= (end += before[step.kind].length + written(step).length))
     open(index < 0 ? Infinity : index)
@@ -172,9 +192,12 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
       goTo(0)
       input.value = value // The whole path is being typed again.
     }
+    showWrong(false)
     if (literal() !== undefined) return close()
     list(typed())
     if (!value) mark(-1)
+    // A number can begin with a sign or a dot.
+    if (!options.length && !/^[-+]?\.?$/.test(value)) showWrong(true)
   }
   input.onkeydown = event => {
     const showing = find('#choices').matches(':popover-open')
@@ -194,8 +217,10 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
       open(at - 1)
     } else if (event.key === 'Enter') {
       event.stopPropagation()
-      if (finish()) done(isPath(current()))
+      const old = JSON.stringify(current())
+      if (finish()) done(isPath(current()) && old !== JSON.stringify(current()))
       else if (showing && options[marked]) take(options[marked])
+      else showWrong(true)
     } else if (event.key === 'Escape') settle()
     else return
     event.preventDefault()
@@ -228,7 +253,7 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
     input.pressed = false
     if (!alive()) return // It was drawn again, such as by undo.
     mark(-1)
-    if (!finish()) startOver()
+    if (!finish() && !isWrong()) startOver()
     close()
   }
 

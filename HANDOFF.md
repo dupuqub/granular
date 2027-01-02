@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.92, on 2 January 2027.
+As of v0.0.93, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold four kinds of block: While held, Add, Set and If. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
 
@@ -206,7 +206,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. Step is there already. Everything in its list runs in every step, in that order, and then the picture is drawn. + on Step, or in the corner, makes a box and adds it. Type its name. Drag the lines to change the order, and click one to go to its box. The number on Step is how many steps there are in a second.
 3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and choose Hero, then position, then x. Each choice opens the next short list. Click one part of a finished path to change only that part. Typing narrows the list, and a dot or Enter takes the marked option.
    When there are several Heroes, All or one of their IDs comes after the name, and pointing at an ID outlines that one. Hero.position.x is every Hero, later ones too, and Hero 3.position.x is only that one.
-4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another tab stops it too.
+4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another scene's tab stops it too. Pause (F8) stays on a finished step, and Next step (F10) does exactly one, with the keys held then: hold → and press F10. The number beside them counts the steps. What ran in the last step is lit: blocks, the exits they left through, their lines, and the boxes in the Step. While the game runs they are lit the same way, for all the steps one picture shows.
 5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Click a line to select it. Delete removes what is selected, and a block takes its lines along. Ctrl D copies a block with everything after it, or a whole box. The right button offers the same on a block, a box, a line or empty space. It also works on what Project lists, on tabs and on Actors in Stage. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
 6. Drag blocks and boxes by themselves. The small number on a block is its place in the box: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
 7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
@@ -218,7 +218,9 @@ When a newer version is online, the one in the header breathes and says, for exa
 13. During Play, Vision shows the selected Actor's values as they change. Stop puts them back.
 14. If asks a question, such as Hero.position.x > 2, and has two exits: true and false. Pull a line from either, or from both. With a boolean the path is the whole question. To stop Hero at the floor's edge, make a box named Edges after Movement in the Step, with If Hero.position.x > 2, and from true, Set Hero.position.x to 2. Do the same for the other sides. Drag Edges above Movement, and Hero pokes past the edge by one step for as long as the key is held.
 15. With several Goblins, If Goblin.health < 1 asks each one. The blocks after true change only those that answered true, and the ones after false only the others.
-16. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
+16. A list opens on what is chosen now, and a field is only followed by the next one when that still has to be chosen. In If, typing a comparison such as >= chooses it, and a number after it goes to the value. Clicking a value selects all of it. What can't be kept stays in red while the block is open, and Escape brings the old value back.
+17. The small button beside + moves logic to a tab of its own, named after the scene, and back under it. Open logic is also in the right button's menu of a scene and of its tab. Play works there, and a game goes on between a scene's two tabs.
+18. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
 
 ## Project folder
 

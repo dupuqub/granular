@@ -1,10 +1,12 @@
 // Logic in Stage: a flat, free space with the scene's Step and the project's boxes, blocks and lines. Changes those and nothing else.
-function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
+// It can be under the scene's picture or in a tab of its own, and move asks for the other place.
+function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) {
   const root = element('div', '')
   root.className = 'logic'
   root.tabIndex = -1
   root.innerHTML = `
     <div class="logic-space"></div>
+    <button class="logic-move"><svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg></button>
     <button class="logic-new" aria-label="New box" title="New box">+</button>`
   const space = root.querySelector('.logic-space')
   const view = { x: 16, y: 16, zoom: 1 }
@@ -27,6 +29,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   let room = null // What an open block takes beyond its folded size, and where that starts.
   let moving = false // A box, a block or the Step. Then everything is where it is kept.
   let fieldUsed = -1 // The open block's field that had the keyboard last.
+  let dropped = { until: 0 }
+  let lit // What ran in the game's last step: the exits taken, by block ID.
   let fitted = false
   let pressedOn = null
 
@@ -71,6 +75,9 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
 
   function build() {
     stopWaiting()
+    // What was typed and couldn't be kept goes now. Its block shows that in red for a moment.
+    const wrong = space.querySelector('.logic-field input:invalid')?.closest('.logic-block')
+    if (wrong) dropped = { id: Number(wrong.dataset.id), until: performance.now() + 500 }
     shown = project.logic
     step = scene.step
     known = names()
@@ -78,6 +85,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     if (pickedLine && !shown.some(box => box.blocks.some(block => linesOf(block).includes(pickedLine)))) pickedLine = null
     nodes = new Map()
     space.replaceChildren(stepNode(), ...shown.map(boxNode))
+    if (performance.now() < dropped.until) nodes.get(dropped.id)?.node.classList.add('dropped')
     measure()
     place()
   }
@@ -90,14 +98,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     const rate = document.createElement('input')
     Object.assign(rate, { type: 'number', min: 1, max: mostRate, value: project.stepsPerSecond, title: 'Steps per second' })
     rate.setAttribute('aria-label', rate.title)
-    rate.onchange = () => {
-      if (rate.value && rate.validity.valid && Number(rate.value) !== project.stepsPerSecond) {
-        project.stepsPerSecond = Number(rate.value)
-        known = names()
-        changed(scene)
-      }
-      rate.value = project.stepsPerSecond
-    }
+    numberField(rate, () => project.stepsPerSecond, value => {
+      project.stepsPerSecond = value
+      known = names()
+      changed(scene)
+    })
     const add = element('button', '+')
     add.title = 'Add a box'
     add.setAttribute('aria-label', add.title)
@@ -219,6 +224,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       second.className = 'logic-line'
       line.append(element('em', 'true'))
       second.append(element('em', 'false'))
+      line.lastChild.dataset.exit = 'next'
+      second.lastChild.dataset.exit = 'nextFalse'
       node.append(second)
     }
     if (open && block.kind === 'held') node.append(field('Key', keyField(block)))
@@ -238,13 +245,19 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       edit(logic => work(findIn(logic, block.id)), false)
     }
     function pathField(name, more) {
+      const typeNow = () => isPath(more.current()) ? typeOfPath(more.current()) : null
+      let type = typeNow() // The next field only has to follow when there was no path, or it was of another type.
       return createPathField(scene, {
         pointed,
         grew() {
           measure() // The block grows with the path.
           place()
         },
-        done: whole => leaveField(whole),
+        done(whole) {
+          const old = type
+          type = typeNow()
+          leaveField(whole && type !== old)
+        },
         zoom: () => view.zoom,
         alive: () => !!nodes.get(block.id)?.node.contains(node.querySelector(`[aria-label="${name}"]`)),
         ...more
@@ -273,10 +286,39 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     function testField(name) {
       const button = element('button', '')
       const show = () => { button.textContent = tests[now().test].name }
-      button.onclick = () => showChoices(button, testsFor(now().target && typeOfPath(now().target) || typeRead(now().value)).map(test => [tests[test].name, () => {
-        change(block => { block.test = test })
-        leaveField(true)
-      }]))
+      const type = () => now().target && typeOfPath(now().target) || typeRead(now().value)
+      const set = test => change(block => { block.test = test })
+      let typed = ''
+      // Typing one chooses it at once, such as > and then = for ≥. A number after it goes to the next field.
+      function typeTest(event) {
+        if (event.key.length > 1 || event.ctrlKey || event.metaKey || event.altKey) return false
+        const key = event.key.toLowerCase()
+        const names = Object.entries(typedTests).filter(([, test]) => testsFor(type()).includes(test))
+        const text = [typed + key, key].find(text => names.some(([name]) => name.startsWith(text)) && text !== ' ')
+        if (text) {
+          typed = text
+          const test = names.find(([name]) => name === text)?.[1]
+          if (test) {
+            set(test)
+            if (choices.matches(':popover-open')) [...choices.children].find(choice => choice.textContent === tests[test].name).focus()
+          }
+          event.preventDefault()
+          return true
+        }
+        if (type() !== 'number' || !/[-.\d]/.test(key)) return false
+        if (choices.matches(':popover-open')) choices.hidePopover()
+        leaveField(true) // The key itself is typed there.
+        return true
+      }
+      const choices = find('#choices')
+      button.onkeydown = typeTest
+      button.onclick = () => {
+        typed = ''
+        showChoices(button, testsFor(type()).map(test => [tests[test].name, () => {
+          set(test)
+          leaveField(true)
+        }]), { chosen: tests[now().test].name, typed: typeTest })
+      }
       button.choose = true
       fields.push(show)
       show()
@@ -315,15 +357,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       const times = document.createElement('input')
       times.type = 'number'
       times.step = 'any'
-      times.onchange = () => {
-        if (times.value && times.validity.valid) change(block => { block[key].times = Number(times.value) })
-        times.value = now()[key].times
-      }
+      numberField(times, () => now()[key].times, value => change(block => { block[key].times = value }))
       const timesRow = field('Times', times)
       function show() {
         sync()
         const value = now()[key]
-        timesRow.hidden = !isPath(value) || type() !== 'number'
+        times.disabled = timesRow.hidden = !isPath(value) || type() !== 'number'
         if (isPath(value)) times.value = value.times
       }
       show()
@@ -367,6 +406,23 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     event.preventDefault()
     enterField(next)
   }
+
+  // A number typed as it is. A wrong one stays in red, and Escape brings the old one back.
+  function numberField(input, current, keep) {
+    input.required = true
+    input.onchange = () => {
+      if (!input.validity.valid) return
+      if (Number(input.value) !== current()) keep(Number(input.value))
+      input.value = current()
+    }
+    input.onkeydown = event => { if (event.key === 'Escape') input.value = current() }
+    let used = false
+    input.onpointerdown = () => { used = document.activeElement === input }
+    input.onclick = () => { if (!used) input.select() }
+  }
+
+  // What can be typed for a comparison.
+  const typedTests = { is: 'is', '=': 'is', '==': 'is', 'is not': 'not', '!=': 'not', '≠': 'not', '<': 'less', '>': 'more', '<=': 'most', '≤': 'most', '>=': 'least', '≥': 'least' }
 
   const sayLiteral = String
   const typeRead = value => isPath(value) ? typeOfPath(value) || 'number' : typeof value
@@ -504,7 +560,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
             const to = blockAt(next, box)
             const line = curve(from, [to.x - reach, to.y + row / 2])
             path += line
-            wide += `<path data-to="${next.id}" d="${line}"${pickedLine === next.id ? ' class="picked"' : ''}/>`
+            wide += `<path data-to="${next.id}" data-from="${block.id}" data-exit="${exit}" d="${line}"${pickedLine === next.id ? ' class="picked"' : ''}/>`
           }
           if (!pulling) return
           const to = pulled.caught && blockAt(nodes.get(pulled.caught).item, box)
@@ -513,6 +569,22 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       }
       lines.setAttribute('d', path)
       grips.innerHTML = wide
+    }
+    showRan()
+  }
+
+  // Lights the blocks that ran, the exits and lines they went on through, and the Step's boxes where any of them did.
+  function showRan() {
+    for (const box of shown) {
+      const { grips } = nodes.get(box.id)
+      for (const { id } of box.blocks) {
+        const { node } = nodes.get(id)
+        const exits = lit?.get(id)
+        node.classList.toggle('ran', !!exits)
+        for (const part of node.querySelectorAll('[data-exit]')) part.classList.toggle('ran', !!exits?.includes(part.dataset.exit))
+      }
+      for (const line of grips.children) line.classList.toggle('ran', !!lit?.get(Number(line.dataset.from))?.includes(line.dataset.exit))
+      stepParts.rows.get(box.id)?.classList.toggle('ran', box.blocks.some(({ id }) => lit?.has(id)))
     }
   }
 
@@ -587,6 +659,14 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     control.focus({ preventScroll: true })
     if (kind === 'held') control.click()
     else control.select()
+  }
+
+  const moveButton = root.querySelector('.logic-move')
+  moveButton.onclick = move
+  function showPlace(inTab) {
+    moveButton.title = inTab ? 'Move under the scene' : 'Move to a tab'
+    moveButton.setAttribute('aria-label', moveButton.title)
+    moveButton.querySelector('path').setAttribute('d', inTab ? 'M3 4h18v16H3zM3 13h18' : 'M14 4h6v6M20 4l-9 9M10 5H4v15h15v-6')
   }
 
   root.querySelector('.logic-new').onclick = event => {
@@ -691,7 +771,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   }
 
   giveMenu(root, event => {
-    if (dragging || event.target.closest('.logic-new')) return null
+    if (dragging || event.target.closest('.logic-new, .logic-move')) return null
     if (root.contains(document.activeElement)) document.activeElement.blur() // Finishes what was being typed.
     root.focus({ preventScroll: true })
     const point = pointIn(event)
@@ -916,7 +996,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     if (event.key === 'Tab') return tabFields(event)
     if (event.target.matches('input')) {
       // Enter finishes the field, so the keys are the block's again.
-      if (event.key === 'Enter' && !find('#choices').matches(':popover-open')) root.focus({ preventScroll: true })
+      if (event.key === 'Enter' && event.target.validity.valid && !find('#choices').matches(':popover-open')) root.focus({ preventScroll: true })
       return
     }
     const combined = event.ctrlKey || event.metaKey
@@ -946,8 +1026,10 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   // Called often, so it only builds again when something it shows is different.
   function refresh(ran) {
     if (!dragging && (shown !== project.logic || step !== scene.step || known !== names())) build()
-    for (const [id, { node }] of nodes) node.classList.toggle('ran', !!ran?.has(id))
+    const same = String(lit && [...lit]) === String(ran && [...ran])
+    lit = ran
+    if (!same && !dragging) showRan()
   }
 
-  return { root, refresh }
+  return { root, refresh, showPlace }
 }

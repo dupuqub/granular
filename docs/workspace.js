@@ -391,7 +391,7 @@ function showFields(item) {
     button.className = 'fact'
     button.title = light ? 'Choose a light' : 'Choose a model'
     const change = asset => setModel(item, asset)
-    button.onclick = () => showChoices(button, light ? lightChoices(change) : [['None', () => change()], ...shapeChoices(change), ...modelChoices(change)])
+    button.onclick = () => showChoices(button, light ? lightChoices(change) : [['None', () => change()], ...shapeChoices(change), ...modelChoices(change)], { chosen: fileName })
     addRow(rowName, button)
   } else addFact(rowName, fileName)
   showLive = () => { for (const showCell of cellsShown) showCell() }
@@ -423,7 +423,12 @@ function showName(item) {
     mark.setAttribute('aria-pressed', !!item[key])
     mark.querySelector('use').setAttribute('href', icons[Number(!!item[key])])
   }
-  if (!tab) return
+  const { logicTab } = pieces.get(item)
+  if (logicTab && pieces.get(logicTab).tab) nameTab(logicTab)
+  if (tab) nameTab(item)
+}
+function nameTab(item) {
+  const { tab } = pieces.get(item)
   tab.firstChild.textContent = item.name
   tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
 }
@@ -452,11 +457,15 @@ function resetView() {
 
 function refreshStage() {
   if (!active) return
-  const { view, tab, logic } = pieces.get(active)
-  const game = playing?.scene === active ? playing : null
+  const { view, tab } = pieces.get(active)
+  const { logic } = pieces.get(sceneOf(active))
+  const game = playing?.scene === sceneOf(active) ? playing : null
   view.refresh(game ? null : pointedAt || selected, game?.actors, !!pointedAt)
-  if (logicOpen) logic?.refresh(game?.ran)
-  if (game) showLive?.()
+  if (logicOpen || active.logicOf) logic?.refresh(game?.ran)
+  if (game) {
+    showLive?.()
+    stepNumber.textContent = game.step
+  }
   if (view.title) tab.firstChild.textContent = view.title()
 }
 
@@ -466,7 +475,8 @@ function showInStage(item) {
   const piece = pieces.get(item)
   const lost = piece.view?.isLost?.() ? piece.view : null
   if (lost) freeView(item)
-  piece.view ||= item.actors
+  piece.view ||= item.logicOf ? createLogicTab(item)
+    : item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, finished: actorFinished, remove: removeActor, depthChanged: showDimensions, lastView: sceneViews.get(item), viewChanged: view => rememberSceneView(item, view) })
     : item.id ? createActorView(item, piece)
     : createAssetsView({ choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
@@ -475,7 +485,7 @@ function showInStage(item) {
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   if (item.actors) showLogic(item)
   refreshStage()
-  if (item === logItem || item === assets) return
+  if (item === logItem || item === assets || item.logicOf) return
   const index = drawn.indexOf(item)
   if (index >= 0) drawn.splice(index, 1)
   drawn.push(item)
@@ -488,14 +498,44 @@ function showInStage(item) {
 // Under a scene's picture, its Step and the project's logic. One button opens and closes it for every scene.
 let logicOpen = false
 let logicShare = 50 // Percent of the height.
+function logicFor(scene) {
+  return pieces.get(scene).logic ||= createLogicView(scene, { picked: clearSelection, changed: logicChanged, pointed: pointAt, move: () => moveLogicView(scene) })
+}
 function showLogic(scene) {
   const piece = pieces.get(scene)
-  piece.logic ||= createLogicView(scene, { picked: clearSelection, changed: logicChanged, pointed: pointAt })
+  logicFor(scene).showPlace(false)
   piece.logicDivider ||= createLogicDivider(piece.logic.root)
   if (!logicOpen) {
     piece.logicDivider.remove()
     piece.logic.root.remove()
   } else if (piece.logic.root.parentNode !== piece.view.root) piece.view.root.append(piece.logicDivider, piece.logic.root)
+}
+
+// Logic can also have a tab of its own, beside the scenes. It is the same view, which is wherever it was shown last.
+// The tab belongs to an item that isn't part of the project: { logicOf: its scene, name }.
+const sceneOf = item => item?.logicOf || item
+function createLogicTab({ logicOf: scene }) {
+  const logic = logicFor(scene)
+  return { root: logic.root, refresh: () => logic.showPlace(true), keepView() {}, focus: () => logic.root.focus({ preventScroll: true }) }
+}
+function openLogic(scene) {
+  const piece = pieces.get(scene)
+  if (!piece.logicTab) {
+    piece.logicTab = { logicOf: scene, get name() { return `${scene.name} logic` } }
+    pieces.set(piece.logicTab, {})
+  }
+  openItem(piece.logicTab)
+}
+function moveLogicView(scene) {
+  const inTab = !!active.logicOf
+  openLogicPanel(inTab)
+  if (!inTab) return openLogic(scene)
+  openItem(scene) // First, so that a game goes on.
+  closeTab(pieces.get(scene).logicTab)
+}
+function openLogicPanel(open) {
+  logicOpen = open
+  logicButton.setAttribute('aria-pressed', open)
 }
 
 // An Actor that a list means, outlined until the pointer leaves it.
@@ -539,14 +579,17 @@ function createLogicDivider(below) {
 // Play and Stop, for the scene in front. Leaving the scene stops it. Project and Vision rest meanwhile, because the game has its own Actors.
 const playButton = find('#play')
 const logicButton = find('#show-logic')
+const pauseButton = find('#pause')
+const nextButton = find('#next-step')
+const stepNumber = find('#step-number')
 function play() {
-  const scene = active
+  const scene = sceneOf(active)
   finishField()
   find('#choices').hidePopover()
   startGame(scene, refreshStage)
   showPlaying()
   refreshStage()
-  pieces.get(scene).view.focus()
+  pieces.get(active).view.focus()
 }
 function stop() {
   if (!playing) return
@@ -562,11 +605,36 @@ function showPlaying() {
   playButton.setAttribute('aria-pressed', !!playing)
   playButton.querySelector('use').setAttribute('href', playing ? '#stop' : '#start')
   for (const zone of ['#project', '#vision']) find(zone).inert = !!playing
+  find('#vision').classList.toggle('live', !!playing)
+  for (const part of [pauseButton, nextButton, stepNumber]) part.hidden = !playing
+  const pauseLabel = playing?.paused ? 'Continue' : 'Pause'
+  pauseButton.title = `${pauseLabel} (F8)`
+  pauseButton.setAttribute('aria-label', pauseLabel)
+  pauseButton.setAttribute('aria-pressed', !!playing?.paused)
 }
+function pauseGame() {
+  playing.pause(!playing.paused)
+  showPlaying()
+}
+function nextStep() {
+  playing.next()
+  showPlaying()
+}
+pauseButton.onclick = pauseGame
+nextButton.onclick = nextStep
+// The keyboard stays with the game, so a key can be held while these are clicked.
+for (const button of [pauseButton, nextButton]) button.onpointerdown = event => event.preventDefault()
+// Function keys are never the game's. Holding the one for steps goes on, step after step.
+window.addEventListener('keydown', event => {
+  const work = { F8: pauseGame, F10: nextStep }[event.key]
+  if (!work || !playing || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || find('dialog[open]')) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (!event.repeat || work === nextStep) work()
+}, true)
 playButton.onclick = () => playing ? stop() : play()
 logicButton.onclick = () => {
-  logicOpen = !logicOpen
-  logicButton.setAttribute('aria-pressed', logicOpen)
+  openLogicPanel(!logicOpen)
   showLogic(active)
   refreshStage()
 }
@@ -663,6 +731,7 @@ function itemMenu(item) {
   const marks = Object.entries(actorMarks).map(([key, { on, off }]) => [item[key] ? off : on, () => toggleMark(item, key)])
   return [
     ...item.main ? [] : [['Open', () => openItem(item)]],
+    ...item.actors ? [['Open logic', () => openLogic(item)]] : [],
     ...isAsset(item) ? [] : [['Rename', rename]],
     ...item.main ? [['Duplicate', () => duplicateActor(item)], ...marks] : [],
     ['Delete', () => removeItem(item)]
@@ -689,6 +758,11 @@ function removeActor(actor) {
 }
 
 function forgetItem(item) {
+  const { logicTab } = pieces.get(item)
+  if (logicTab) {
+    if (opened.includes(logicTab)) closeTab(logicTab)
+    pieces.delete(logicTab)
+  }
   if (opened.includes(item)) closeTab(item)
   freeView(item)
   const { row } = pieces.get(item)
@@ -1376,9 +1450,10 @@ for (const button of dimensions.children) {
 }
 
 function activate(item) {
-  if (playing && playing.scene !== item) stop()
+  if (playing && playing.scene !== sceneOf(item)) stop()
   active = item
-  find('#game').hidden = !item?.actors
+  find('#game').hidden = !sceneOf(item)?.actors
+  logicButton.hidden = !!item?.logicOf
   find('#lobby').hidden = !!item || !!project
   showIdle()
   find('#tabs').hidden = find('#editor').hidden = !item
@@ -1421,7 +1496,7 @@ function openItem(item) {
     const close = element('button', '×')
     close.setAttribute('aria-label', 'Close ' + item.name)
     close.onclick = () => item === logItem && loading ? giveUp() : closeTab(item)
-    giveMenu(pieces.get(item).tab, () => [['Close', close.onclick]])
+    giveMenu(pieces.get(item).tab, () => [...item.actors ? [['Open logic', () => openLogic(item)]] : [], ['Close', close.onclick]])
     pieces.get(item).tab.append(title, close)
     makeDraggable(pieces.get(item).tab, title, {
       allowed: () => !loading,

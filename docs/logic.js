@@ -91,15 +91,17 @@ function logicOrder(box) {
   return order
 }
 
-// One step of the game. World has the keys that are held, and changes values. Returns the IDs of the blocks that ran.
+// One step of the game. World has the keys that are held, and changes values. Returns the blocks that ran, by ID,
+// with the exits they went on through.
 function runLogicStep(boxes, world) {
-  const ran = new Set()
+  const ran = new Map()
   for (const box of boxes) {
     const run = (block, picked) => {
       const left = blockKinds[block.kind].run(block, world, picked)
       if (!left) return
-      ran.add(block.id)
-      for (const exit of exitsOf(block)) if (left[exit]) for (const next of followersOf(block, box, [exit])) run(next, left[exit])
+      const exits = exitsOf(block).filter(exit => left[exit])
+      ran.set(block.id, exits)
+      for (const exit of exits) for (const next of followersOf(block, box, [exit])) run(next, left[exit])
     }
     for (const block of startsOf(box)) run(block, {})
   }

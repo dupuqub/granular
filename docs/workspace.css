@@ -24,10 +24,12 @@
 .segments { display: flex; border: 1px solid var(--line); }
 .segments button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
 .segments > * + * { border-left: 1px solid var(--line); }
+#step-number { min-width: 44px; padding: 0 7px; color: var(--muted); font-size: 11px; line-height: 20px; text-align: right; }
+.segments [aria-pressed=true] + #next-step + #step-number { color: var(--mint); }
 .segments button[aria-pressed=true] { background: #19322c; color: var(--mint); }
 #dimensions { margin-right: 10px; }
 #grids { margin: 0 8px 0 auto; }
-#game { margin-left: 2px; }
+#game { margin: 0 auto 0 2px; }
 #game svg { width: 14px; height: 14px; margin: 3px 0; }
 #grids svg { width: 14px; height: 14px; margin: 3px 0; }
 #grids [popovertarget] { padding: 0 3px; }
@@ -42,7 +44,9 @@
 #grid-menu [type=range] { width: 172px; }
 #grid-menu [type=number] { width: 72px; padding: 0 7px; border-width: 0; border-radius: 0; background: #0e1216; color: var(--ink); font: 12px var(--mono); appearance: textfield; }
 #grid-menu [type=number]::-webkit-inner-spin-button { appearance: none; }
-.pane, #editor, #lobby, #idle { overflow: auto; flex: 1; }
+.pane, #lobby, #idle { overflow: auto; flex: 1; }
+/* What it shows always fits, and moves by dragging. A list inside it has its own scrollbar. */
+#editor { flex: 1; min-height: 0; overflow: hidden; }
 .split { background: linear-gradient(90deg,transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: col-resize; touch-action: none; }
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
 #switcher { display: none; }
@@ -65,7 +69,7 @@
 #choices button { width: 100%; padding: 5px 12px; font-size: 12px; }
 #choices div:first-child { border-top: 0; }
 #choices div { display: block; padding: 8px 12px 3px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-#choices button:is(:hover, :focus-visible, .on) { background: #19322c; color: var(--mint); outline: 0; }
+#choices button:is(:hover, :focus, .on) { background: #19322c; color: var(--mint); outline: 0; }
 @media(pointer: coarse) {
   #lists button { padding: 12px 0; }
   #lists :is(#add, #remove) { flex-basis: 46px; font-size: 18px; }
@@ -127,6 +131,11 @@
   #grids [popovertarget] { padding: 0 8px; }
   .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 148px; }
   .stage-head:has(#game:not([hidden])) + #tabs { margin-right: 214px; }
+  .stage-head:has(#pause:not([hidden])) #grids { display: none; }
+  .stage-head:has(#pause:not([hidden])) #game { right: 83px; line-height: 32px; }
+  .stage-head:has(#pause:not([hidden])) + #tabs { margin-right: 278px; }
+  #step-number { line-height: 33px; }
+  .stage-head:has(#dimensions[hidden]):has(#play) #game { right: 0; }
 }
 #tree { --fold: 26px; }
 .fold-head { display: flex; }
@@ -159,7 +168,7 @@
   .mark svg { width: 16px; height: 16px; }
 }
 .scene { height: 100%; display: flex; flex-direction: column; }
-.scene-picture { position: relative; flex: 1; min-height: 200px; overflow: hidden; }
+.scene-picture { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .scene-picture > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .scene-picture > canvas:focus-visible { outline: 0; }
 .scene-arrows { pointer-events: none; }
@@ -181,7 +190,8 @@
 .log:focus-visible { outline-offset: -2px; }
 /* While a project loads, everything but the log rests. */
 [inert] { opacity: .45; }
-.assets { height: 100%; }
+#vision.live { opacity: .8; }
+.assets { height: 100%; overflow: auto; }
 .assets > .scene { position: relative; }
 .assets-tools { position: absolute; z-index: 1; top: 10px; left: 10px; display: flex; gap: 6px; }
 .assets-tools button { padding: 6px 10px; border: 1px solid var(--line); background: var(--bg); font-size: 12px; }
@@ -317,7 +327,10 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-body g path { pointer-events: stroke; cursor: pointer; }
 .logic-body g path:hover { stroke: #86efbf33; }
 .logic-body g path.picked:is(*, :hover) { stroke: var(--mint); stroke-width: 2; }
-.logic-new { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; justify-content: center; border: 1px solid var(--line); background: var(--bg); color: var(--mint); font-size: 15px; }
+.logic-new, .logic-move { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; justify-content: center; border: 1px solid var(--line); background: var(--bg); color: var(--mint); font-size: 15px; }
+.logic-move { right: 38px; color: var(--muted); }
+.logic-move svg { width: 13px; height: 13px; }
+#editor > .logic { height: 100%; }
 .logic-box { position: absolute; width: max-content; outline: 1px solid var(--line); outline-offset: -1px; background: #14181eee; }
 .logic-box.picked { outline-color: var(--mint); }
 .logic-box > header { display: flex; align-items: center; gap: 10px; height: 24px; padding-left: 10px; border-bottom: 1px solid var(--line); background: #191e25; cursor: grab; }
@@ -327,6 +340,9 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic input { min-width: 0; height: 18px; padding: 0 6px; border: 0; border-radius: 0; background: #0e1216; color: var(--ink); font: 12px var(--mono); appearance: textfield; user-select: text; -webkit-user-select: text; }
 .logic input::-webkit-inner-spin-button { appearance: none; }
 .logic input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }
+.logic input:invalid { color: #ff7b72; outline: 1px solid #ff7b72; outline-offset: -1px; }
+.logic-block.dropped { animation: dropped 1.2s; }
+@keyframes dropped { from, 40% { outline-color: #ff7b72; } }
 .logic-box.idle:not(.picked, :hover, .pointed) { opacity: .4; }
 .logic-box.pointed { outline-color: var(--mint); }
 .logic-step { z-index: 1; }
@@ -340,6 +356,9 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-block { position: absolute; top: 0; left: 0; width: max-content; outline: 1px solid #3a424d; outline-offset: -1px; background: var(--panel); cursor: grab; }
 .logic-block.picked { z-index: 2; outline-color: var(--mint); }
 .logic-block.picked .logic-line span { visibility: hidden; }
+.logic-row.ran { color: var(--mint); }
+.logic-body g path.ran { stroke: var(--mint); stroke-width: 2; }
+.logic-line em.ran { color: var(--mint); }
 .logic-block.ran { outline-color: var(--mint); background: #19322c; }
 .logic-line, .logic-line span { display: flex; gap: 7px; }
 .logic-line { height: 24px; padding: 3px 12px 3px 8px; white-space: nowrap; }
@@ -351,6 +370,7 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-port { position: absolute; z-index: 1; top: 4px; width: 16px; height: 16px; cursor: crosshair; }
 .logic-port::before { content: ''; position: absolute; inset: 4px; border: 1px solid var(--muted); border-radius: 50%; background: var(--bg); }
 .logic-port.linked::before { background: var(--muted); }
+.logic-port.ran::before { border-color: var(--mint); background: var(--mint); }
 .logic-port:hover::before { border-color: var(--mint); background: var(--mint); }
 /* A pulled line that is close enough puts a dot in the circle, which grows to fill it when let go. */
 .logic-port.in::after { content: ''; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--mint); scale: 0; }
@@ -378,7 +398,8 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
   .two .logic-port.out { top: 0; height: 24px; }
   .two .logic-port.nextFalse { top: 24px; }
   .two .logic-port.out::before { inset: 8px 12px; }
-  .logic-new { width: 40px; height: 40px; }
+  .logic-new, .logic-move { width: 40px; height: 40px; }
+  .logic-move { right: 56px; }
   .logic-field { height: 36px; }
   .logic-field span { padding-top: 8px; }
   .logic-field :is(input, button) { font-size: 16px; }
