@@ -152,9 +152,9 @@ function reachable(actor, type) {
 
 // Whether a name in a path means this Actor: the main one it was made from.
 const isOf = (actor, id) => actor.main === id
-// The Actors a path means, among some.
-function meantBy({ main, actor: placedId }, actors) {
-  return actors.filter(actor => main ? isOf(actor, main) : actor.placedId === placedId)
+// The Actors a path means, among some. An instance variable answers only to its Actor's ID.
+function meantBy({ main, actor: placedId, value }, actors) {
+  return actors.filter(actor => main ? isOf(actor, main) && !isOwn(actor, value) : actor.placedId === placedId)
 }
 // Why a path can't be read for a block that changes me.
 function whyUnread(path, me, actors) {
@@ -164,23 +164,23 @@ function whyUnread(path, me, actors) {
 // Whose value a block reads while it changes an Actor. A path to the same kind of thing means that Actor's own.
 // Any other has to mean exactly one, because nothing says which of several it would be.
 function readFrom(path, me, actors) {
-  if (path.main && me && isOf(me, path.main)) return me
+  if (path.main && me && isOf(me, path.main) && !isOwn(me, path.value)) return me
   const meant = meantBy(path, actors)
   return meant.length === 1 ? meant[0] : null
 }
 const mainIdOf = path => path && (path.main || everyPlaced().find(actor => actor.placedId === path.actor)?.main)
 function typeOfPath(path) {
   const main = projectItems.find(item => item.id && item.id === mainIdOf(path))
-  const value = main && valuesOf(everyPlaced().find(actor => isOf(actor, main.id)) || main)[path.value]
+  const value = main && valuesOf(meantBy(path, everyPlaced())[0] || main)[path.value]
   return value === undefined ? null : typeof value
 }
 
-// The same boxes with another name for one of a main Actor's values.
-function renameInLogic(boxes, mainId, from, to) {
+// The same boxes with another name for a variable of a main Actor, or of one placed Actor.
+function renameInLogic(boxes, owner, from, to) {
   const next = structuredClone(boxes)
   for (const block of next.flatMap(box => box.blocks)) {
     for (const path of [block.target, block.amount, block.value].flatMap(pathsIn)) {
-      if (path.value === from && mainIdOf(path) === mainId) path.value = to
+      if (path.value === from && (owner.id ? mainIdOf(path) === owner.id : path.actor === owner.placedId)) path.value = to
     }
   }
   return next
@@ -204,7 +204,7 @@ function pathOf({ main: id, actor: placedId, value }) {
   return `${actor ? fullName(actor) : '?'}.${value}`
 }
 function logicPaths(scene) {
-  const all = scene.actors.flatMap(actor => reachable(actor).flatMap(value => [{ main: actor.main, value }, { actor: actor.placedId, value }]))
+  const all = scene.actors.flatMap(actor => reachable(actor).flatMap(value => [...isOwn(actor, value) ? [] : [{ main: actor.main, value }], { actor: actor.placedId, value }]))
   return all.map(target => ({ path: pathOf(target), target }))
 }
 
@@ -214,6 +214,7 @@ function logicPaths(scene) {
 // A path to that one can mean each Actor's own value, and any other has to name one Actor.
 // Takes the wanted parts and follows them as far as they lead. Returns what each part can be and what it is. Only the last one
 // can be nothing: what is still to choose. A whole path has a target.
+// An instance variable is there after choosing its Actor's ID, and never after All. So one Actor alone is asked for too, when it has any.
 const everyOne = 'All'
 const ownOne = 'Own'
 function pathSteps(scene, wanted, { type, reader } = {}) {
@@ -223,19 +224,22 @@ function pathSteps(scene, wanted, { type, reader } = {}) {
     steps.push({ kind, options, chosen })
     return chosen
   }
-  const mains = [...new Set(scene.actors.map(mainOf))].filter(main => reachable(scene.actors.find(actor => isOf(actor, main.id)), type).length)
+  const mains = [...new Set(scene.actors.map(mainOf))].filter(main => scene.actors.some(actor => isOf(actor, main.id) && reachable(actor, type).length))
   const name = step('name', mains.map(thingName))
   const main = mains.find(main => thingName(main) === name)
   if (!main) return { steps }
-  const placed = scene.actors.filter(actor => isOf(actor, main.id))
+  const all = scene.actors.filter(actor => isOf(actor, main.id))
+  const placed = all.filter(actor => reachable(actor, type).length)
+  const shared = reachable(all[0], type).filter(value => !isOwn(all[0], value))
   const ids = placed.map(actor => String(actor.placedId))
-  const every = reader === undefined ? [everyOne] : reader === main.id ? [ownOne] : []
-  const id = ids.length > 1 || ids.includes(wanted.id) ? step('id', [...every, ...ids]) : everyOne
+  const every = !shared.length ? [] : reader === main.id ? [ownOne] : reader === undefined || all.length === 1 ? [everyOne] : []
+  const asks = ids.length > 1 || ids.includes(wanted.id) || placed.some(actor => reachable(actor, type).some(value => isOwn(actor, value)))
+  const id = asks ? step('id', [...every, ...ids]) : everyOne
   if (!id) return { steps }
   const actor = placed[ids.indexOf(id)]
 
   const groups = new Map()
-  for (const value of reachable(placed[0], type)) {
+  for (const value of actor ? reachable(actor, type) : shared) {
     const [group, part] = value.split('.')
     groups.set(group, [...groups.get(group) || [], ...part ? [part] : []])
   }

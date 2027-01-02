@@ -36,6 +36,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Where the author looks from isn't part of the project.** Each scene opens where it was last seen, and looking around is never an unsaved change.
 - **Opening a scene is explicit.** A selected scene has a wide Open in Stage button in Vision. Nothing important is reachable only by a double-click.
 - **Controls stay compact and plain.** No helper sentences under items, and commands that act on the whole project live in the header's menus.
+- **Headings follow one rule.** A panel's name, such as PROJECT or VISION, is white and uppercase. A section inside a panel, such as ACTOR, is green and uppercase. A word beside either, such as variables or the project's name, has the color of the header's menus and is written as typed.
 - **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
 
 ## Being worked out
@@ -165,7 +166,13 @@ Decided and built, unless a line says otherwise.
 - One path names a value, such as Floor.size.width. It is typed, or chosen one part at a time: the thing, which one, the group, then the last part.
 - Without an ID a path means every one of that thing in the scene, later ones too. With an ID, as in Goblin 12.position.x, it means only that one.
 - Every value takes a number, a path, or a small calculation with them: + - * / and parentheses. What is typed is never run as code. Functions such as min and max can come later.
-- The author adds variables to a main Actor, and every placed one has its own, as instance variables in Construct. Each is a number, a boolean or a string. Vision heads them Instance on a placed Actor and Actor on the main one. Adding, naming and removing is always for all of them.
+- Variables are in separate lists, by who they belong to. Each is a number, a boolean or a string.
+  - **Actor:** made on the main Actor. Every placed one has it, each with its own value, as instance variables in Construct. Every Goblin has health, and hurting one changes only that one's.
+  - **Instance:** made on one placed Actor, and only that one has it. One Goblin has hasKey, and the main one and the others never see it.
+  - A placed Actor shows both lists, one under the other. The main one shows only its own. A family's would be one more list.
+- No Actor has two variables with one name, whichever lists they are in. The name is refused where it is typed.
+- **Proposed, built:** an instance variable is only reached with its Actor's ID, as in Goblin 3.hasKey. Goblin.hasKey would mean every Goblin, and most don't have it, so it can't be chosen, and typing it says why.
+- **Proposed, built:** in a placed Actor's Actor list, adding, naming and removing is still for all of them. Duplicating a placed Actor copies its instance variables too.
 - Reading the keys into variables first, such as Hero.going, and moving by them in a later box is the owner's own way. Movement then doesn't know if it was a key, a gamepad or an enemy's own mind. It is supported and never required: a key that adds straight to a position uses the same blocks, with one box fewer.
 - A value that can't be worked out changes nothing, and its block turns red and says why. Dividing by 0 is such a case.
 - **Decided, not built:** the Game and each scene can hold values too, such as Game.coins or Village.goblinsLeft. Game isn't an Actor, because it has no place or size. Who holds a value also says how long it lives, which the word "global" doesn't.
@@ -194,7 +201,7 @@ Decided, and not built.
 
 - An Actor can be in many families. A Goblin could be an Enemy and a Minion at once, get variables from both, and a path could start with a family.
 - An Actor can't get the same variable name twice. Joining a family that would bring one is blocked, with an offer to rename it right there, and the blocks that use it follow the new name.
-- The code has room for it: `sourcesOf` in references.js is the one place that says who an Actor gets values from, as a list, and `isOf` in logic.js says whether a name in a path means an Actor.
+- The code has room for it: `sourcesOf` in references.js is the one place that says who an Actor gets values from, as a list, Vision shows one list of variables for each of them, and `isOf` in logic.js says whether a name in a path means an Actor.
 - Still to decide: how picked Goblins count when a path after them says Enemies.
 
 ### Later, all proposed

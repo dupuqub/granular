@@ -32,13 +32,15 @@ const setting = `
       block(14, 'add', { target: path('goblin', 'position.z'), amount: ['(', path('hero', 'position.x'), '-', path('goblin', 'position.x'), ')', '/', 37] }),
       block(15, 'if', { target: path('goblin', 'position.z'), test: 'less', value: 0, next: [16] }),
       block(16, 'set', { target: path('goblin', 'brave'), value: true }),
-      block(17, 'add', { target: path('hero', 'position.y'), amount: [1, '/', path('hero', 'going')] })
+      block(17, 'add', { target: path('hero', 'position.y'), amount: [1, '/', path('hero', 'going')] }),
+      block(18, 'add', { target: path({ id: 4 }, 'steps'), amount: 1 }),
+      block(19, 'add', { target: path('goblin', 'steps'), amount: 100 })
     ] }
   ] }
   const main = (id, values) => ({ id, name: id, shape, values: { 'position.x': 0, 'position.y': 0, 'position.z': 0, ...values } })
   const scene = { step: { boxes: [1, 10] }, actors: [
     { placedId: 1, main: 'floor', values: {} }, { placedId: 2, main: 'hero', values: {} },
-    ...[3, 4, 5].map(placedId => ({ placedId, main: 'goblin', values: { 'position.x': placedId / 3 } }))
+    ...[3, 4, 5].map(placedId => ({ placedId, main: 'goblin', values: { 'position.x': placedId / 3, ...placedId === 4 && { steps: 0 } } }))
   ] }
   const projectItems = [main('floor', { 'size.width': 8.3 }), main('hero', { going: 0 }), main('goblin', { brave: false }), scene]
 `
@@ -67,7 +69,9 @@ const play = `
     playing.next()
     again.push(seen())
   }
-  ;({ all, before, again })
+  // Only Goblin 4 has steps, so a path to every Goblin doesn't reach them.
+  const own = playing.actors.map(({ values }) => values.steps)
+  ;({ all, before, again, own, count: recorded.length })
 `
 
 // Keys that are always the same too: each is held for a while, from a small sequence with a fixed start.
@@ -105,4 +109,6 @@ const kept = one.before.length - 1
 same('the same keys give the same game', one.all, two.all)
 same('going back shows each step as it was', one.before.slice(0, -1), one.all.slice(-kept).reverse())
 same('going on again gives the same', one.again, one.all.slice(-kept))
+if (String(one.own) !== String([,,, one.count, undefined])) same('an instance variable answers only to its ID', [String(one.own)], [one.count])
+else console.log('ok    an instance variable answers only to its ID')
 console.log(`      ${createHash('sha256').update(one.all.join()).digest('hex').slice(0, 16)}`)

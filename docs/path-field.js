@@ -1,5 +1,15 @@
 // The field of a path such as Hero.position.x, with its lists, and of a calculation with paths. Knows nothing about blocks.
 
+// Why a path such as Goblin.hasKey, without an ID, can't be written when only some of them have it. While an ID is asked for, the
+// dot after the thing shows as a space.
+function whyOnlyOne(scene, text) {
+  const path = text.trim().toLowerCase()
+  for (const actor of scene.actors) {
+    const name = ownVariables(actor).find(name => [nameOf(actor), thingName(mainOf(actor))].some(thing => ['.', ' '].some(between => path === `${thing}${between}${name}`.toLowerCase())))
+    if (name) return `${name} belongs to ${fullName(actor)} only. Choose ${fullName(actor)}.${name}.`
+  }
+}
+
 // The path written at a place in a text, as { path, end }, or an error that says why there is none. Reader and type are what
 // pathSteps takes. Kept are paths that were there already, which stay even when what they mean is gone.
 function readPath(scene, text, start, { type, reader }, kept = []) {
@@ -21,6 +31,8 @@ function readPath(scene, text, start, { type, reader }, kept = []) {
   const names = [...scene.actors.map(fullName), ...scene.actors.map(mainOf).map(thingName)].sort((a, b) => b.length - a.length)
   const name = names.find(name => `${rest}.`.startsWith(name.toLowerCase() + '.'))
   if (!name) throw new Error(`There is no ${word.split('.')[0]} here.`)
+  const only = whyOnlyOne(scene, word)
+  if (only) throw new Error(only)
   const value = word.slice(name.length + 1)
   throw new Error(value ? `${name} has no ${value}.` : `${name} needs one of its values, such as ${name}.position.x.`)
 }
@@ -381,7 +393,7 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
     list(typed())
     if (!value) mark(-1)
     // A number can begin with a sign or a dot.
-    if (!options.length && !/^[-+]?\.?$/.test(value)) showWrong(true)
+    if (!options.length && !/^[-+]?\.?$/.test(value)) showWrong(whyOnlyOne(scene, value) || true)
   }
   input.onkeydown = event => {
     const showing = find('#choices').matches(':popover-open')
@@ -406,7 +418,7 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
       const old = JSON.stringify(current())
       if (finish()) done(isPath(current()) && old !== JSON.stringify(current()))
       else if (showing && options[marked]) take(options[marked])
-      else showWrong(true)
+      else showWrong(whyOnlyOne(scene, value) || true)
     } else if (event.key === 'Escape') settle()
     else return
     event.preventDefault()

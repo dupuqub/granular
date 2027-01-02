@@ -37,7 +37,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   let fitted = false
   let pressedOn = null
 
-  const names = () => JSON.stringify([project.stepsPerSecond].concat(scene.actors.map(actor => [actor.placedId, actor.main, nameOf(actor), (mainOf(actor) || actor).file]).concat(projectItems.filter(item => item.id).map(main => [main.id, main.name, ...variablesOf(main).map(({ name }) => [name, typeof main.values[name]])]))))
+  const names = () => JSON.stringify([project.stepsPerSecond].concat(scene.actors.map(actor => [actor.placedId, actor.main, nameOf(actor), (mainOf(actor) || actor).file, ...ownVariables(actor).map(name => [name, typeof actor.values[name]])]).concat(projectItems.filter(item => item.id).map(main => [main.id, main.name, ...variablesOf(main).map(({ name }) => [name, typeof main.values[name]])]))))
 
   // An edit works on a copy of the boxes and one of the Step, which then take their places.
   function edit(work, redraw = true) {

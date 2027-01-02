@@ -198,62 +198,79 @@ function showFields(item) {
     return cell
   }
 
-  // What the author adds to a main Actor. Everything made from it has the same ones, each with its own value,
-  // so adding, naming and deleting from a placed one is for all of them.
-  function addVariables() {
-    const source = main || item
-    const variables = variablesOf(item)
-    const names = variables.map(({ name }) => name)
-    const caption = element('div', main ? 'Instance' : 'Actor')
+  // What the author adds, in one list for each Actor it belongs to. A placed Actor has its main one's list and its own.
+  // Adding, naming and deleting in the main one's is for everything made from it, also from here.
+  function addVariables(owner) {
+    const isOne = owner === main || !main
+    const who = isOne ? `every ${owner.name}` : `${fullName(owner)} only`
+    const caption = element('div', isOne ? 'Actor' : 'Instance')
     caption.className = 'caption'
+    caption.append(element('span', 'variables'))
     target.append(caption)
-    const change = (owner, from, to) => {
+    const change = (from, to) => {
       renameValue(owner, from, to)
-      if (to) project.logic = renameInLogic(project.logic, owner.id, from, to)
+      if (to) project.logic = renameInLogic(project.logic, owner, from, to)
       recordStep(item)
       showFields(item)
-      showChange(source)
+      showChange(owner)
     }
     function startNaming(name) {
       const input = target.querySelector(`[data-variable="${name}"]`)
       input.focus()
       input.select()
     }
+    function whyNot(name, now) {
+      if (!canBeVariable(name)) return /^\p{L}[\p{L}\p{N}_]*$/u.test(name) ? `Granular uses the name ${name}.` : 'A name has letters, digits and _, and starts with a letter.'
+      const other = whoHas(owner, name, now)
+      return other ? `${other.item.main ? fullName(other.item) : other.item.name} already has ${other.name}.` : ''
+    }
     const add = element('button', '+')
-    add.title = `Add to every ${source.name}`
+    add.title = `Add to ${who}`
     add.setAttribute('aria-label', add.title)
     const kinds = { Number: 'number', Boolean: 'boolean', String: 'string' }
     add.onclick = () => showChoices(add, Object.entries(kinds).map(([title, type]) => [title, () => {
       let name = 'variable'
-      for (let number = 2; names.includes(name); number++) name = `variable${number}`
-      source.values[name] = freshValues[type]
+      for (let number = 2; whoHas(owner, name); number++) name = `variable${number}`
+      owner.values[name] = freshValues[type]
       recordStep(item)
       showFields(item)
-      showChange(source)
+      showChange(owner)
       startNaming(name)
     }]))
-    caption.append(add)
-    for (const { name, from } of variables) {
-      const row = addRow(name, typeof from.values[name] === 'number' ? numberCell(name, name) : plainCell(name))
+    caption.prepend(add) // First, so a narrow Vision cuts the words and never this.
+    for (const { name } of variablesOf(item).filter(({ from }) => from === owner)) {
+      const row = addRow(name, typeof owner.values[name] === 'number' ? numberCell(name, name) : plainCell(name))
       const input = document.createElement('input')
       input.type = 'text'
       input.value = name
       input.dataset.variable = name
       input.setAttribute('aria-label', `Name of ${name}`)
       let now = name // A new name draws every row again, so this field only does it once.
-      function finish() {
+      // A name it can't have stays in red and says why, and the old one is kept.
+      function check() {
         const typed = input.value.trim()
-        if (now === name && typed !== name && canBeVariable(typed) && !names.includes(typed)) {
-          now = typed
-          change(from, name, typed)
-        } else input.value = now
+        input.setCustomValidity(typed === name ? '' : whyNot(typed, name))
+        input.title = input.validationMessage
+        return input.validity.valid
       }
+      function finish() {
+        if (now !== name || !check()) return
+        const typed = input.value.trim()
+        if (typed === name) return void (input.value = name)
+        now = typed
+        change(name, typed)
+      }
+      input.oninput = check
       input.onchange = finish
       input.onkeydown = event => {
-        if (event.key === 'Escape') input.value = name
+        if (event.key === 'Escape') {
+          input.value = name
+          check()
+        }
         if (event.key !== 'Enter' && (event.key !== 'Tab' || event.shiftKey)) return
         event.preventDefault()
         finish()
+        if (!input.validity.valid) return input.reportValidity()
         const value = target.querySelector(`.row:has([data-variable="${now}"]) .cell > :last-child`) // Next to type.
         value.focus()
         value.select?.()
@@ -263,11 +280,11 @@ function showFields(item) {
       label.classList.add('named')
       const remove = element('button', '×')
       remove.className = 'remove'
-      remove.title = `Remove from every ${from.name}`
+      remove.title = `Remove from ${who}`
       remove.setAttribute('aria-label', remove.title)
-      remove.onclick = () => change(from, name, null)
+      remove.onclick = () => change(name, null)
       row.append(remove)
-      giveMenu(row, () => [['Rename', () => startNaming(name)], ['Delete', () => change(from, name, null)]])
+      giveMenu(row, () => [['Rename', () => startNaming(name)], ['Delete', () => change(name, null)]])
     }
   }
 
@@ -391,7 +408,7 @@ function showFields(item) {
     addRow(rowName, button)
   } else if (!camera) addFact(rowName, fileName)
   showLive = () => { for (const showCell of cellsShown) showCell() }
-  if (!isAsset(item)) return addVariables()
+  if (!isAsset(item)) return [...sourcesOf(item), item].forEach(addVariables)
 
   const { box, meshes, materials } = item.shape
   const count = key => meshes.reduce((sum, mesh) => sum + mesh[key], 0).toLocaleString('en')

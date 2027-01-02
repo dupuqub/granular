@@ -52,6 +52,7 @@ const signBooleans = ['flat']
 const signValues = [...signNumbers, ...signBooleans]
 
 // Anything else an Actor has is a variable its author made: a number, a boolean or a string. Its name is its key.
+// Files keep the ones made on a placed Actor in ownVariables, apart from its values of the main Actor's.
 const isVariable = key => !key.includes('.') && key !== 'color' && !signValues.includes(key)
 function canBeVariable(name) {
   return /^\p{L}[\p{L}\p{N}_]*$/u.test(name) && isVariable(name) && !Object.hasOwn(valueNames, name)
@@ -134,11 +135,13 @@ async function loadProject(read, log) {
       if (!Number.isFinite(item[name]) || item[name] < 0) throw new Error(`${path} needs a ${name} of 0 or more.`)
       values[name] = item[name]
     }
-    if (item.variables !== undefined) {
-      if (!item.variables || typeof item.variables !== 'object' || Array.isArray(item.variables)) throw new Error(`${path} needs names and values inside variables.`)
-      for (const [name, value] of Object.entries(item.variables)) {
+    for (const list of ['variables', 'ownVariables']) {
+      if (item[list] === undefined) continue
+      if (!item[list] || typeof item[list] !== 'object' || Array.isArray(item[list])) throw new Error(`${path} needs names and values inside ${list}.`)
+      for (const [name, value] of Object.entries(item[list])) {
         if (!canBeVariable(name)) throw new Error(`${path} has a variable named "${name}". A name has letters, digits and _, and starts with a letter.`)
         if (!Object.hasOwn(freshValues, typeof value) || value !== value) throw new Error(`${path} needs a number, a string, true or false for ${name}.`)
+        if (Object.hasOwn(values, name)) throw new Error(`${path} has two variables named ${name}.`)
         values[name] = value
       }
     }
@@ -203,6 +206,7 @@ async function loadProject(read, log) {
   })
 
   const items = []
+  const madeOn = new Map() // The names of the variables that were made on each placed Actor.
   const usedIds = new Set()
   for (const id of project.scenes) {
     const path = scenePath(id)
@@ -213,7 +217,7 @@ async function loadProject(read, log) {
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
         if (actor?.name !== undefined || !actor) checkName(actor, where)
-        checkKeys(actor, ['id', 'name', 'main', 'locked', 'hidden', 'color', 'variables', ...signValues, ...Object.keys(valueNames)], where)
+        checkKeys(actor, ['id', 'name', 'main', 'locked', 'hidden', 'color', 'variables', 'ownVariables', ...signValues, ...Object.keys(valueNames)], where)
         const { id: placedId, name, main, locked, hidden } = actor
         for (const key of ['locked', 'hidden']) {
           if (![undefined, true, false].includes(actor[key])) throw new Error(`${where} needs true or false for ${key}.`)
@@ -225,7 +229,9 @@ async function loadProject(read, log) {
         if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
         if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
-        return { placedId, name, main, locked: locked || undefined, hidden: hidden || undefined, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
+        const placed = { placedId, name, main, locked: locked || undefined, hidden: hidden || undefined, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
+        madeOn.set(placed, Object.keys(actor.ownVariables || {}))
+        return placed
       })
       return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors, step: checkStep(scene.step, path, logic, { checkKeys }) }
     }))
@@ -251,15 +257,17 @@ async function loadProject(read, log) {
       const values = readValues(actor, ['rotation', 'scale', 'size'], path)
       const known = startingValues(actor.file)
       for (const key of Object.keys(values).filter(isVariable)) known[key] = values[key]
-      function checkFits(values, where) {
-        const other = Object.keys(values).find(key => isVariable(key) && typeof values[key] !== typeof known[key])
+      function checkFits(values, where, own = []) {
+        const twice = own.find(key => Object.hasOwn(known, key))
+        if (twice) throw new Error(`${where} has a variable of its own named ${twice}, which ${path} has too.`)
+        const other = Object.keys(values).find(key => isVariable(key) && !own.includes(key) && typeof values[key] !== typeof known[key])
         if (other) throw new Error(`${where} has the variable ${other}, which ${path} doesn't have or has as something else.`)
-        const extra = Object.keys(values).find(key => !key.startsWith('position.') && !Object.hasOwn(known, key))
+        const extra = Object.keys(values).find(key => !key.startsWith('position.') && !own.includes(key) && !Object.hasOwn(known, key))
         if (extra) throw new Error(`${where} has a ${extra.replace('.', ' ')}, which ${(primitives[actor.file] || signKinds[actor.file])?.name.toLowerCase() || 'its model'} doesn't use.`)
       }
       checkFits(values, path)
       for (const scene of items) {
-        for (const placed of scene.actors || []) if (placed.main === id) checkFits(placed.values, `An Actor made from ${id} in ${scenePath(scene.fileName)}`)
+        for (const placed of scene.actors || []) if (placed.main === id) checkFits(placed.values, `An Actor made from ${id} in ${scenePath(scene.fileName)}`, madeOn.get(placed))
       }
       return { name: actor.name, file: actor.file, values }
     })
@@ -345,8 +353,10 @@ function projectTexts(project) {
       const own = names.filter(axis => Object.hasOwn(item.values, `${vector}.${axis}`))
       if (own.length) written[vector] = Object.fromEntries(own.map(axis => [axis, item.values[`${vector}.${axis}`]]))
     }
-    const variables = Object.entries(item.values).filter(([key]) => isVariable(key))
+    const own = item.main ? ownVariables(item) : []
+    const variables = Object.entries(item.values).filter(([key]) => isVariable(key) && !own.includes(key))
     if (variables.length) written.variables = Object.fromEntries(variables)
+    if (own.length) written.ownVariables = Object.fromEntries(own.map(name => [name, item.values[name]]))
     return written
   }
 

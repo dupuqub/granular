@@ -6,9 +6,9 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.104, on 2 January 2027.
+As of v0.0.105, on 2 January 2027.
 
-**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with four kinds of block: While held, Add, Set and If. Variables on Actors, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
+**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with four kinds of block: While held, Add, Set and If. Variables on main Actors and on single placed ones, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
 
 **Doesn't exist yet:** collision, Pick, families, values of the Game or of a Scene, boxes that load, wait or run once, changing cameras during a game, chance, sound, images, and a game that runs outside the editor.
 
@@ -234,7 +234,9 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Variables, calculations and If**
 
-1. Select the main Hero in Actors. Under Actor in Vision, + adds a number, a boolean or a string. Type its name, Enter, and its starting value. Every placed Hero has its own, with the usual dot when it differs. Pointing at the dot or the value shows the main one's. All of this works from a placed Hero too, where the heading is Instance. Adding, naming and removing there is for every Hero, as + and × say when pointed at. The right button on the name or × deletes it, and a new name is followed everywhere.
+1. Select the main Hero in Actors. Under Actor variables in Vision, + adds a number, a boolean or a string. Type its name, Enter, and its starting value. Every placed Hero has it, each with its own value, and the usual dot when it differs. Pointing at the dot or the value shows the main one's. Select a placed Hero and its Actor variables are there too. Adding, naming and removing in that list is for every Hero, as + and × say when pointed at.
+   Under it, a placed Hero also has Instance variables. What + adds there belongs to that Hero alone: the main one and the others never see it. Its path always has the ID, as in Hero 3.hasKey, and All never offers it. A duplicate gets a copy of its own.
+   The right button on the name or × deletes a variable, and a new name is followed everywhere. A name that would be there twice on one Hero turns red, in either list, and Enter says who has it already. Escape brings the old one back.
 2. Every value takes a small calculation, typed as it is: Floor.size.width / 2, Hero.going * 0.05, -(Hero.position.x + 1). It has numbers, paths, + - * / and parentheses. Clicking a path in it opens the list of that part, and the arrow puts a new path where the caret is. What is wrong turns red, and pointing at it says why. In Play, a block whose value can't be worked out, such as a division by 0, changes nothing and turns red, with the reason. Set gives a value: a number, a boolean, a string, or another value. A block that changes several Heroes and reads Hero.going uses each one's own.
 3. If asks a question, such as Hero.position.x > 2, and has two exits: true and false. Pull a line from either, or from both. With a boolean the path is the whole question. To stop Hero at the floor's edge, make a box named Edges after Movement in the Step, with If Hero.position.x > 2, and from true, Set Hero.position.x to 2. Do the same for the other sides. Drag Edges above Movement, and Hero pokes past the edge by one step for as long as the key is held.
 4. With several Goblins, If Goblin.health < 1 asks each one. The blocks after true change only those that answered true, and the ones after false only the others.
@@ -266,7 +268,7 @@ logic.json           the boxes, which every scene can use
 - A placed Actor has an `id`, and a `name` only when it is its own. `locked` and `hidden` are true or left out. `nextId` in project.json is the one the next Actor gets. No Actor has an ID that is equal to it or higher.
 - A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file`. It is never in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`.
 - A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`.
-- `variables` holds what the author added: names with a number, a string, true or false. A main Actor has all of them, and a placed one only those that differ. A name has letters, digits and _, and can't be one Granular uses, such as position.
+- `variables` holds what the author added: names with a number, a string, true or false. A main Actor has all of its own, and a placed one only those that differ. The ones made on a placed Actor are in its `ownVariables`, and no name is in both. A name has letters, digits and _, and can't be one Granular uses, such as position.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
 - A scene's `step` has its place in `x` and `y`, and in `boxes` the IDs of the boxes it runs, in order. `stepsPerSecond` in project.json is a whole number from 1 to 240.

@@ -17,7 +17,7 @@ function startGame(scene, shown) {
   // Each one holds every value it needs, so nothing in a game looks in the project.
   const actors = scene.actors.map(actor => {
     const { file, shape } = mainOf(actor)
-    return { placedId: actor.placedId, main: actor.main, file, shape, values: valuesOf(actor) }
+    return { placedId: actor.placedId, main: actor.main, file, shape, values: valuesOf(actor), own: ownVariables(actor) }
   })
   let last = new Map() // What ran in the last step.
   const touched = new Set() // The Actors that it changed.

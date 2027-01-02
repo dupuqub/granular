@@ -20,7 +20,7 @@
 .stage-head h2 { color: var(--ink); }
 .project-head { display: flex; gap: 10px; }
 .project-head h2 { font: inherit; letter-spacing: inherit; }
-#project-name { min-width: 0; color: var(--mint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#project-name { min-width: 0; color: var(--muted); text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #unsaved-dot { flex: none; align-self: center; width: 6px; height: 6px; margin-left: -2px; border-radius: 50%; background: var(--ink); }
 .segments { display: flex; border: 1px solid var(--line); }
 .segments button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
@@ -62,7 +62,7 @@
 #tree { flex: 1 1 0; min-height: 0; overflow: auto; padding-bottom: 6px; }
 #scene { flex: 0 0 var(--scene, 40%); min-height: 0; display: flex; flex-direction: column; }
 #placed { flex: 1; overflow: auto; padding-block: 4px 6px; }
-#scene-name { min-width: 0; color: var(--mint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scene-name { min-width: 0; color: var(--muted); text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #scene.none h2 { color: #737c87; }
 #remove { margin-left: auto; margin-right: -8px; padding: 0 8px; font-size: 15px; color: var(--mint); }
 #remove:disabled { color: #59616c; }
@@ -242,12 +242,14 @@
 }
 .row-name.named { padding: 0; height: 100%; }
 #inspector .row-name.named input { padding-left: 16px; background: none; }
+#inspector .row-name.named input:invalid { color: #ff7b72; outline: 1px solid #ff7b72; outline-offset: -1px; }
 .row .remove { position: absolute; right: 0; width: 20px; height: 100%; justify-content: center; color: var(--muted); }
 .row .remove:is(:hover, :focus-visible) { color: var(--ink); }
 .row:has(.remove) .cell { margin-right: 20px; }
 .row:has(.remove) .cells { background: #0e1216; }
 .row .cell > button:not(.different) { width: 100%; height: 100%; padding: 0 8px 0 14px; font-size: 12px; }
-#inspector > .caption button { float: right; width: 26px; height: 22px; justify-content: center; color: var(--mint); font-size: 15px; }
+#inspector > .caption span { margin-left: .6em; color: var(--muted); text-transform: none; letter-spacing: 0; }
+#inspector > .caption button { float: right; margin-left: -8px; width: 26px; height: 22px; justify-content: center; color: var(--mint); font-size: 15px; }
 .row-name { padding: 0 6px 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cells { display: flex; min-width: 0; height: 100%; background: #0e1216; }
 .cell { position: relative; flex: 1; min-width: 0; }
