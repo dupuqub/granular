@@ -431,3 +431,29 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
   .logic-field span { padding-top: 8px; }
   .logic-field :is(input, button) { font-size: 16px; }
 }
+
+#workspace.maximized { grid-template-columns: minmax(0,1fr); }
+#workspace.maximized > :is(aside,.split,#switcher) { display: none; }
+#workspace.maximized > #stage { display: flex; }
+#timeline {
+  display: flex; align-items: center; gap: 8px; flex: none; padding: 3px 6px;
+  background: #191e25; border-top: 1px solid var(--line);
+  font: 11px/20px monospace; color: var(--muted);
+}
+#timeline button { min-width: 40px; padding: 0 5px; font: inherit; color: inherit; }
+#timeline > div { position: relative; flex: 1; min-width: 0; }
+#timeline input {
+  appearance: none; display: block; width: 100%; height: 22px; margin: 0; padding: 0;
+  border: 0; cursor: ew-resize; touch-action: none;
+  background: linear-gradient(to right,var(--mint) var(--past),#546574 var(--past)) center / calc(100% - 12px) 3px no-repeat;
+}
+#timeline input::-webkit-slider-thumb {
+  appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--mint);
+}
+#timeline input::-moz-range-thumb {
+  width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--mint);
+}
+#timeline output {
+  position: absolute; bottom: 25px; transform: translateX(-50%); padding: 0 7px;
+  background: #10151b; color: var(--mint); border: 1px solid var(--line); pointer-events: none;
+}

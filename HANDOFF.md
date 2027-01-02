@@ -373,3 +373,7 @@ Not yet checked: browsers other than Chrome, and a real phone.
 ## Astra playground · Pick and Destroy
 
 Pick narrows a type by inclusive 3D distance in metres from a placed Actor. Radius expressions read from the center. Destroy consumes an explicit selection of that type from Pick or a main Actor If. Removal is immediate in play. Step back restores membership and values. The scene file stays intact. In playground.html create Astra picks, move with arrows and press D to collect enlarged coins.
+
+## Astra · View and replay
+
+View toggles the Step timeline during play, maximizes Stage, or requests document fullscreen. F11 stays with the browser. The slider and endpoint buttons pause and seek directly within the retained ten seconds. Seeking preserves future snapshots until Continue or a changed next step.

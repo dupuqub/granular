@@ -514,6 +514,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
         button.textContent = keyLabel(nodes.get(block.id).item.key)
       }
       window.addEventListener('keydown', event => {
+        if (event.code === 'F11') return stopWaiting()
         event.preventDefault()
         event.stopImmediatePropagation()
         if (event.code && event.key !== 'Escape') assign(event.code)
@@ -532,7 +533,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
         Modifiers: 'ShiftLeft ShiftRight ControlLeft ControlRight AltLeft AltRight MetaLeft MetaRight',
         Letters: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => 'Key' + c).join(' '),
         Numbers: [...'0123456789'].map(c => 'Digit' + c).join(' '),
-        Function: Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)).join(' '),
+        Function: Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)).filter(key => key !== 'F11').join(' '),
         Numpad: 'NumLock Numpad0 Numpad1 Numpad2 Numpad3 Numpad4 Numpad5 Numpad6 Numpad7 Numpad8 Numpad9 NumpadAdd NumpadSubtract NumpadMultiply NumpadDivide NumpadDecimal NumpadEnter NumpadEqual',
         Punctuation: 'Minus Equal BracketLeft BracketRight Backslash Semicolon Quote Backquote Comma Period Slash IntlBackslash IntlRo IntlYen'
       }

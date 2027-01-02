@@ -58,6 +58,12 @@ const play = `
   }
   const all = recorded.map(goOn)
   heldKeys.clear()
+  const end = playing.lastStep
+  for (const step of [end - 53, 0, end - 411, end + 10]) {
+    playing.seek(step)
+    const expected = Math.min(end, Math.max(end - 600, step))
+    if (seen() !== all[expected - 1] || playing.lastStep !== end) throw Error('seek mismatch at ' + step)
+  }
   // All the way back, and then the same again with no key held.
   const before = [all.at(-1)]
   while (playing.canGoBack) {

@@ -82,7 +82,9 @@
         <details>
           <summary>View</summary>
           <div>
-            <button disabled>Step timeline <small>WIP</small></button>
+            <button id="toggle-timeline" aria-pressed="true">Step timeline <small>On</small></button>
+            <button id="maximize-stage" disabled>Maximize Stage</button>
+            <button id="fullscreen">Fullscreen <small>F11</small></button>
             <button disabled>Collision overlay <small>WIP</small></button>
           </div>
         </details>
@@ -142,6 +144,11 @@
       </div>
       <div id="tabs" hidden></div>
       <div id="editor" hidden></div>
+      <div id="timeline" hidden>
+        <button title="Oldest recorded step" aria-label="Oldest recorded step"></button>
+        <div><input type="range" aria-label="Recorded step" min="0" max="0" step="1" value="0"><output hidden></output></div>
+        <button title="Latest recorded step" aria-label="Latest recorded step"></button>
+      </div>
       <div id="idle" hidden>
         <h2></h2>
         <div class="caption">Scenes</div>

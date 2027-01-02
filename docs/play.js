@@ -28,7 +28,7 @@ function startGame(scene, shown) {
   let last = new Map() // What ran in the last step.
   const touched = new Set() // The Actors that it changed.
   let lastWrong = new Map() // The blocks that couldn't do their work in it, and why.
-  const game = playing = { scene, actors, step: 0, ran: last, wrong: lastWrong, paused: false, pause, next, back }
+  const game = playing = { scene, actors, step: 0, ran: last, wrong: lastWrong, paused: false, pause, next, back, seek, get firstStep() { return steps[0].step } }
   heldKeys.clear()
   clearTransitions()
 
@@ -133,8 +133,13 @@ function startGame(scene, shown) {
   }
   function back() {
     if (!game.paused) return pause(true)
-    if (!at) return
-    at -= 1
+    if (at) seek(game.step - 1)
+  }
+  // Seek reads a snapshot directly, leaving both sides of the cursor intact.
+  function seek(number) {
+    if (!Number.isFinite(number)) return
+    game.paused = true
+    at = Math.max(0, Math.min(steps.length - 1, Math.round(number) - game.firstStep))
     const { step, values, ran, wrong } = steps[at]
     game.actors = actors = steps[at].actors
     actors.forEach((actor, i) => { actor.values = values[i] })
@@ -187,7 +192,7 @@ function gameBinds(code) {
 // Only the focused scene captures browser shortcuts. Always let a key up
 // finish a press, even when focus has since moved into an editor field.
 function gameKey(event) {
-  if (!playing) return
+  if (!playing || event.code === 'F11') return
   if (event.type === 'keyup' && heldKeys.delete(event.code)) {
     releasedKeys.add(event.code)
     playing.keysChanged()

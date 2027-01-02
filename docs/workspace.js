@@ -80,6 +80,7 @@ function refreshStage() {
   if (logicOpen || active.logicOf) logic?.refresh(game?.ran, game?.wrong)
   if (game) {
     showLive?.()
+    updateTimeline(game)
     // After going back, how far it had come is there too, for as long as the next step would only repeat it.
     const more = element('i', game.lastStep > game.step ? ` / ${game.lastStep}` : '')
     stepNumber.replaceChildren(String(game.step), more)
@@ -224,6 +225,91 @@ const pauseButton = find('#pause')
 const nextButton = find('#next-step')
 const backButton = find('#step-back')
 const stepNumber = find('#step-number')
+const timeline = find('#timeline')
+const scrub = timeline.querySelector('input')
+const preview = timeline.querySelector('output')
+const [oldest, latest] = timeline.querySelectorAll('button')
+const timelineMenu = find('#toggle-timeline')
+let timelineOn = true
+function updateTimeline(game) {
+  if (!timelineOn) return
+  const start = game.firstStep, end = game.lastStep
+  scrub.min = start
+  scrub.max = end
+  scrub.value = game.step
+  scrub.style.setProperty('--past', 100 * (game.step - start) / (end - start || 1) + '%')
+  oldest.textContent = start
+  latest.textContent = end
+  if (!preview.hidden) preview.textContent = Math.round(start + hoverFraction * (end - start))
+}
+let hoverFraction = 0
+scrub.onpointermove = event => {
+  const rect = scrub.getBoundingClientRect()
+  hoverFraction = Math.max(0, Math.min(1, (event.clientX - rect.left - 6) / Math.max(1, rect.width - 12)))
+  preview.style.left = 'clamp(20px,' + hoverFraction * 100 + '%,100% - 20px)'
+  preview.textContent = Math.round(playing.firstStep + hoverFraction * (playing.lastStep - playing.firstStep))
+  preview.hidden = false
+}
+scrub.onpointerleave = () => { preview.hidden = true }
+function seekStep(step) {
+  playing.seek(step)
+  showPlaying()
+}
+function focusGame() {
+  if (playing) pieces.get(active).view.focus()
+}
+scrub.onpointerdown = event => {
+  if (event.button !== 0) return
+  if (!playing.paused) pauseGame()
+  scrub.setPointerCapture(event.pointerId)
+}
+scrub.oninput = () => seekStep(scrub.valueAsNumber)
+scrub.onlostpointercapture = () => {
+  preview.hidden = true
+  focusGame()
+}
+for (const edge of [oldest, latest]) {
+  edge.onpointerdown = event => event.preventDefault()
+  edge.onclick = () => {
+    seekStep(edge === oldest ? playing.firstStep : playing.lastStep)
+    focusGame()
+  }
+}
+timelineMenu.onclick = () => {
+  closeMenus()
+  timelineOn = !timelineOn
+  timelineMenu.setAttribute('aria-pressed', timelineOn)
+  timelineMenu.querySelector('small').textContent = timelineOn ? 'On' : 'Off'
+  timeline.hidden = !playing || !timelineOn
+  if (playing) updateTimeline(playing)
+  focusGame()
+}
+const maximizeStage = find('#maximize-stage')
+function stageSize(maximized) {
+  workspace.classList.toggle('maximized', maximized)
+  maximizeStage.textContent = maximized ? 'Restore Stage' : 'Maximize Stage'
+  if (maximized) showZone('stage')
+}
+maximizeStage.onclick = () => {
+  closeMenus()
+  stageSize(!workspace.classList.contains('maximized'))
+  focusGame()
+}
+const fullscreenButton = find('#fullscreen')
+fullscreenButton.disabled = !document.fullscreenEnabled
+document.addEventListener('fullscreenchange', () => {
+  fullscreenButton.firstChild.textContent = document.fullscreenElement ? 'Exit fullscreen ' : 'Fullscreen '
+})
+fullscreenButton.onclick = async () => {
+  closeMenus()
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    fullscreenButton.title = 'Fullscreen unavailable. Try F11.'
+  }
+  focusGame()
+}
 function play() {
   const scene = sceneOf(active)
   finishField()
@@ -263,6 +349,7 @@ function showPlaying() {
   for (const zone of ['#project', '#vision']) find(zone).inert = !!playing
   find('#vision').classList.toggle('live', !!playing)
   for (const part of [pauseButton, backButton, nextButton, stepNumber]) part.hidden = !playing
+  timeline.hidden = !playing || !timelineOn
   const pauseLabel = playing?.paused ? 'Continue' : 'Pause'
   pauseButton.title = `${pauseLabel} (F8)`
   pauseButton.setAttribute('aria-label', pauseLabel)
@@ -913,6 +1000,8 @@ for (const button of dimensions.children) {
 function activate(item) {
   if (playing && playing.scene !== sceneOf(item)) stop()
   active = item
+  maximizeStage.disabled = !item
+  if (!item) stageSize(false)
   find('#game').hidden = !sceneOf(item)?.actors
   logicButton.hidden = !!item?.logicOf
   find('#lobby').hidden = !!item || !!project
