@@ -11,8 +11,9 @@ Granular is a browser-first 3D game engine project in JavaScript. Authors know w
 | Question | Home |
 | --- | --- |
 | What is decided, open or dropped? | [Design brief](design/intent.md) |
+| How will game logic work, and why in steps? | [Game logic](design/intent.md#game-logic) |
 | What works now, and where is the code? | [Handoff](HANDOFF.md) |
-| What is wrong in the code today? | [Review of v0.0.77](design/review.md) |
+| What is wrong in the code today? | [Known faults](design/review.md) |
 | What is the first screen testing? | [Lobby notes](design/lobby.md) |
 | Which mechanics raise questions about order? | [Mechanic studies](design/studies/README.md) |
 | How should an AI assistant work here? | [AGENTS.md](AGENTS.md) |

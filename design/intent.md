@@ -11,6 +11,8 @@ This is the home for decisions and open questions about the engine. The needs be
 ## Decided
 
 - **The order of things is visible, and the author chooses it.** No order is the correct one. This came from a wall that a ready-made behavior moved after the player's jump, where nobody could see it.
+- **Before version 0.1, the better way wins, even if it breaks things.** Old projects may stop opening, and no code is kept for them. Preserving isn't the concern yet. Whatever changes what the author sees or uses is still talked through first.
+- **Tools grow with a game.** A small adventure, in the style of Zelda, leads the way. A tool is made when the next piece of it needs one, and stays useful for every other game.
 - **Browser first.** The core workflow never requires a desktop installation.
 - **Good for every project, or not in Granular.** If something isn't good for every project, it isn't good for any project. A list of contact pairs under one example scene fails this test.
 - **The owner leads UI and interaction.** Use a concrete interaction to discuss what the engine must expose.
@@ -32,14 +34,12 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Where the author looks from isn't part of the project.** Each scene opens where it was last seen, and looking around is never an unsaved change.
 - **Opening a scene is explicit.** A selected scene has a wide Open in Stage button in Vision. Nothing important is reachable only by a double-click.
 - **Controls stay compact and plain.** No helper sentences under items, and commands that act on the whole project live in the header's menus.
-- **Everything in a game happens in steps, never in time.** There are 60 fixed steps a second. A late computer slows the game and never skips, so every state in between exists, can be looked at, and comes back the same. Interfaces never show "per second".
-- **Logic is made of general pieces.** A Walks box is too specific. While held, Add, an amount and a path such as Hero.position.x do that and everything like it. Logic is flat and free, and lines connect it.
 - **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
 
 ## Being worked out
 
-- **Game logic as boxes, in general.** The smallest version is built: see [Logic and Play](../HANDOFF.md#see-what-works). Next ideas: boxes that load files, one that waits for all of them, and one that runs once. Boxes reused like assets. Values that the Game, a Scene or an Actor holds. Connectors for one kind of thing, as in Blender. Not confirmed by the owner: that a block folds to one line, that logic opens under the picture, and that places give the order of what isn't connected. Talk each step through before building it.
-- **Collision is a separate job from rendering.** It has its own layers, which are really labels, in 2D and 3D alike.
+- **Game logic.** It has [its own section](#game-logic) below.
+- **Collision is a separate job from rendering.** It has its own layers, which are really labels, in 2D and 3D alike. Nothing is built: a first try, which took each Actor's box from what was drawn and ignored rotation, was removed in v0.0.82. Three things it taught. Collision needs a shape of its own, not the picture's. Asking about contact must stay apart from reacting to it, or the order of a list becomes a hidden rule. And an answer must keep the values it read, because the Actors move on.
 - **Contact and z.** Things in different z layers have no contact. The author may be able to flatten z for collision too, perhaps only for some layers or actors.
 - **Gyms and testing grounds** are probably not the engine's concern, because each one is unique to its game.
 
@@ -59,9 +59,88 @@ Don't bring these back unless the owner asks.
 | A Save button beside the project's name | Commands belong in the menus. |
 | Dark lines on a model's edges | They weren't in the file. Wireframe shows them on request. |
 | Contact lists, labels and hints in Stage | They only explained one example. |
-| The bird and the ball in the corner | Standard axes are familiar. Both are kept in [extras/](../extras). |
+| The bird and the ball in the corner | Standard axes are familiar. The code is in git history, before v0.0.82. |
 | The browser's own color picker | Granular has its own, with three bars. |
-| Logic as one list of Scratch-like lines | It was the first mock, and not what the owner had in mind. |
+| Logic as one list of Scratch-like lines | It was the first mock. The owner wanted boxes that hold blocks, in a free space. |
+| Logic boxes in 3D | Flat is easier to read. The owner set it aside for now, not forever. |
+| Ready-made blocks such as Walks | Too specific. An author builds that from general blocks and names it. |
+| Values per second | A game runs in steps. |
+| Separate fields for who and which value | One path, such as Hero.position.x, says both. |
+| Opening projects made before v0.0.76 | Nothing worth keeping was made with them. |
+
+## Game logic
+
+**Built** says what works, and the steps to try it are in the [handoff](../HANDOFF.md#see-what-works). **Decided** came from the owner or was agreed with them. **Proposed** is an assistant's idea that the owner hasn't confirmed, including some that are already built.
+
+### Steps, not time
+
+Decided, and built.
+
+- A game runs 60 fixed steps a second, with at most one step for each picture. When the computer is late the game slows down. It never skips a step or makes a bigger one.
+- Every amount is for one step: add 0.05 to Hero.position.x. Interfaces never say "per second".
+
+Why: pictures per second belong to the screen, and change with the computer and the moment. If movement follows time, a hiccup of 0.3 seconds moves the player 0.9 m at once, perhaps past a wall that was never touched, and the moment that would explain it never existed. A step belongs to the game. It has the same size and the same order on every computer, so
+
+- an author can stop at any step and see what happened and why,
+- the same keys on the same steps give the same result, so a fault can be repeated,
+- a jump buffer of 6 steps is always 6 chances, never 5 or 7.
+
+The cost is a slower game on a slow computer, and that is the choice.
+
+### General blocks only
+
+Decided, and built that way.
+
+- Ask of every block: would it be just as useful in a completely different game? Add passes. Walks doesn't.
+- Walking is While held, joined to Add, with an amount and a path. The same Add works on any number of anything. The author may gather such blocks in a box and name it Movement. The engine has no such word.
+
+Why: general pieces can be reused, a few of them go a long way, and nothing hides inside them.
+
+### Boxes and lines
+
+| | State |
+| --- | --- |
+| A flat, free space where boxes go anywhere, and hold blocks | Decided, built |
+| Lines connect them and say what comes next | Decided, built between blocks of one box. Lines between boxes aren't |
+| Every box has a name the author chooses | Decided, built |
+| A box that runs always. A loop is only a name for it, such as Lobby loop or Game loop | Decided, built |
+| A box that runs once, such as one named Startup | Decided, not built |
+| Boxes that load files, and a box that waits for all of them. Any number of files and boxes can lead to one, and there can be many. A load that isn't connected to it doesn't hold the game back | Decided, not built |
+| Each scene has its own boxes | Decided, built |
+| Boxes are reused, as assets are | Decided, not built |
+| A connector accepts only one kind of thing, such as an Actor or a number, as in Blender | Decided, not built |
+
+Load, Wait for all, Run once and Run always may be all the kinds a game needs. This is how a start could look:
+
+```
+Load hero   ──┐
+Load level  ──┴─ Wait for all ── Run once "Startup" ── Run always "Game loop"
+
+Load music  ── Run once "Play music"
+```
+
+The game starts when the hero and the level are ready. The music joins whenever it arrives. The lines alone show what the game waits for, with no hidden setting.
+
+Proposed:
+
+- Boxes side by side work at the same time, and boxes joined by a line work in order, so nothing needs a switch between async and sync.
+- Anything that takes time is a box with a line for when it is done, and it never freezes the game. The same box can start in the middle of a game, such as loading a cave as the hero gets near.
+- A reused box is a reference, like a placed Actor: change the main one and every use changes.
+- A value or an Actor can also be dropped straight into a connector. Otherwise every number needs a line, and a big game becomes unreadable. Most lines then show only what happens next.
+- Built: a block folds to one line when it isn't being edited, logic opens under the picture, and where blocks stand gives the order of what no line connects, from top to bottom. The number on each block shows that order.
+
+### Values and paths
+
+- **Decided, built for Actors:** one path names a value, such as Hero.position.x. It is typed or chosen from a list.
+- **Decided, not built:** the Game, each scene and each Actor can hold values the author makes, such as Game.coins, Village.goblinsLeft or Hero.health. Game isn't an Actor, because it has no place or size. Who holds a value also says how long it lives, which the word "global" doesn't.
+- **Proposed:** This, as in This.position.x, means whoever uses the box, so one Movement serves the hero and a goblin.
+
+### Later, all proposed
+
+- Stopping at a wall is a block of its own after Add, because Add only changes a number and goes through walls. That shows when it happens, and lets the author choose.
+- Pause, go one step at a time, and see which block changed something.
+- Waits count steps, as amounts do.
+- After the pill that moves, which is built, the next pieces are that it stops at a box, jumps, and rides a moving box.
 
 ## Two moving-wall cases
 
@@ -75,11 +154,11 @@ Which contact allows the jump, and when the wall affects the player, are choices
 
 ## Open questions
 
-1. How does an author read a step's events, and where do they change the order?
-2. Does a new project start with a visible, editable order, or with none?
+1. How does an author read what happened in one step of a game that is paused?
+2. When a game has several scenes, which boxes run, and in what order among scenes and the Game?
 3. What can a player explore without becoming an author?
 4. Is a main object edited only on its own, or also from inside a scene with a clear warning?
 5. Is flattened collision set for a group, or carried by each actor?
-6. What is the project's timing model, and is the [first file format](../HANDOFF.md#project-folder) right?
+6. Is the [first file format](../HANDOFF.md#project-folder) right?
 7. What should Vision show for a scene or an actor, and what should Stage show for items that aren't drawn yet?
-8. What ends a box in game logic, and when does the next one begin?
+8. Does where a block stands give a clear enough order, or should only lines give it?

@@ -6,15 +6,15 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.81, on 2 January 2027.
+As of v0.0.82, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with a scene's logic as boxes: one kind of box, Run always, and two kinds of block, While held and Add.
 
-**Doesn't exist yet:** values of the Game or of a Scene, boxes that load, wait or run once, boxes that are reused, pausing and going step by step, a game's own camera, and collision in a running game. [collision.js](docs/collision.js) answers questions about contact, but nothing loads it.
+**Doesn't exist yet:** values of the Game or of a Scene, boxes that load, wait or run once, boxes that are reused, pausing and going step by step, a game's own camera, and collision.
 
-**Being discussed, so don't build more of it yet:** [game logic](design/intent.md#being-worked-out).
+**Next, and talked through before each piece:** [game logic](design/intent.md#game-logic). That section says what is decided, what is only proposed and what is built, with the reasons.
 
-**Known faults:** the [review of v0.0.77](design/review.md) lists what was found and tested, most important first. The ones about saving are fixed. Read it before you change saving, importing or Stage, and before collision.
+**Known faults:** [listed here](design/review.md), most important first. Read them before you change importing, Stage or Vision.
 
 **To start:** pull `main`, read the three files named above, run the page as the [README](README.md#preview) says, and find the code in [Where to work](#where-to-work).
 
@@ -51,9 +51,7 @@ As of v0.0.81, on 2 January 2027.
 | [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
 | [grid-menu.js](docs/grid-menu.js) | The grid's settings, its button and its menu, and which grids a view gets |
 | [axes.js](docs/axes.js) | The axes in the corner that show direction, and the color of each axis |
-| [extras/](extras) | Things Granular no longer uses, such as the bird that used to be in the corner. Nothing loads them |
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
-| [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
 | [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
@@ -68,7 +66,7 @@ The scripts are deferred classic scripts. They share one global scope. storage.j
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
 2. Choose New project, in the lobby or the File menu, and give it a name. It starts with nothing in it, and Stage shows its name. Use + in Project's lists to import models and to make Actors and Scenes.
-3. Granular comes with no projects and no assets. [extras/](extras) holds crow.glb for trying things out. The app never loads or lists it.
+3. Granular comes with no projects and no assets. To try models, use any .glb file.
 4. Open a saved project from Recent projects or Open project. Stage shows the loading log, and no scene opens by itself. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
 5. If one of its files is missing or wrong, the log stays in front with that file's line, the reason, and "project not loaded". Nothing in the interface can cause this on purpose. To test it, change a file of a saved project in the browser's developer tools. Whatever was open before stays as it was, and you can open a project again.
 6. The log's tab stays until you close it. Loading again reuses it.
@@ -81,7 +79,6 @@ The scripts are deferred classic scripts. They share one global scope. storage.j
 4. Change a value. F5 and Ctrl R do nothing while a project is open. The browser's reload button, closing the tab or going back bring the browser's own question, only when something isn't saved.
 5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened. If something changed while it was saving, it asks again.
 6. In Recent projects, × deletes a project from this browser. It asks first, because it can't be undone, and asks again if another tab saved the project meanwhile. A project can't be renamed yet.
-7. Browsers used before v0.0.58 may still have saved copies called Planes. Granular never removes them by itself.
 
 **New version**
 
@@ -112,9 +109,9 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Adding Actors to a scene**
 
-1. Import crow.glb from extras, and make an Actor from it. Drag Crow from Actors in Project onto the Stage. It shows in the scene where it would land, and letting go places it, selected. Escape, or letting go outside Stage, cancels. If no scene is in front, the last one open comes to the front, or else the project's first.
+1. Import a model such as tree.glb, and make an Actor from it. Drag Tree from Actors in Project onto the Stage. It shows in the scene where it would land, and letting go places it, selected. Escape, or letting go outside Stage, cancels. If no scene is in front, the last one open comes to the front, or else the project's first.
 2. It lands touching what is under the pointer, on the side that faces you. Over empty space it lands as deep as the middle of the view.
-3. Drag crow.glb from Assets. It places the first Actor that uses the model. If none does, one is made with the file's name, and it is undone and saved together with the placed one.
+3. Drag tree.glb from Assets. It places the first Actor that uses the model. If none does, one is made with the file's name, and it is undone and saved together with the placed one.
 4. Press Ctrl D to duplicate the selected Actor, its own values included. The copy goes beside it, touching it, so pressing again builds a row.
 5. On a phone, hold a name until Stage shows, then drag and let go. Moving right away scrolls the list as usual.
 
@@ -123,7 +120,6 @@ When a newer version is online, the one in the header breathes and says, for exa
 1. Place a few Actors. Each keeps its main Actor's name, with its ID beside it in Scenes and in Vision. There is one count for everything placed in the project, such as Pill 1, Box 2, Pill 3.
 2. Delete Pill 3 and place another. It is Pill 4, because an ID never changes and is never used again. Only undoing the delete brings 3 back.
 3. Rename the main Actor and every placed one follows. One that was given its own name in Vision keeps it. Clear its Name to follow again.
-4. Open a project saved before v0.0.67. Its Actors get IDs in the order Scenes lists them. Automatic names such as Crow 2 go, and names that were typed stay.
 
 **Locking and hiding**
 
@@ -170,7 +166,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Models, for what a 3D file holds**
 
 1. In Assets, models sit under Models. Other kinds of file will get their own heading when Granular can use them. Choose Models. Every model is in a box that keeps turning, with how many Actors use it.
-2. Choose crow.glb: it takes the whole Stage, standing still, and the tab says Models / crow.glb. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Models goes back to the boxes.
+2. Choose tree.glb: it takes the whole Stage, standing still, and the tab says Models / tree.glb. Turn, pan and zoom it as in a scene. Wireframe, off at first, draws every triangle's sides over the colors. ← Models goes back to the boxes.
 3. Vision lists what the file holds: size, meshes, vertices, triangles, and materials with their base color. Nothing there can be edited.
 
 **Actors, for references**
@@ -227,13 +223,13 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
-- A placed Actor has an `id`, and a `name` only when it is its own. `locked` and `hidden` are true or left out. `nextId` in project.json is the one the next Actor gets. Both may be left out.
-- A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file`. Versions v0.0.65 to v0.0.75 also listed it in `models`. Opening such a project turns a shape that no Actor uses into an Actor. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`. Versions before v0.0.65 refuse these projects.
-- A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`. Versions before v0.0.71 refuse these projects.
+- A placed Actor has an `id`, and a `name` only when it is its own. `locked` and `hidden` are true or left out. `nextId` in project.json is the one the next Actor gets. No Actor has an ID that is equal to it or higher.
+- A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file`. It is never in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`.
+- A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
 - A scene's `logic` is a list of boxes, left out when there are none. A box has an `id`, a `kind` (`always`), a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the ID of a placed Actor and the `value` to change, such as `position.x`. The order comes from the places, as the author sees them, never from the order of a list.
-- Format 1, with Color, Width and Height, is refused with a message.
+- A project without IDs, or with shapes listed in `models`, was made before v0.0.76. It is refused with a message, and stays in the browser until the author deletes it.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
 - `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built. `webFolder`, which reads a project from a web address, waits for the lobby's first example, so nothing uses it today.
 - `projectTexts` is its opposite: every file but the models, as text. The models are kept as they were read. Saving to a real folder can use both.
@@ -244,7 +240,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - storage.js keeps each saved project in IndexedDB as the same files its folder would have. A save writes all of them or none. The browser's private folder (OPFS) can't promise that.
 - The copies belong to this browser and this site address. Clearing the site's data deletes them, and a browser short of space may too.
 - Before anything is replaced, `checkOpens` opens the new files as `loadProject` would. If they wouldn't open, the log says why and the last good copy stays.
-- The same project open in two browser tabs: the first save stays. The other tab's save becomes a project of its own, such as Tree 2, and its log comes to the front to say so. `saveFiles` compares the time of the last save inside the same transaction. A tab still running a version before v0.0.78 doesn't check.
+- The same project open in two browser tabs: the first save stays. The other tab's save becomes a project of its own, such as Tree 2, and its log comes to the front to say so. `saveFiles` compares the time of the last save inside the same transaction.
 
 ## The loading log
 
@@ -278,7 +274,6 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
 - In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because the owner asked for them to turn continuously and has animations off. An open model stays still, as the owner decided. Only boxes on screen are drawn.
-
 - A game runs 60 steps a second and at most one for each picture. When the computer is late the game is slower, and never skips. A screen slower than 60 pictures a second slows it too.
 - A game has copies of the scene's Actors and never touches the project, so it can be saved meanwhile. Project and Vision rest until Stop. Logic can still be changed, and the next step uses it.
 - A game shows hidden Actors, and not the signs of lights or the gray box of an Actor without a model. It is seen from the editor's camera.
@@ -286,7 +281,6 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A key pressed and let go between two steps counts for one step.
 - After each change a number is rounded to 14 digits, so adding .05 twenty times gives 1. Sizes, scales and strengths stop at zero.
 - Logic reaches the numbers of Actors in its own scene, by ID, so renaming one breaks nothing.
-
 - A higher z is closer to the camera when it looks from the front.
 - x is red, y is green and z is blue on the corner axes, the arrows and the grid's zero lines. `axisColors` in axes.js holds them for all three.
 - Where the camera is isn't part of the project, so looking around is nothing to save. This browser remembers each scene's last view, for saved projects. A scene nobody has looked around in opens showing everything.
@@ -299,10 +293,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Something lying exactly on a grid's plane covers it, unless the grid is drawn on top.
 - Pixels have no size in meters yet. A value for the whole project, starting at 10 pixels per meter, is planned together with images.
 - Without Snap, dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
-- Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
 - Where a dropped Actor lands is decided in one function, `restingPosition` in arrows.js. The owner hasn't confirmed the depth rule. A plane dropped on a plane gets exactly the same z.
 - A duplicate goes one box size further in x, or in y when the Actor has no width.
-- A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
 - A selected scene has Open in Stage in Vision, and a double-click in Project does the same. Only scenes have the button.
@@ -315,7 +307,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 ## Known problems
 
-- Everything in the [review of v0.0.77](design/review.md) that isn't marked as fixed there.
+- The [list of known faults](design/review.md).
 - Phones may close a page without asking, so unsaved changes can still be lost there. A page can't prevent it.
 
 ## Release checks
