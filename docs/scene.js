@@ -1,5 +1,5 @@
 // Shows a scene's actors in Stage. setDepth(0) is flat and setDepth(1) has perspective.
-function createSceneView(scene, { select, changed, finished, remove, depthChanged, depth: firstDepth = 0, lit = false, lastView = null, viewChanged }) {
+function createSceneView(scene, { select, changed, finished, remove, depthChanged, depth: firstDepth = 0, lit = false, lastView = null, viewChanged, leftCamera }) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
@@ -38,6 +38,9 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   let pointing = false
   let guest = null // An Actor on its way in, shown where it would land.
   let wireframe = false
+  const little = document.createElement('canvas') // What the selected camera sees.
+  let littleFor = '' // The size of the picture it was made for, until something in the scene changes.
+  let through = null // The placed camera that this looks through. The view itself stays where it was.
   let inGame = false // A game has nothing to select, and no signs of the editor.
   let frame = null
   let hot = null
@@ -63,6 +66,9 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   function advanceView() {
     view.depth = approach(view.depth, targetDepth)
+    // What is left from a camera.
+    view.lens = approach(view.lens ?? 1, 1)
+    view.roll = approach(view.roll ?? 0, 0)
     if (glide) {
       view.yaw = approach(view.yaw, glide.yaw)
       view.pitch = approach(view.pitch, glide.pitch)
@@ -90,33 +96,51 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     if (!glide && view.depth === 1) view.yaw = wrap(view.yaw)
   }
 
-  function drawFrame() {
-    queued = false
-    const { width, height } = canvas.getBoundingClientRect()
-    if (!width || !height) return
-    if (!placed) {
-      placed = true
-      Object.assign(view, fitView(view, width / height, placements))
-      told = JSON.stringify(view) // Nobody chose this one.
-    }
-    advanceView()
-
-    // Lights shine already while they are on their way in. Only their signs show where they are.
-    const shown = guest ? [...placements, guest] : placements
-    const solid = shown.filter(({ light, shape }) => !light && (!inGame || shape.parts.length))
-    const { camera } = draw(solid, view, outlined, { wireframe, lit, lighting: lightingFrom(shown), ...gridsFor(view.depth) })
-    const parts = outlined && !pointing && !outlined.actor.locked ? arrowParts(outlined, camera, hot) : []
-    frame = { camera, outlined, parts }
-
+  function fitOverlay(width, height) {
     if (overlay.width !== canvas.width) overlay.width = canvas.width
     if (overlay.height !== canvas.height) overlay.height = canvas.height
     context.setTransform(overlay.width / width, 0, 0, overlay.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
-    if (!inGame) drawLights(context, camera, shown, outlined, hot)
+  }
+
+  function drawFrame() {
+    queued = false
+    const { width, height } = canvas.getBoundingClientRect()
+    if (!width || !height) return
+    if (!placed && !through) {
+      placed = true
+      Object.assign(view, fitView(view, width / height, placements))
+      told = JSON.stringify(view) // Nobody chose this one.
+    }
+    if (!through) advanceView()
+
+    // Lights shine already while they are on their way in. Only their signs show where they are.
+    const shown = guest ? [...placements, guest] : placements
+    const solid = shown.filter(placement => !hasSign(placement) && (!inGame || placement.shape.parts.length))
+    const marked = isThrough(outlined) ? null : outlined
+    fitOverlay(width, height)
+    // What a selected camera sees comes first, and its picture is kept before the next one takes its place.
+    const looking = marked?.lens && showsSigns() && !pointing && solid.length
+    const size = `${width} ${height} ${devicePixelRatio}`
+    if (looking && (guest || littleFor !== size)) {
+      draw(solid, cameraView(marked, width / height, placements), null, { lit, lighting: lightingFrom(shown) })
+      keepLittle(little, canvas, width)
+      littleFor = guest ? '' : size
+    }
+    const { camera } = draw(solid, seenView(), marked, { wireframe, lit, lighting: lightingFrom(shown), ...through ? {} : gridsFor(view.depth) })
+    const parts = marked && !pointing && !marked.actor.locked ? arrowParts(marked, camera, hot) : []
+    frame = { camera, outlined: marked, parts }
+
+    if (showsSigns()) {
+      drawCameras(context, camera, shown, outlined, hot)
+      drawLights(context, camera, shown, outlined, hot)
+    }
     drawArrows(context, parts)
+    if (looking) drawLittle(context, little, width, height)
     axes.draw(camera)
 
-    if (view.depth !== targetDepth || glide || travel || zooming) return queueDraw()
+    if (through) return
+    if (view.depth !== targetDepth || view.lens !== 1 || view.roll || glide || travel || zooming) return queueDraw()
     const now = JSON.stringify(view)
     if (now === told) return
     told = now
@@ -129,13 +153,34 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     requestAnimationFrame(drawFrame)
   }
 
+  // Through a camera the picture is what the game would show, without the editor's signs and grid.
+  const showsSigns = () => !inGame && !through
+  const isThrough = placement => !!through && placement?.actor === through.actor
+  const aspect = () => (canvas.clientWidth || 1) / (canvas.clientHeight || 1)
+  const seenView = () => through ? cameraView(through, aspect(), placements) : view
+
+  // The editor's view goes on from what the camera sees. The camera stays where it is.
+  function leaveCamera() {
+    if (!through) return
+    const seen = seenView()
+    const flat = !seen.lens && !seen.roll && facing(directions.front, seen)
+    targetDepth = flat ? 0 : 1
+    Object.assign(view, seen)
+    if (flat) Object.assign(view, { depth: 0, lens: 1, zoom: seen.zoom * baseZoom(seen, aspect()) / baseZoom({ depth: 0 }, aspect()) })
+    through = null
+    placed = strayed = true
+    glide = travel = zooming = null
+    turnAroundMiddle()
+    leftCamera?.()
+  }
+
   function currentCamera() {
-    return createCamera(view, canvas.clientWidth || 1, canvas.clientHeight || 1)
+    return createCamera(seenView(), canvas.clientWidth || 1, canvas.clientHeight || 1)
   }
 
   function under(camera, point, among = placements) {
-    const light = frame && !inGame && lightAt(among, camera, point)
-    if (light) return { placement: light, forward: camera.forwardOf(light.position), normal: null }
+    const sign = frame && showsSigns() && signAt(among, camera, point)
+    if (sign) return { placement: sign, forward: camera.forwardOf(sign.position), normal: null }
     return solidUnder(camera, point, among)
   }
 
@@ -144,9 +189,9 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     return under(camera, point, placements.filter(({ actor }) => !actor.locked))
   }
 
-  // Lights have nothing to touch, so only their signs count.
+  // Lights and cameras have nothing to touch, so only their signs count.
   function solidUnder(camera, point, among = placements) {
-    return placementAt(camera, frame ? among.filter(({ light }) => !light) : [], point)
+    return placementAt(camera, frame ? among.filter(placement => !hasSign(placement)) : [], point)
   }
 
   function turnAroundMiddle() {
@@ -178,6 +223,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   function showAll() {
     if (drag || pinch) return
+    leaveCamera()
     const direction = { depth: targetDepth, yaw: glide?.yaw ?? view.yaw, pitch: glide?.pitch ?? view.pitch }
     travel = { ...fitView(direction, canvas.clientWidth / canvas.clientHeight, placements), steps: 32 }
     zooming = null
@@ -188,6 +234,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   // Back to how a scene opens, without leaving 2D or 3D. In 2D the saved 3D angle stays.
   function resetView() {
     if (drag || pinch) return
+    leaveCamera()
     if (targetDepth) {
       glide = { yaw: view.yaw + wrap(defaultTilt.yaw - view.yaw), pitch: defaultTilt.pitch }
       hot = null
@@ -203,13 +250,14 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     queueDraw()
   }
 
-  function facing(direction) {
-    if (Math.abs(view.pitch - direction.pitch) > .000001) return false
+  function facing(direction, from = view) {
+    if (Math.abs(from.pitch - direction.pitch) > .000001) return false
     if (Math.abs(direction.pitch) === quarterTurn) return true
-    return Math.abs(wrap(view.yaw - direction.yaw)) < .000001
+    return Math.abs(wrap(from.yaw - direction.yaw)) < .000001
   }
 
   function setDepth(depth) {
+    leaveCamera()
     glide = null
     if (depth && facing(directions.front)) {
       view.yaw = defaultTilt.yaw
@@ -230,6 +278,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function lookFrom(side) {
+    leaveCamera()
     if (!targetDepth && side === 'front') return
     let direction = directions[side]
     if (targetDepth && view.depth === 1 && !glide && facing(direction)) {
@@ -247,6 +296,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function turn(yaw, pitch) {
+    leaveCamera()
     leaveFlatView()
     turnAroundMiddle()
     glide = null
@@ -267,7 +317,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   function handleAt(point, touch) {
     if (!frame.outlined || frame.outlined.actor !== outlined?.actor || outlined.actor.locked) return null
-    const aim = aimHandle(frame.outlined, frame.camera)
+    const aim = showsSigns() && aimHandle(frame.outlined, frame.camera)
     if (aim && Math.hypot(aim.point.x - point.x, aim.point.y - point.y) <= (touch ? 20 : 11)) return aim
     const arrow = pickArrow(frame.parts, point, touch)
     if (arrow) return arrow
@@ -287,6 +337,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function startPan(event) {
+    leaveCamera()
     glide = null
     zooming = null
     const point = pointerPosition(event)
@@ -304,6 +355,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   // Two fingers replace whatever one finger was doing.
   function startPinch() {
     cancelDrag()
+    leaveCamera()
     glide = null
     zooming = null
     for (const pointer of touches.keys()) canvas.setPointerCapture(pointer)
@@ -362,7 +414,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
       // Toward what is under the pointer. Over nothing, toward the pointer itself.
       const point = { x: start.x + across, y: start.y + down }
       const { placement: target, forward } = solidUnder(camera, point)
-      Object.assign(next, aimRotation(placement.position, camera.pointAt(point, target ? forward : handle.forward)))
+      Object.assign(next, aimRotation(placement, camera.pointAt(point, target ? forward : handle.forward)))
     } else if (handle.slide) {
       const position = slidePosition(camera, placement, handle, { x: start.x + across, y: start.y + down }, step)
       if (!position) return
@@ -437,7 +489,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     const second = lastClick && event.timeStamp - lastClick.time < 350 &&
       Math.hypot(point.x - lastClick.x, point.y - lastClick.y) < 24
     lastClick = second ? null : { ...point, time: event.timeStamp }
-    if (second) showAll()
+    if (second && !through) showAll()
   }
 
   function finishDrag(event) {
@@ -473,6 +525,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   function wheel(event) {
     event.preventDefault()
     if (!frame || drag || pinch) return
+    leaveCamera()
     const pixels = event.deltaY * [1, 33, 400][event.deltaMode]
     const amount = Math.max(-240, Math.min(240, pixels)) * (event.ctrlKey ? .01 : .0016)
     zooming = { point: pointerPosition(event), left: (zooming?.left || 0) - amount }
@@ -527,13 +580,16 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   // Keep the actor beside its placement, so picking and arrows know whose it is.
   // A game has Actors of its own. It shows the hidden ones too, because hiding is for editing.
   // An Actor that is only pointed at has no arrows.
-  function refresh(selected, game = null, onlyPointed = false) {
+  // Camera is the Actor to look through, if any. It may be one that the editor hides.
+  function refresh(selected, game = null, onlyPointed = false, camera = null) {
     if (game && drag?.handle) cancelDrag()
     inGame = !!game
     pointing = onlyPointed
     placements = (game || scene.actors.filter(actor => !actor.hidden)).map(actor => ({ ...placementFrom(actor), actor }))
+    through = camera && { ...placementFrom(camera), actor: camera }
     outlined = placements.find(placement => placement.actor === selected) || null
     if (!drag) hot = null
+    littleFor = ''
     queueDraw()
   }
 
@@ -563,12 +619,26 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   function hideGuest() {
     guest = null
+    littleFor = ''
     queueDraw()
   }
 
   // Before this picture goes, tells where the view is heading, in case it is still on its way there.
   function keepView() {
-    if (placed) viewChanged?.({ ...view, ...glide, look: [...(travel?.look || view.look)], zoom: travel?.zoom || view.zoom, depth: targetDepth })
+    if (placed) viewChanged?.(getView())
+  }
+
+  // The editor's view, to come back to. Without one it shows everything.
+  function getView() {
+    return placed ? { ...view, ...glide, look: [...(travel?.look || view.look)], zoom: travel?.zoom || view.zoom, depth: targetDepth } : null
+  }
+  function setView(next) {
+    glide = travel = zooming = null
+    if (!next) return startOver()
+    Object.assign(view, { lens: 1, roll: 0 }, next)
+    targetDepth = next.depth
+    placed = strayed = true
+    queueDraw()
   }
 
   function setWireframe(on) {
@@ -581,5 +651,5 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     return frame && !inGame && !drag ? freeUnder(frame.camera, pointerPosition(event)).placement?.actor : null
   }
 
-  return { root, actorAt, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, resetView, startOver, keepView, setDepth, getDepth: () => targetDepth, isLost: () => !!draw?.isLost(), isDragging: () => !!drag }
+  return { root, actorAt, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, resetView, startOver, keepView, getView, setView, setDepth, getDepth: () => targetDepth, isLost: () => !!draw?.isLost(), isDragging: () => !!drag }
 }

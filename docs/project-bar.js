@@ -278,7 +278,7 @@ try { shareScene(parseFloat(localStorage.getItem('granular-scene-height'))) } ca
 // What + does
 
 function chooseActor(button) {
-  const kinds = [shapeChoices, lightChoices, modelChoices].flatMap(choices => choices(makeActor))
+  const kinds = [shapeChoices, lightChoices, cameraChoices, modelChoices].flatMap(choices => choices(makeActor))
   showChoices(button, [['None', () => makeActor()], ...kinds])
 }
 

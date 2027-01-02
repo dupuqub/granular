@@ -312,7 +312,7 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
         if (Object.hasOwn(target, 'actor')) checkId(target.actor, `actor of a target in ${path}`)
         else if (!target.main || typeof target.main !== 'string') fail('needs the name of a main Actor\'s file in main.')
         const [group, name, more] = String(target.value).split('.')
-        const known = !more && (name === undefined ? lightNumbers.includes(group) || canBeVariable(group) : Object.hasOwn(valueNames, group) && valueNames[group].includes(name))
+        const known = !more && (name === undefined ? signValues.includes(group) || canBeVariable(group) : Object.hasOwn(valueNames, group) && valueNames[group].includes(name))
         if (!known) fail(`has the target value "${target.value}", which Granular doesn't know.`)
       }
     }

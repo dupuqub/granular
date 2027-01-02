@@ -120,6 +120,7 @@ function showFields(item) {
     input.step = 'any'
     if (!canBeNegative(key)) input.min = 0
     if (key === 'angle') input.max = 180
+    if (key === 'fov') Object.assign(input, { min: 1, max: 170 })
     input.setAttribute('aria-label', name)
 
     function show() {
@@ -203,7 +204,7 @@ function showFields(item) {
     function finish(work) {
       work()
       if (item.id) followWhereEqual(item, key)
-      show()
+      for (const showCell of cellsShown) showCell()
       showChange(item)
       recordStep(item)
       checkSaved()
@@ -357,6 +358,21 @@ function showFields(item) {
     open(colorOpen)
   }
 
+  // Only the number that counts is shown: how wide a camera with perspective sees, or how high a flat one.
+  function addLens() {
+    addRow('Flat', plainCell('flat'))
+    const wide = addRow('FOV', numberCell('fov', 'Field of view'))
+    wide.querySelector('.row-name').title = 'Field of view'
+    const high = addRow('Height', numberCell('size.height', 'Height'))
+    const show = () => {
+      const { flat } = shownValues(item)
+      wide.hidden = flat
+      high.hidden = !flat
+    }
+    cellsShown.push(show)
+    show()
+  }
+
   if (!isAsset(item)) addRow('Name', nameInput())
   if (main) addFact('ID', String(item.placedId))
   const values = valuesOf(item)
@@ -372,13 +388,14 @@ function showFields(item) {
     addRow(title, numberCell(`size.${name}`, title))
   }
   if (values.color) addColor()
+  if (isCamera(source)) addLens()
   if (item.actors) {
     const button = element('button', 'Open in Stage')
     button.className = 'open-scene'
     button.onclick = () => openItem(item)
     target.append(button)
   }
-  for (const name of lightNumbers) {
+  for (const name of ['strength', 'angle']) {
     const title = name[0].toUpperCase() + name.slice(1)
     if (Object.hasOwn(values, name)) addRow(title, numberCell(name, title))
   }
@@ -387,14 +404,15 @@ function showFields(item) {
   const light = lights[source.file]
   const rowName = light ? 'Light' : primitive ? 'Shape' : 'File'
   const fileName = (light || primitive)?.name || source.file || 'None'
-  if (item.id) {
+  const camera = isCamera(source) // There is only one kind.
+  if (item.id && !camera) {
     const button = element('button', fileName)
     button.className = 'fact'
     button.title = light ? 'Choose a light' : 'Choose a model'
     const change = asset => setModel(item, asset)
     button.onclick = () => showChoices(button, light ? lightChoices(change) : [['None', () => change()], ...shapeChoices(change), ...modelChoices(change)], { chosen: fileName })
     addRow(rowName, button)
-  } else addFact(rowName, fileName)
+  } else if (!camera) addFact(rowName, fileName)
   showLive = () => { for (const showCell of cellsShown) showCell() }
   if (!isAsset(item)) return addVariables()
 
@@ -462,7 +480,8 @@ function refreshStage() {
   const { view, tab } = pieces.get(active)
   const { logic } = pieces.get(sceneOf(active))
   const game = playing?.scene === sceneOf(active) ? playing : null
-  view.refresh(game ? null : pointedAt || selected, game?.actors, !!pointedAt)
+  const camera = active.actors ? seenCamera(active) : null
+  view.refresh(game ? null : pointedAt || selected, game?.actors, !!pointedAt, camera)
   if (logicOpen || active.logicOf) logic?.refresh(game?.ran)
   if (game) {
     showLive?.()
@@ -479,7 +498,7 @@ function showInStage(item) {
   if (lost) freeView(item)
   piece.view ||= item.logicOf ? createLogicTab(item)
     : item.actors
-    ? createSceneView(item, { select: inspect, changed: actorChanged, finished: actorFinished, remove: removeActor, depthChanged: showDimensions, lastView: sceneViews.get(item), viewChanged: view => rememberSceneView(item, view) })
+    ? createSceneView(item, { select: inspect, changed: actorChanged, finished: actorFinished, remove: removeActor, depthChanged: showDimensions, lastView: sceneViews.get(item), viewChanged: view => rememberSceneView(item, view), leftCamera: () => seeAs('editor') })
     : item.id ? createActorView(item, piece)
     : createAssetsView({ choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
   const model = lost?.shown?.()
@@ -601,16 +620,30 @@ function play() {
   finishField()
   find('#choices').hidePopover()
   startGame(scene, refreshStage)
+  // Play is seen through the game's camera, and Stop goes back to what was seen before.
+  const piece = pieces.get(scene)
+  if (cameraOf(playing.actors)) {
+    playing.before = { asGame: piece.asGame, view: piece.view?.getView() }
+    piece.asGame = true
+  }
   showPlaying()
   refreshStage()
+  showDimensions()
   pieces.get(active).view.focus()
 }
 function stop() {
   if (!playing) return
+  const { scene, before } = playing
   stopGame()
+  const piece = pieces.get(scene)
+  if (before && piece) {
+    piece.asGame = before.asGame
+    if (before.view) piece.view?.setView(before.view)
+  }
   showLive?.()
   showPlaying()
   refreshStage()
+  showDimensions()
 }
 function showPlaying() {
   const label = playing ? 'Stop' : 'Play'
@@ -651,6 +684,27 @@ logicButton.onclick = () => {
   openLogicPanel(!logicOpen)
   showLogic(active)
   refreshStage()
+}
+
+// The picture is the editor's, or what the game's camera sees, while editing and while playing. Each scene has its own choice.
+const eyes = find('#eyes')
+function seenCamera(scene) {
+  const piece = pieces.get(scene)
+  const camera = cameraOf(playing?.scene === scene ? playing.actors : scene.actors)
+  if (!camera) piece.asGame = false
+  eyes.hidden = !camera || !active.actors
+  for (const button of eyes.children) button.setAttribute('aria-pressed', (button.dataset.eyes === 'game') === !!piece.asGame)
+  return piece.asGame ? camera : null
+}
+function seeAs(who) {
+  const piece = pieces.get(active)
+  piece.asGame = who === 'game'
+  refreshStage()
+  showDimensions()
+}
+for (const button of eyes.children) {
+  button.onclick = () => seeAs(button.dataset.eyes)
+  button.onpointerdown = event => event.preventDefault() // As for pause, the keyboard stays with the game.
 }
 
 // Browsers limit how many WebGL pictures exist at once, and drop the oldest without asking.
@@ -844,6 +898,10 @@ function shapeChoices(done) {
 
 function lightChoices(done) {
   return ['Lights', ...Object.entries(lights).map(([kind, { name }]) => [name, () => done({ file: kind, shape: lightShape })])]
+}
+
+function cameraChoices(done) {
+  return ['Cameras', ...Object.entries(cameras).map(([kind, { name }]) => [name, () => done({ file: kind, shape: lightShape })])]
 }
 
 function modelChoices(done) {
@@ -1055,6 +1113,7 @@ function startCarrying(item, event) {
     const { main, position } = carry
     if (!projectItems.includes(main)) projectItems.splice(projectItems.findLastIndex(other => other.id || isAsset(other)) + 1, 0, main)
     const values = Object.fromEntries(axisNames.map((axis, i) => [`position.${axis}`, position[i]]))
+    if (isCamera(main)) Object.assign(values, firstAim(carry.scene, main, position))
     addActor(carry.scene, { main: main.id, values })
     carry.view?.focus()
   }
@@ -1350,11 +1409,13 @@ const showGridsFor = createGridMenu(refreshStage)
 function showDimensions() {
   const view = active && pieces.get(active).view
   const depth = view?.getDepth?.() ?? null
-  showGridsFor(depth)
+  const asGame = !!active && !!pieces.get(active).asGame
+  showGridsFor(asGame ? null : depth)
+  if (!active?.actors) eyes.hidden = true
   dimensions.hidden = depth === null
   if (dimensions.hidden) return
   for (const button of dimensions.children) {
-    button.setAttribute('aria-pressed', Number(button.dataset.depth) === depth)
+    button.setAttribute('aria-pressed', !asGame && Number(button.dataset.depth) === depth)
   }
 }
 for (const button of dimensions.children) {

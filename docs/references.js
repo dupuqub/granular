@@ -63,6 +63,10 @@ function placementFrom(item) {
     const { color, strength, angle } = values
     return { ...placeShape(shape, position, rotation, scale), resize: [], light: { kind: file, color, strength, angle }, clearance: lightClearance }
   }
+  if (cameras[file]) {
+    const { fov, flat } = values
+    return { ...placeShape(shape, position, rotation, scale), resize: [], lens: { fov, flat, height: values['size.height'] }, clearance: lightClearance }
+  }
   const primitive = primitives[file]
   if (!primitive) {
     const resize = axisNames.map((axis, i) => ({ key: `scale.${axis}`, value: scale[i], reach: scaleReach(shape, i) || .5 }))

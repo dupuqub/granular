@@ -1,3 +1,5 @@
+// A view is { depth, yaw, pitch, look, zoom }, and may have two more. Roll turns the picture around its middle. Lens is how
+// strong the perspective is, with 1 for the usual one and 0 for none.
 // At depth 0 the camera looks straight ahead. At depth 1 it has made the whole turn.
 function cameraAxes(view) {
   const yaw = view.yaw * view.depth
@@ -7,11 +9,13 @@ function cameraAxes(view) {
   const sinPitch = Math.sin(pitch)
   const cosPitch = Math.cos(pitch)
 
-  return {
-    right: [cosYaw, 0, sinYaw],
-    up: [sinPitch * sinYaw, cosPitch, -sinPitch * cosYaw],
-    near: [-cosPitch * sinYaw, sinPitch, cosPitch * cosYaw]
-  }
+  const right = [cosYaw, 0, sinYaw]
+  const up = [sinPitch * sinYaw, cosPitch, -sinPitch * cosYaw]
+  const near = [-cosPitch * sinYaw, sinPitch, cosPitch * cosYaw]
+  const roll = (view.roll || 0) * view.depth
+  if (!roll) return { right, up, near }
+  const [cos, sin] = [Math.cos(roll), Math.sin(roll)]
+  return { right: right.map((value, i) => value * cos + up[i] * sin), up: up.map((value, i) => value * cos - right[i] * sin), near }
 }
 
 // The size of one unit when view.zoom is 1: a picture 9 units wide and 5.8 high fits.
@@ -23,8 +27,8 @@ function baseZoom(view, aspect) {
 // Zooming in brings the eye closer to it, so a scene of any size can fit.
 function cameraProjection(view, aspect) {
   const { right, up, near } = cameraAxes(view)
-  const { zoom: closeness = 1, look = [0, 0, 0] } = view
-  const shrink = .08 * view.depth * closeness
+  const { zoom: closeness = 1, look = [0, 0, 0], lens = 1 } = view
+  const shrink = .08 * view.depth * closeness * lens
   const zoom = baseZoom(view, aspect) * closeness
 
   function column(index) {
@@ -211,7 +215,7 @@ function fitView(view, aspect, placements) {
   let zoom = Infinity
   for (const corner of corners) {
     const along = direction => corner.reduce((sum, value, axis) => sum + (value - look[axis]) * direction[axis], 0)
-    const closer = .08 * view.depth * along(near)
+    const closer = .08 * view.depth * (view.lens ?? 1) * along(near)
     const across = base / aspect * Math.abs(along(right)) + filled * closer
     const above = base * Math.abs(along(up)) + filled * closer
     for (const need of [across / filled, above / filled, closer / .8]) {

@@ -82,7 +82,8 @@ function arrowParts(placement, camera, hot) {
       return camera.project(position)
     }
 
-    const half = Math.max(0, ...placement.corners.map(corner => corner[axis] - center[axis]))
+    // A sign keeps its size on screen, so its box is no reason for longer arrows.
+    const half = hasSign(placement) ? 0 : Math.max(0, ...placement.corners.map(corner => corner[axis] - center[axis]))
     const edge = Math.max(43 / scale, half)
     const length = edge + 36 / scale
     const tip = pointAlong(length)

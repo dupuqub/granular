@@ -6,11 +6,11 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.94, on 2 January 2027.
+As of v0.0.95, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold four kinds of block: While held, Add, Set and If. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
 
-**Doesn't exist yet:** values of the Game or of a Scene, boxes that load, wait or run once, boxes that are reused, pausing and going step by step, a game's own camera, and collision.
+**Doesn't exist yet:** values of the Game or of a Scene, boxes that load, wait or run once, boxes that are reused, changing cameras during a game, and collision.
 
 **Next, and talked through before each piece:** [game logic](design/intent.md#game-logic). That section says what is decided, what is only proposed and what is built, with the reasons.
 
@@ -46,6 +46,7 @@ As of v0.0.94, on 2 January 2027.
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [images.js](docs/images.js) | Decodes a shape's images, for every renderer that shares it |
 | [material.js](docs/material.js) | How a surface looks: the shader, its textures and its light. Knows nothing about projects or files |
+| [cameras.js](docs/cameras.js) | The camera an Actor can be: what it sees as a plain view, its sign in Stage, and the small picture of what it sees |
 | [lights.js](docs/lights.js) | The lights an Actor can be, their signs and aiming in Stage, and what they give the renderer |
 | [shadows.js](docs/shadows.js) | Shadow maps for the lights given to render.js |
 | [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials, lights and a camera. Knows nothing about projects or contact |
@@ -223,7 +224,10 @@ When a newer version is online, the one in the header breathes and says, for exa
 15. With several Goblins, If Goblin.health < 1 asks each one. The blocks after true change only those that answered true, and the ones after false only the others.
 16. A list opens on what is chosen now, and a field is only followed by the next one when that still has to be chosen. In If, typing a comparison such as >= chooses it, and a number after it goes to the value. Clicking a value selects all of it. What can't be kept stays in red while the block is open, and Escape brings the old value back.
 17. The small button beside + moves logic to a tab of its own, named after the scene, and back under it. Open logic is also in the right button's menu of a scene and of its tab. Play works there, and a game goes on between a scene's two tabs.
-18. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
+18. In Actors, + offers Camera. Drag it into the scene: it stays above what it lands on and looks at the middle of everything. Selected, it shows the edges of what it sees, and a small picture in the corner. Drag the ring at its end to aim it at something. In Vision, Flat changes between perspective, with FOV, and a flat picture, with its Height in meters.
+19. Editor and Game, beside 2D and 3D, choose between your view and what the camera sees, while editing and while playing. Turning, moving or zooming in Game goes on in Editor from there, and the camera stays. Play starts in Game, and Stop goes back to what you saw before. With several cameras, the first one placed is the game's.
+20. To follow Hero, make a box named Camera and drag it to the end of Step, with Set Camera.position.x to Hero.position.x, then the same for z, then Add 6 to Camera.position.z. At the start of Step it would always be one step late.
+21. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
 
 ## Project folder
 
@@ -294,7 +298,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because the owner asked for them to turn continuously and has animations off. An open model stays still, as the owner decided. Only boxes on screen are drawn.
 - A game runs 60 steps a second and at most one for each picture. When the computer is late the game is slower, and never skips. A screen slower than 60 pictures a second slows it too.
 - A game has copies of the scene's Actors and never touches the project, so it can be saved meanwhile. Project and Vision rest until Stop. Logic can still be changed, and the next step uses it.
-- A game shows hidden Actors, and not the signs of lights or the gray box of an Actor without a model. It is seen from the editor's camera.
+- A game shows hidden Actors, and not the signs of lights or the gray box of an Actor without a model. It is seen through the scene's first camera, without the grid, or from the editor's view when there is none.
 - While a game runs the keys are its own, except with Ctrl, function keys and typing. Escape can't be chosen as a key yet, because it cancels choosing. There are no keys on a phone.
 - A key pressed and let go between two steps counts for one step.
 - After each change a number is rounded to 14 digits, so adding .05 twenty times gives 1. Sizes, scales and strengths stop at zero.

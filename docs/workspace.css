@@ -28,6 +28,8 @@
 .segments [aria-pressed=true] + #next-step + #step-number { color: var(--mint); }
 .segments button[aria-pressed=true] { background: #19322c; color: var(--mint); }
 #dimensions { margin-right: 10px; }
+#eyes { margin: 0 8px 0 0; }
+#grids[hidden] + #eyes { margin-left: auto; }
 #grids { margin: 0 8px 0 auto; }
 #game { margin: 0 auto 0 2px; }
 #game svg { width: 14px; height: 14px; margin: 3px 0; }
@@ -122,6 +124,8 @@
   #dimensions button { padding: 0 14px; }
   #game { position: absolute; top: 0; right: 148px; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
   #grids { position: absolute; top: 0; right: 83px; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
+  #eyes { position: absolute; top: 42px; left: 8px; margin: 0; z-index: 1; background: var(--bg); }
+  #eyes button { padding: 0 12px; line-height: 32px; }
   #grids button { padding: 0 11px; }
   #grids [popovertarget] { padding: 0 8px; }
   .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 148px; }

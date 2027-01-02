@@ -12,8 +12,9 @@ const lightShape = { parts: [], meshes: [], materials: [], box: { min: [-.25, -.
 // A light dropped on something stays this far from it, in meters, so it has something to shine on.
 const lightClearance = 1.5
 
-function lightDirection({ axes }) {
-  return axes[1].map(value => -value)
+// Where a light shines, or a camera looks.
+function signDirection({ axes, lens }) {
+  return axes[lens ? 2 : 1].map(value => -value)
 }
 
 // What the renderer needs, in its own words, or null without lights: then colors stay as they are.
@@ -28,14 +29,14 @@ function lightingFrom(placements) {
       const { kind, color, strength, angle } = placement.light
       return {
         kind: kind === 'bulb' ? 'point' : kind, color, strength, angle,
-        position: placement.position, direction: lightDirection(placement), shadows: true
+        position: placement.position, direction: signDirection(placement), shadows: true
       }
     })
   }
 }
 
-// The rotation that makes a light shine from its position toward a point.
-function aimRotation(position, target) {
+// The rotation that makes a light shine from its position toward a point, or a camera look there.
+function aimRotation({ position, lens }, target) {
   const across = target.map((value, i) => value - position[i])
   const length = Math.hypot(...across)
   if (length < 1e-6) return null
@@ -43,29 +44,32 @@ function aimRotation(position, target) {
   const degrees = angle => Math.round(angle * 180 / Math.PI) + 0
   const level = Math.hypot(x, z)
   return {
-    'rotation.x': degrees(Math.atan2(level, -y)),
+    'rotation.x': degrees(Math.atan2(level, -y)) - (lens ? 90 : 0),
     'rotation.y': level > 1e-6 ? degrees(Math.atan2(-x, -z)) : 0,
     'rotation.z': 0
   }
 }
 
-// The ring at the end of a selected light's line. Dragging it aims the light. A bulb shines everywhere, so it has none.
+// The ring at the end of a selected light's or camera's line. Dragging it aims them. A bulb shines everywhere, so it has none.
 function aimHandle(placement, camera) {
-  if (!placement?.light || placement.light.kind === 'bulb') return null
+  if (!hasSign(placement) || placement.light?.kind === 'bulb') return null
   const origin = camera.project(placement.position)
   if (origin.w <= .01) return null
   const length = 120 * origin.w / camera.scale
-  const spot = alongAxis(placement.position, lightDirection(placement), length)
+  const spot = alongAxis(placement.position, signDirection(placement), length)
   const point = camera.project(spot)
   if (point.w <= .01) return null
   return { aim: true, property: 'aim', cursor: 'crosshair', origin, point, length, forward: camera.forwardOf(spot) }
 }
 
-// The nearest light whose sign is under the pointer. Signs keep their size on screen, whatever the distance.
-function lightAt(placements, camera, point, reach = 15) {
+// Lights and cameras have a sign, and nothing to touch.
+const hasSign = placement => !!(placement?.light || placement?.lens)
+
+// The nearest one whose sign is under the pointer. Signs keep their size on screen, whatever the distance.
+function signAt(placements, camera, point, reach = 15) {
   let nearest = null
   for (const placement of placements) {
-    if (!placement.light) continue
+    if (!hasSign(placement)) continue
     const { x, y, w } = camera.project(placement.position)
     if (w > .01 && Math.hypot(x - point.x, y - point.y) <= reach && !(nearest?.w < w)) nearest = { placement, w }
   }
@@ -95,7 +99,7 @@ function drawLights(context, camera, placements, outlined, hot) {
     const ring = Array.from({ length: 33 }, (_, i) => {
       const turn = i / 16 * Math.PI
       const across = axes[0].map((value, axis) => value * Math.cos(turn) + axes[2][axis] * Math.sin(turn))
-      const middle = alongAxis(position, lightDirection(placement), handle.length * Math.cos(half))
+      const middle = alongAxis(position, signDirection(placement), handle.length * Math.cos(half))
       return camera.project(alongAxis(middle, across, handle.length * Math.sin(half)))
     })
     if (ring.some(({ w }) => w <= .01)) return
