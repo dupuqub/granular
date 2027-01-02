@@ -29,7 +29,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   const view = { x: 16, y: 16, zoom: 1 }
   const edge = logicCell // How close to a box's side a block may be.
   const row = 2 * logicCell // The height of a box's heading, and of a folded block for each exit it has.
-  const heightOf = block => exitsOf(block).length * row
+  const heightOf = block => manyInputs(block)
+    ? nodes.get(block.id).inputs.length * row : exitsOf(block).length * row
+  function selectedWire(target) {
+    const line = target.closest('[data-to]')?.dataset
+    return line ? { to: Number(line.to), from: Number(line.from), exit: line.exit } : null
+  }
   const widthStep = 6 * logicCell // Blocks are this wide or a multiple of it, so similar ones are equal.
   const reach = 3.5 // From a circle's center to where a line meets its edge.
   const toStep = (size, step) => Math.ceil(size / step) * step
@@ -39,7 +44,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   let known = '' // What the screen was made from, besides the logic.
   let nodes = new Map() // By ID: { item, box, node, body, lines, grips } or { item, box, node, number, label, ports }
   let picked = null
-  let pickedLine = null // The ID of the block it leads to.
+  let pickedLine = null // Both ends and the exit identify one line.
   let marked = new Set() // Several selected together, all boxes or all blocks of one box. None of them is open.
   let spaceHeld = false // Then dragging moves the view.
   let waiting = null // Ends the wait for a key.
@@ -106,7 +111,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     step = scene.step
     known = names()
     if (picked && !findIn(shown, picked)) picked = null
-    if (pickedLine && !shown.some(box => box.blocks.some(block => linesOf(block).includes(pickedLine)))) pickedLine = null
+    if (pickedLine && !shown.some(box => box.blocks.some(block => block.id === pickedLine.from && block[pickedLine.exit]?.includes(pickedLine.to)))) pickedLine = null
     marked = new Set(picked || pickedLine ? [] : [...marked].filter(id => findIn(shown, id)))
     nodes = new Map()
     space.replaceChildren(stepNode(), ...shown.map(boxNode))
@@ -244,7 +249,19 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       const { target, test, value } = now()
       return !!target && typeOfPath(target) === 'boolean' && test === 'is' && value === true
     }
-    nodes.set(block.id, { item: block, box, node, number, label, ports })
+    const inputs = [ports[0]]
+    if (manyInputs(block)) {
+      const count = inputsOf(box, block).length
+      while (inputs.length <= count) {
+        const port = ports[0].cloneNode()
+        port.style.top = (inputs.length * row + 4) + 'px'
+        inputs.push(port)
+        node.append(port)
+      }
+      node.style.height = inputs.length * row + 'px'
+    }
+    inputs.forEach((port, index) => { port.dataset.slot = index })
+    nodes.set(block.id, { item: block, box, node, number, label, ports, inputs })
     label()
     line.append(number, name, said)
     node.append(...ports, line)
@@ -613,11 +630,14 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       body.style.height = `${height}px`
       let path = ''
       let wide = '' // Over each line, a wider one that nobody sees, to click.
-      const led = new Set(box.blocks.flatMap(linesOf))
+      const incoming = new Map(box.blocks.map(b => [b.id, inputsOf(box, b)]))
       for (const block of box.blocks) {
         const { node, ports } = nodes.get(block.id)
-        ports[0].classList.toggle('linked', led.has(block.id))
-        ports[0].classList.toggle('caught', pulled?.caught === block.id)
+        const sources = incoming.get(block.id)
+        nodes.get(block.id).inputs.forEach((port, index) => {
+          port.classList.toggle('linked', !!sources[index])
+          port.classList.toggle('caught', pulled?.caught === block.id && index === (manyInputs(block) ? sources.length : 0))
+        })
         const at = blockAt(block, box)
         exitsOf(block).forEach((exit, i) => {
           const pulling = pulled?.from === block.id && pulled.exit === exit
@@ -625,13 +645,15 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
           const from = [at.x + node.offsetWidth + reach, at.y + (i + .5) * row]
           for (const next of followersOf(block, box, [exit])) {
             const to = blockAt(next, box)
-            const line = curve(from, [to.x - reach, to.y + row / 2])
+            const slot = incoming.get(next.id).findIndex(source => source.from === block.id && source.exit === exit)
+            const line = curve(from, [to.x - reach, to.y + row * (slot + .5)])
             path += line
-            wide += `<path data-to="${next.id}" data-from="${block.id}" data-exit="${exit}" d="${line}"${pickedLine === next.id ? ' class="picked"' : ''}/>`
+            wide += `<path data-to="${next.id}" data-from="${block.id}" data-exit="${exit}" d="${line}"${pickedLine?.to === next.id && pickedLine.from === block.id && pickedLine.exit === exit ? ' class="picked"' : ''}/>`
           }
           if (!pulling) return
           const to = pulled.caught && blockAt(nodes.get(pulled.caught).item, box)
-          path += curve(from, to ? [to.x - reach, to.y + row / 2] : inBody(pulled, box))
+          const slot = to && manyInputs(nodes.get(pulled.caught).item) ? incoming.get(pulled.caught).length : 0
+          path += curve(from, to ? [to.x - reach, to.y + row * (slot + .5)] : inBody(pulled, box))
         })
       }
       lines.setAttribute('d', path)
@@ -645,7 +667,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     for (const box of shown) {
       const { grips } = nodes.get(box.id)
       for (const { id } of box.blocks) {
-        const { node } = nodes.get(id)
+        const { node, inputs, item } = nodes.get(id)
+        const sources = inputsOf(box, item)
+        inputs.forEach((port, i) => {
+          const source = sources[i]
+          port.classList.toggle('ran', !!source && !!lit?.get(source.from)?.includes(source.exit))
+        })
         const exits = lit?.get(id)
         node.classList.toggle('ran', !!exits)
         node.classList.toggle('wrong', !!wrong?.has(id))
@@ -735,6 +762,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       if (from) connectBlocks(box, findIn(logic, from), block, exit)
     })
     const control = nodes.get(id).node.querySelector('input, button')
+    if (!control) return root.focus({ preventScroll: true })
     control.focus({ preventScroll: true })
     if (kind === 'held') control.click()
     else control.select()
@@ -790,7 +818,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const id = picked
     const line = pickedLine
     picked = pickedLine = null
-    if (line) edit(logic => connectBlocks(boxIn(logic, line), null, findIn(logic, line)))
+    if (line) edit(logic => unlink(boxIn(logic, line.to), line.to, line))
     if (!id) return
     if (project.logic.some(box => box.id === id)) {
       deleteBox(id)
@@ -844,7 +872,9 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     if (box.id === picked) return duplicateBox(box)
     const first = findIn(box.blocks.length ? [box] : [], picked)
     const chain = [first]
-    for (const block of chain) chain.push(...followersOf(block, box))
+    for (const block of chain) {
+      for (const next of followersOf(block, box)) if (!chain.includes(next)) chain.push(next)
+    }
     const top = Math.min(...chain.map(block => block.y))
     const bottom = Math.max(...box.blocks.map(block => block.y + heightOf(block)))
     const start = nextLogicId(project.logic)
@@ -882,7 +912,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const listed = Number(event.target.closest('.logic-row')?.dataset.box)
     if (listed) return [['Go to', () => goTo(listed)], ['Remove from Step', () => removeFromStep(listed)]]
     if (event.target.closest('.logic-step')) return stepChoices()
-    const line = Number(event.target.closest('[data-to]')?.dataset.to) || null
+    const line = selectedWire(event.target)
     const id = !line && Number(event.target.closest('[data-id]')?.dataset.id) || null
     // Worked out before picking, which can fold a block.
     const inside = id && boxIn(shown, id)
@@ -924,7 +954,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     pressedOn = id
     if (port) {
       unmark()
-      return pullLine(event, id, port.dataset.exit)
+      return pullLine(event, id, port.dataset.exit, Number(port.dataset.slot))
     }
     if (id && event.shiftKey) return toggle(id)
     if (id && marked.has(id)) return moveItem(event, id, [...marked])
@@ -932,7 +962,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       unmark()
       return moveItem(event, id)
     }
-    const line = Number(target.closest('[data-to]')?.dataset.to) || null
+    const line = selectedWire(target)
     const click = () => {
       pick(null, line)
       tellPicked(null, scene)
@@ -1107,7 +1137,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     let least = 16
     for (const block of box.blocks) {
       if (!canConnect(box, item, block)) continue
-      const { left, right, top, bottom } = nodes.get(block.id).ports[0].getBoundingClientRect()
+      const { left, right, top, bottom } = nodes.get(block.id).inputs.at(-1).getBoundingClientRect()
       const distance = Math.hypot(event.clientX - (left + right) / 2, event.clientY - (top + bottom) / 2) - (block.id === held ? 8 : 0)
       if (distance > least) continue
       least = distance
@@ -1117,16 +1147,17 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   }
 
   // From the right side a new line starts. From the left side the line that is there comes off.
-  function pullLine(event, id, exit) {
+  function pullLine(event, id, exit, slot) {
     const { box } = nodes.get(id)
     const incoming = !exit
-    const from = incoming ? box.blocks.find(block => linesOf(block).includes(id))?.id : id
+    const source = incoming && inputsOf(box, nodes.get(id).item)[slot]
+    const from = incoming ? source?.from : id
     if (!from) return moveItem(event, id)
-    if (incoming) exit = exitsOf(nodes.get(from).item).find(exit => nodes.get(from).item[exit].includes(id))
+    if (incoming) exit = source.exit
     drag(event, at => {
       if (!pulled) {
         showCopy()
-        if (incoming) connectBlocks(nodes.get(id).box, null, nodes.get(id).item)
+        if (incoming) unlink(nodes.get(id).box, id, source)
       }
       pulled = { from, exit, ...pointIn(at), caught: caughtBy(at, from, pulled?.caught) }
     }, (moved, done) => {
@@ -1136,7 +1167,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       if (!moved || !done) return
       const over = document.elementFromPoint(done.clientX, done.clientY)
       const other = caught || Number(over?.closest('.logic-block')?.dataset.id) || null
-      const land = () => nodes.get(other)?.ports[0].classList.add('landed') // Its dot grows until the circle is full.
+      const land = () => {
+        const entry = nodes.get(other)
+        if (!entry) return
+        const index = inputsOf(entry.box, entry.item).findIndex(s => s.from === from && s.exit === exit)
+        entry.inputs[index]?.classList.add('landed')
+      } // Its dot grows until the circle is full.
       if (incoming && other === id) return land() // Back where it was.
       const { item, box } = nodes.get(from)
       const target = box.blocks.find(block => block.id === other)
@@ -1144,12 +1180,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
         if (!canConnect(box, item, target)) return
         edit(logic => {
           const box = boxIn(logic, from)
-          if (incoming) connectBlocks(box, null, findIn(logic, id))
+          if (incoming) unlink(box, id, source)
           connectBlocks(box, findIn(logic, from), findIn(logic, other), exit)
         })
         return land()
       }
-      if (incoming) return edit(logic => connectBlocks(boxIn(logic, from), null, findIn(logic, id)))
+      if (incoming) return edit(logic => unlink(boxIn(logic, from), id, source))
       if (!root.contains(over)) return
       const [x, y] = keptInBox(inBody(pointIn(done), box), box)
       const at = { x: snapped(x, done), y: snapped(y - row / 2, done) }

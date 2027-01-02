@@ -30,6 +30,9 @@ const testsFor = type => type === 'number' ? Object.keys(tests) : ['is', 'not']
 // Run gets what is picked so far, and returns it for each exit whose blocks run too: { next, nextFalse }. Nothing when the block
 // didn't do its work.
 const blockKinds = {
+  and: { name: 'AND', start: {}, gate: values => values.every(Boolean) },
+  or: { name: 'OR', start: {}, gate: values => values.some(Boolean) },
+  not: { name: 'NOT', start: {}, gate: values => !values[0] },
   held: {
     name: 'While held', start: { key: null },
     run: ({ key }, world, picked) => world.keys.has(key) && { next: picked }
@@ -83,10 +86,25 @@ function followersOf(block, box, exits = exitsOf(block)) {
   return exits.flatMap(exit => box.blocks.filter(other => block[exit].includes(other.id)).sort(byPlace))
 }
 
-// A box's blocks in the order it reaches them, when every key is held.
+const manyInputs = block => block.kind === 'and' || block.kind === 'or'
+function inputsOf(box, target) {
+  return box.blocks.filter(block => linesOf(block).includes(target.id)).sort(byPlace)
+    .flatMap(block => exitsOf(block).filter(exit => block[exit].includes(target.id))
+      .map(exit => ({ from: block.id, exit })))
+}
+
+// Visit a join at its last incoming line. Earlier answers stay as they were
+// when their sources ran. The editor numbers this same traversal.
 function logicOrder(box) {
+  const remaining = new Map()
+  for (const id of box.blocks.flatMap(linesOf)) remaining.set(id, (remaining.get(id) || 0) + 1)
   const order = []
-  const visit = block => {
+  function visit(block) {
+    const count = remaining.get(block.id)
+    if (count && count > 1) {
+      remaining.set(block.id, count - 1)
+      return
+    }
     order.push(block.id)
     followersOf(block, box).forEach(visit)
   }
@@ -94,33 +112,88 @@ function logicOrder(box) {
   return order
 }
 
-// One step of the game. World has the keys that are held, changes values, and is told in at which block runs. Returns the blocks that ran, by ID,
-// with the exits they went on through.
+// null is false. An absent answer means the question wasn't reached.
+// For each main Actor combine the selections a question actually tested.
+// A key applies to everyone. NOT uses the complement within the original scope.
+function combineGate(gate, inputs) {
+  if (!inputs.length) return
+  const active = inputs.filter(Boolean)
+  if (!active.length) return
+  // Missing answers are unknown. Only a result independent of them is safe.
+  if (active.length !== inputs.length) {
+    const known = active.map(input => !!input.yes)
+    if (gate([...known, false]) !== gate([...known, true])) return
+  }
+  const mains = new Set(active.flatMap(input => Object.keys(input.scope)))
+  const scope = {}, picked = {}
+  if (!mains.size) return { scope, yes: gate(inputs.map(input => !!input?.yes)) ? {} : null }
+  for (const main of mains) {
+    const all = [...new Set(active.flatMap(input => input.scope[main] || []))]
+    scope[main] = all
+    picked[main] = all.filter(actor => gate(inputs.map(input =>
+      !!input?.yes && (!input.yes[main] || input.yes[main].includes(actor)))))
+  }
+  const pass = Object.values(picked).every(group => group.length)
+  return { scope, yes: pass ? picked : null }
+}
+
 function runLogicStep(boxes, world) {
   const ran = new Map()
   for (const box of boxes) {
-    const run = (block, picked) => {
-      world.at = block.id
-      const left = blockKinds[block.kind].run(block, world, picked)
-      if (!left) return
-      const exits = exitsOf(block).filter(exit => left[exit])
-      ran.set(block.id, exits)
-      for (const exit of exits) for (const next of followersOf(block, box, [exit])) run(next, left[exit])
+    const answers = new Map()
+    const incoming = new Map(box.blocks.map(block => [block.id, []]))
+    for (const block of box.blocks) for (const exit of exitsOf(block)) {
+      for (const to of block[exit]) incoming.get(to).push({ from: block.id, exit })
     }
-    for (const block of startsOf(box)) run(block, {})
+    const byId = new Map(box.blocks.map(block => [block.id, block]))
+    for (const id of logicOrder(box)) {
+      const block = byId.get(id)
+      const kind = blockKinds[block.kind]
+      const inputs = incoming.get(id).map(({ from, exit }) => answers.get(from)?.[exit])
+      world.at = id
+      if (kind.gate) {
+        const answer = combineGate(kind.gate, inputs)
+        if (answer) answers.set(id, { next: answer })
+        if (answer?.yes) ran.set(id, ['next'])
+        continue
+      }
+      const picked = inputs.length ? inputs[0]?.yes : {}
+      if (!picked) continue
+      const left = kind.run(block, world, picked)
+      if (!left && (block.kind !== 'held' || !block.key)) continue
+      const scope = { ...picked }
+      if (block.kind === 'if' && block.target.main) {
+        scope[block.target.main] = world.meant(block.target, picked)
+      }
+      const outputs = {}
+      for (const exit of exitsOf(block)) outputs[exit] = { scope, yes: left?.[exit] || null }
+      answers.set(id, outputs)
+      if (left) ran.set(id, exitsOf(block).filter(exit => left[exit]))
+    }
   }
   return ran
 }
 
-// Whether a line may go from one block to another. A circle would never end.
 function canConnect(box, from, to) {
-  const reaches = block => block.id === from.id || followersOf(block, box).some(reaches)
+  const seen = new Set()
+  function reaches(block) {
+    if (seen.has(block.id)) return false
+    seen.add(block.id)
+    return block.id === from.id || followersOf(block, box).some(reaches)
+  }
   return !reaches(to)
 }
-// Only one line leads to a block, so a new one takes the place of the old one.
+
+function unlink(box, to, source) {
+  for (const block of box.blocks) for (const exit of exitsOf(block)) {
+    if (!source || (block.id === source.from && exit === source.exit))
+      block[exit] = block[exit].filter(id => id !== to)
+  }
+}
+
 function connectBlocks(box, from, to, exit = 'next') {
-  for (const block of box.blocks) for (const exit of exitsOf(block)) block[exit] = block[exit].filter(id => id !== to.id)
-  from?.[exit].push(to.id)
+  if (!from || !manyInputs(to)) unlink(box, to.id)
+  if (from && !from[exit].includes(to.id)) from[exit].push(to.id)
 }
 
 // Places are on a grid, in pixels, unless the author asked for a free one. Every size on screen follows it too.
@@ -312,8 +385,9 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
     }
     const led = box.blocks.flatMap(linesOf)
     if (led.some(id => !box.blocks.some(block => block.id === id))) fail('has a line to a block that is not in the same box.')
-    if (new Set(led).size !== led.length) fail('has two lines to the same block.')
-    // With one line to each block, whatever no start reaches goes in a circle.
+    if (box.blocks.some(block => exitsOf(block).some(exit => new Set(block[exit]).size !== block[exit].length))) fail('has a repeated line.')
+    if (box.blocks.some(block => !manyInputs(block) && inputsOf(box, block).length > 1)) fail('has two lines to the same block.')
+    // A cycle never receives its last incoming line.
     if (logicOrder(box).length !== box.blocks.length) fail('has lines that go in a circle.')
     return box
   })
