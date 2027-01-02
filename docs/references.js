@@ -35,7 +35,7 @@ function followWhereEqual(main, key) {
     if (matchesSource(reference, key, reference.values[key])) delete reference.values[key]
   }
 }
-// The colors that the project's primitives have, each one once.
+// The colors that the project's primitives and lights have, each one once.
 function colorsInUse() {
   const colors = projectItems.flatMap(item => [item, ...item.actors || []]).map(item => item.values.color)
   return [...new Set(colors.filter(Boolean))]
@@ -45,6 +45,10 @@ function placementFrom(item) {
   const values = valuesOf(item)
   const [position, rotation, scale] = vectors.map(name => axisNames.map(axis => values[`${name}.${axis}`] ?? (name === 'scale' ? 1 : 0)))
   const { file, shape } = mainOf(item) || item
+  if (lights[file]) {
+    const { color, strength, angle } = values
+    return { ...placeShape(shape, position, rotation, scale), resize: [], light: { kind: file, color, strength, angle }, clearance: lightClearance }
+  }
   const primitive = primitives[file]
   if (!primitive) {
     const resize = axisNames.map((axis, i) => ({ key: `scale.${axis}`, value: scale[i], reach: scaleReach(shape, i) || .5 }))

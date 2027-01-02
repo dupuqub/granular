@@ -25,6 +25,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Shapes and materials come from a 3D file.** A main object points to a .glb file (glTF 2) in the project folder. Color belongs to the material inside it, not to the Actor. Primitives are the exception: they have no file, so each Actor chooses a color. Editors for shapes and materials may come later: start small to build big.
 - **Primitives have real sizes, not a scale.** A plane has width and height and stands upright. A box adds depth, a sphere has a radius, and a cylinder, cone or capsule has a radius and a height. Each Actor can have its own, in meters. Models from a file keep scale.
 - **A model is an asset, not an Actor.** Project has Assets (the .glb files), Actors (the main objects made with them, with starting values and, later, behaviors) and Scenes (the placed Actors). They are three tabs in Project, each with its own way to make things. Assets are grouped by kind of file. Animations stay inside their model. One model can serve many Actors, and an Actor may have none. Assets is where an author checks what is inside a file. There is no Gallery: the name described nothing.
+- **A light is an Actor.** A sun, a bulb or a spot is made in Actors and dragged into a scene, so many placed lights can share one main light. A scene without lights shows plain colors, which suits 2D.
 - **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
 
 ## Being worked out

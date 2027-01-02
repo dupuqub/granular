@@ -2,7 +2,7 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, and a loader for project folders and their 3D files. Projects can be made, saved in the browser and deleted. Granular comes with none. Models keep their textures and materials. There is no movement, step order or behavior, and only Assets and main Actors have a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+What works now is a workspace with Project, Stage and Vision that opens empty, and a loader for project folders and their 3D files. Projects can be made, saved in the browser and deleted. Granular comes with none. Models keep their textures and materials. There is no movement, step order or behavior, and a Scene is lit only by the lights in it. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
 
 ## See what works
 
@@ -95,7 +95,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 1. Assets, Actors and Scenes are tabs in Project, with the look of Stage's tabs and level with them, and one list shows at a time. The project's name is in the header row above. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
 2. + in Assets offers Import file, for .glb files from the computer, and six primitives: plane, box, sphere, cylinder, cone and capsule. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
-3. + in Actors asks for a model, or None. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
+3. + in Actors asks for a light, a model, or None. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
 4. + in Scenes makes an empty scene and opens it.
 5. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
 
@@ -127,6 +127,13 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Like a size, it starts as the main Actor's, each placed Actor can have its own, and the dot puts it back.
 4. Select another Actor. The bars stay open. Enter or a click on the color closes them, and Escape also puts back the color from when they opened.
 
+**Lights**
+
+1. Choose + in Actors, then Sun, Bulb or Spot. Drag it into a scene that has a floor. It already shines on its way, and stays 1.5 meters away from what is under the pointer. Until a scene has a light, it shows plain colors.
+2. Its sign in Stage keeps its size on screen and has the light's color. Click it to select it. It moves with the arrows like any Actor.
+3. Drag the ring at the end of a sun's or a spot's line to aim it at what is under the pointer. Rotation in Vision follows, in whole degrees. Escape takes it back.
+4. Vision has Color, Strength, and Angle for a spot, with the same dots as any other value. Light changes the kind, in the main Actor.
+
 ## Project folder
 
 A saved project has these files. The format is a first proposal.
@@ -142,6 +149,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
 - A placed Actor has an `id`, and a `name` only when it is its own. `nextId` in project.json is the one the next Actor gets. Both may be left out.
 - A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file` and in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`. Versions before v0.0.65 refuse these projects.
+- A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`. Versions before v0.0.71 refuse these projects.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
@@ -176,11 +184,13 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 ## Provisional choices in the code
 
 - Assets and an open main Actor have one white light, above the viewer's left shoulder. It turns with the view, so what you look at is always lit. There are no shadows. Metal reflects a soft imaginary studio, computed in material.js, that turns with the view too. Colors look a little darker than the file's where a face turns away from it.
-- render.js can already draw lights and shadows, but nothing in the workspace uses them yet. `draw` takes `lighting: { ambient: { color, strength }, lights }`, where each light has a `kind` (sun, point or spot), `color`, `strength`, `shadows`, and what its kind needs of `position`, `direction`, `range`, `angle` and `softness`. Without `lighting`, pictures are the same as before.
+- lights.js turns the lights in a scene into what render.js takes. `draw` takes `lighting: { ambient: { color, strength }, lights }`, where each light has a `kind` (sun, point or spot), `color`, `strength`, `shadows`, and what its kind needs of `position`, `direction`, `range`, `angle` and `softness`. Without `lighting`, pictures are the same as before.
 - A sun of strength 1 makes a white surface that faces it pure white. A point or a spot does that at 1 meter, and fades with the square of the distance.
 - A picture uses at most 16 lights, and its shadows have 8 places: a sun or a spot takes one and a point takes six. The strongest lights in the middle of the view go first, and the others light without a shadow.
 - In 3D, a sun's shadows end four picture heights behind what the camera looks at. See-through materials cast no shadow.
-- Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
+- An unturned light shines straight down. Every light casts shadows. A sun lights the whole scene from its direction, and where its sign stands makes no difference.
+- The sides that no light reaches get a little white light: .03, and up to .2 with a sun, for its sky. It can't be changed yet.
+- A scene without lights shows each material's plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
 - Primitives are made by Granular and can't be edited yet, number of sides included. Their color is the Actor's. Giving an Actor another model keeps the values both have, and the others start over. Ctrl Z brings them back.
 - Scale is never negative, so an Actor can't be mirrored with it.
@@ -236,6 +246,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [images.js](docs/images.js) | Decodes a shape's images, for every renderer that shares it |
 | [material.js](docs/material.js) | How a surface looks: the shader, its textures and its light. Knows nothing about projects or files |
+| [lights.js](docs/lights.js) | The lights an Actor can be, their signs and aiming in Stage, and what they give the renderer |
 | [shadows.js](docs/shadows.js) | Shadow maps for the lights given to render.js |
 | [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials, lights and a camera. Knows nothing about projects or contact |
 | [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |

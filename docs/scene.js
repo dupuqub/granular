@@ -97,7 +97,9 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     }
     advanceView()
 
-    const { camera } = draw(guest ? [...placements, guest] : placements, view, outlined, { wireframe, lit, ...gridsFor(view.depth) })
+    // Lights shine already while they are on their way in. Only their signs show where they are.
+    const shown = guest ? [...placements, guest] : placements
+    const { camera } = draw(shown.filter(({ light }) => !light), view, outlined, { wireframe, lit, lighting: lightingFrom(shown), ...gridsFor(view.depth) })
     const parts = outlined ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 
@@ -105,6 +107,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     if (overlay.height !== canvas.height) overlay.height = canvas.height
     context.setTransform(overlay.width / width, 0, 0, overlay.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
+    drawLights(context, camera, shown, outlined, hot)
     drawArrows(context, parts)
     axes.draw(camera)
 
@@ -122,7 +125,14 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function under(camera, point) {
-    return placementAt(camera, frame ? placements : [], point)
+    const light = frame && lightAt(placements, camera, point)
+    if (light) return { placement: light, forward: camera.forwardOf(light.position), normal: null }
+    return solidUnder(camera, point)
+  }
+
+  // Lights have nothing to touch, so only their signs count.
+  function solidUnder(camera, point) {
+    return placementAt(camera, frame ? placements.filter(({ light }) => !light) : [], point)
   }
 
   function turnAroundMiddle() {
@@ -243,6 +253,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   function handleAt(point, touch) {
     if (!frame.outlined || frame.outlined.actor !== outlined?.actor) return null
+    const aim = aimHandle(frame.outlined, frame.camera)
+    if (aim && Math.hypot(aim.point.x - point.x, aim.point.y - point.y) <= (touch ? 20 : 11)) return aim
     const arrow = pickArrow(frame.parts, point, touch)
     if (arrow) return arrow
 
@@ -319,7 +331,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
       start: point,
       last: point,
       moved: false,
-      handle: handle && (handle.slide ? handle : grabArrow(frame.camera, frame.outlined, handle, point)),
+      handle: handle && (handle.slide || handle.aim ? handle : grabArrow(frame.camera, frame.outlined, handle, point)),
       actor: handle ? frame.outlined.actor : under(frame.camera, point).placement?.actor,
       camera: frame.camera,
       placement: frame.outlined
@@ -332,7 +344,12 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   function moveHandle(across, down, step) {
     const { camera, placement, handle, actor, start } = drag
     const next = {}
-    if (handle.slide) {
+    if (handle.aim) {
+      // Toward what is under the pointer. Over nothing, toward the pointer itself.
+      const point = { x: start.x + across, y: start.y + down }
+      const { placement: target, forward } = solidUnder(camera, point)
+      Object.assign(next, aimRotation(placement.position, camera.pointAt(point, target ? forward : handle.forward)))
+    } else if (handle.slide) {
       const position = slidePosition(camera, placement, handle, { x: start.x + across, y: start.y + down }, step)
       if (!position) return
       for (const [i, axis] of axisNames.entries()) {
@@ -516,7 +533,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     if (!frame) return null
     const camera = currentCamera()
     const point = pointerPosition(event)
-    const { placement: under, ...hit } = placementAt(camera, placements, point)
+    const { placement: under, ...hit } = solidUnder(camera, point)
     const position = restingPosition(camera, placementFrom(item), { under, ...hit }, point, snapStep(event.ctrlKey))
     axisNames.forEach((axis, i) => { item.values[`position.${axis}`] = position[i] })
     guest = placementFrom(item)

@@ -315,6 +315,7 @@ function arrowValue(camera, placement, handle, across, down, step) {
 }
 
 // Where something new goes so that it touches what is under the pointer, on the side that faces the viewer.
+// Something with a clearance, such as a light, stays that far from it instead.
 // With nothing there, it goes as deep as the middle of the view. This is the only place that decides it.
 function restingPosition(camera, placement, { under, forward, normal }, point, step) {
   const spot = camera.pointAt(point, under ? forward : 0)
@@ -322,7 +323,7 @@ function restingPosition(camera, placement, { under, forward, normal }, point, s
   const middle = boxCenter(placement)
   const facing = camera.eye ? camera.eye.map((value, i) => value - spot[i]) : camera.near
   const side = normal && dot3(normal, facing) < 0 ? normal.map(value => -value) : normal
-  const reach = under && side ? Math.max(...corners.map(corner => dot3(side, corner) - dot3(side, middle))) : 0
+  const reach = under && side ? placement.clearance ?? Math.max(...corners.map(corner => dot3(side, corner) - dot3(side, middle))) : 0
   const digits = dragDigits(camera, { ...placement, position: spot })
   const resting = spot.map((value, i) => value + (reach && side[i] * reach) + position[i] - middle[i])
   const touching = under && side

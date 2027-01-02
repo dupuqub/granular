@@ -105,7 +105,8 @@ function showFields(item) {
     const input = document.createElement('input')
     input.type = 'number'
     input.step = 'any'
-    if (/^(scale|size)/.test(key)) input.min = 0
+    if (/^(scale|size|strength|angle)/.test(key)) input.min = 0
+    if (key === 'angle') input.max = 180
     input.setAttribute('aria-label', name)
 
     function show() {
@@ -247,15 +248,21 @@ function showFields(item) {
     addRow(title, numberCell(`size.${name}`, title))
   }
   if (values.color) addColor()
+  for (const name of lightNumbers) {
+    const title = name[0].toUpperCase() + name.slice(1)
+    if (Object.hasOwn(values, name)) addRow(title, numberCell(name, title))
+  }
 
   if (!source.shape) return
-  const rowName = primitive ? 'Shape' : 'File'
-  const fileName = primitive?.name || source.file || 'None'
+  const light = lights[source.file]
+  const rowName = light ? 'Light' : primitive ? 'Shape' : 'File'
+  const fileName = (light || primitive)?.name || source.file || 'None'
   if (item.id) {
     const button = element('button', fileName)
     button.className = 'fact'
-    button.title = 'Choose a model'
-    button.onclick = () => chooseModel(button, asset => setModel(item, asset))
+    button.title = light ? 'Choose a light' : 'Choose a model'
+    const choices = light ? lightChoices : modelChoices
+    button.onclick = () => showChoices(button, choices(asset => setModel(item, asset)))
     addRow(rowName, button)
   } else addFact(rowName, fileName)
   if (!isAsset(item)) return
@@ -448,7 +455,11 @@ find('#add').onclick = () => {
     const shapes = Object.entries(primitives).map(([kind, { name }]) => [name, () => addPrimitive(kind)])
     showChoices(find('#add'), [['Import file', () => find('#import').click()], ...shapes])
   }
-  if (shownList === 'Actors') chooseModel(find('#add'), asset => addItem(newMain(asset)))
+  if (shownList === 'Actors') {
+    const make = asset => addItem(newMain(asset))
+    const [none, ...models] = modelChoices(make)
+    showChoices(find('#add'), [none, ...lightChoices(make), ...models])
+  }
   if (shownList === 'Scenes') {
     const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [] }
     addItem(scene)
@@ -469,8 +480,13 @@ function addItem(...items) {
 }
 
 // Every model, or none.
-function chooseModel(anchor, done) {
-  showChoices(anchor, [null, ...projectItems.filter(isAsset)].map(asset => [asset?.name || 'None', () => done(asset)]))
+function modelChoices(done) {
+  return [null, ...projectItems.filter(isAsset)].map(asset => [asset?.name || 'None', () => done(asset)])
+}
+
+// An Actor can be a light instead of having a model. Lights belong to no file, so Assets doesn't list them.
+function lightChoices(done) {
+  return Object.entries(lights).map(([kind, { name }]) => [name, () => done({ file: kind, shape: lightShape })])
 }
 
 // A project holds each primitive once. Choosing it again shows the one that is there.
