@@ -477,6 +477,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   // Click it, then press the key. Escape leaves it as it was.
   function keyField(block) {
     const button = element('button', keyLabel(block.key))
+    function assign(code) {
+      stopWaiting()
+      edit(logic => { findIn(logic, block.id).key = code }, false)
+      button.textContent = keyLabel(code)
+      root.focus({ preventScroll: true })
+    }
     button.onclick = () => {
       if (waiting) return stopWaiting()
       button.textContent = 'press…'
@@ -490,8 +496,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       window.addEventListener('keydown', event => {
         event.preventDefault()
         event.stopImmediatePropagation()
-        if (event.code && event.key !== 'Escape') edit(logic => { findIn(logic, block.id).key = event.code }, false)
-        stopWaiting()
+        if (event.code && event.key !== 'Escape') assign(event.code)
+        else stopWaiting()
       }, { capture: true, signal: stop.signal })
       button.addEventListener('blur', stopWaiting, { signal: stop.signal })
     }
@@ -515,20 +521,13 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       search.placeholder = 'Search keys'
       search.setAttribute('aria-label', 'Search keys')
       search.style.cssText = 'width:100%;padding:6px 10px;position:sticky;top:0;background:var(--panel);color:var(--ink)'
-      const codes = []
-      const items = []
-      for (const [group, keys] of Object.entries(groups)) {
-        items.push(group)
-        for (const code of keys.split(' ')) {
-          codes.push(code)
-          items.push([keyLabel(code), () => {
-            edit(logic => { findIn(logic, block.id).key = code }, false)
-            button.textContent = keyLabel(code)
-            button.focus({ preventScroll: true })
-          }])
-        }
+      const rows = []
+      for (const [name, keys] of Object.entries(groups)) {
+        const group = { name, open: false }
+        rows.push(group)
+        for (const code of keys.split(' ')) rows.push({ group, code, name: keyLabel(code) })
       }
-      const buttons = showChoices(list, items, { focus: false })
+      const buttons = showChoices(list, rows.map(row => [row.name, () => assign(row.code)]), { focus: false })
       choices.prepend(search)
       choices.onmousedown = event => { if (event.target !== search) event.preventDefault() }
       let visible, index
@@ -537,28 +536,62 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
         index = i
         visible[i]?.classList.add('on')
       }
-      search.oninput = () => {
+      function filter() {
         const query = search.value.trim().toLowerCase().replace('ctrl', 'control')
-        visible = buttons.filter((b, i) => {
-          b.hidden = ![b.textContent, codes[i]].some(word => word.toLowerCase().includes(query))
-          return !b.hidden
+        visible = buttons.filter((item, i) => {
+          const row = rows[i]
+          if (row.group) {
+            item.hidden = query ? ![row.name, row.code].some(word => word.toLowerCase().includes(query)) : !row.group.open
+          } else {
+            item.hidden = !!query
+            item.setAttribute('aria-expanded', String(row.open))
+          }
+          return !item.hidden
         })
-        for (const title of choices.querySelectorAll('div')) title.hidden = !!query
         const exact = visible.findIndex(b => b.textContent.toLowerCase() === query)
-        highlight(Math.max(0, exact))
+        highlight(query ? Math.max(0, exact) : -1)
+      }
+      buttons.forEach((item, i) => {
+        const row = rows[i]
+        item.tabIndex = -1
+        if (row.group) {
+          item.className = 'key-option'
+          return
+        }
+        item.className = 'fold-arrow'
+        item.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>')
+        item.onclick = () => {
+          row.open = !row.open
+          filter()
+          highlight(visible.indexOf(item))
+          search.focus({ preventScroll: true })
+        }
+      })
+      search.oninput = () => {
+        filter()
         choices.scrollTop = 0
       }
       search.onkeydown = event => {
         if (event.key === 'Escape') return
         event.stopPropagation()
-        if (event.key === 'Enter') visible[index]?.click()
+        const current = visible[index]
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          current?.click()
+        }
+        if (!search.value && current?.classList.contains('fold-arrow') &&
+            (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+          event.preventDefault()
+          if (current.getAttribute('aria-expanded') !== String(event.key === 'ArrowRight')) current.click()
+        }
         if (['ArrowDown','ArrowUp'].includes(event.key) && visible.length) {
           event.preventDefault()
-          highlight((index + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length)
+          const start = index < 0 && event.key === 'ArrowUp' ? 0 : index
+          highlight((start + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length)
           visible[index].scrollIntoView({ block: 'center' })
         }
       }
-      search.oninput()
+      filter()
       search.focus({ preventScroll: true })
     }
     return field('Key', button, list)
