@@ -21,7 +21,7 @@ function clearTransitions() {
 
 function startGame(scene, shown) {
   // Each one holds every value it needs, so nothing in a game looks in the project.
-  const actors = scene.actors.map(actor => {
+  let actors = scene.actors.map(actor => {
     const { file, shape } = mainOf(actor)
     return { placedId: actor.placedId, main: actor.main, file, shape, values: valuesOf(actor), own: ownVariables(actor) }
   })
@@ -43,7 +43,7 @@ function startGame(scene, shown) {
   }
   // The Actors a path means among those picked, if they have that value.
   function meant(path, picked) {
-    return meantBy(path, picked[path.main] || actors).filter(({ values }) => Object.hasOwn(values, path.value))
+    return meantBy(path, path.main && Object.hasOwn(picked, path.main) ? group(path.main, picked) : actors).filter(({ values }) => Object.hasOwn(values, path.value))
   }
   // Every Actor a target means changes from its own value. All of them are worked out first, so none reads what another just became.
   function change(target, picked, work) {
@@ -64,9 +64,18 @@ function startGame(scene, shown) {
     }
   }
 
-  const world = { keys: null, change, read, meant }
+  const placed = id => actors.find(actor => actor.placedId === id)
+  function group(main, picked) {
+    const subset = Object.hasOwn(picked, main) ? new Set(picked[main]) : null
+    return actors.filter(actor => actor.main === main && (!subset || subset.has(actor)))
+  }
+  function destroy(victims) {
+    const removed = new Set(victims)
+    game.actors = actors = actors.filter(actor => !removed.has(actor))
+  }
+  const world = { keys: null, change, read, meant, placed, group, destroy }
   // Every step is kept with the keys it had, for ten seconds. Values that didn't change are shared, so this stays small.
-  const keep = keys => ({ step: game.step, keys, values: actors.map(actor => actor.values), ran: last, wrong: lastWrong })
+  const keep = keys => ({ step: game.step, keys, actors, values: actors.map(actor => actor.values), ran: last, wrong: lastWrong })
   const steps = [keep()]
   let at = 0 // The one that shows. Those after it are still there to repeat.
   function takeStep(keys) {
@@ -127,6 +136,7 @@ function startGame(scene, shown) {
     if (!at) return
     at -= 1
     const { step, values, ran, wrong } = steps[at]
+    game.actors = actors = steps[at].actors
     actors.forEach((actor, i) => { actor.values = values[i] })
     game.step = step
     last = ran

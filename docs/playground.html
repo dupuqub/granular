@@ -1,13 +1,14 @@
-<!doctype html><meta charset="utf-8"><title>Granular · Astra inputs</title>
+<!doctype html><meta charset="utf-8"><title>Granular · Astra picks</title>
 <style>body{background:#14181e;color:#e1e7ed;font:16px/1.6 system-ui;margin:10vh auto;padding:24px;max-width:560px}button{background:#92e5be;color:#14271f;padding:12px;border:0;font:inherit;cursor:pointer}</style>
-<h1>Astra inputs</h1>
-<p>Temporary recreation of playground 4. Open Room and choose Logic. Use the arrow keys to move. Hold A and S together to raise the ball, either to raise the cone, and neither to raise the pillar. Press Space to raise the tower once and release it to lower it. Inspect presses and releases on Hero.</p>
+<h1>Astra picks</h1>
+<p>Gold coins grow within 3 m of Hero. Press D to destroy the large coins. Pause and step back to restore them. Open Room and choose Logic. Use the arrow keys to move. Hold A and S together to raise the ball, either to raise the cone, and neither to raise the pillar. Press Space to raise the tower once and release it to lower it. Inspect presses and releases on Hero.</p>
 <button>Create local copy and open lobby</button><p id="message"></p>
 <script src="storage.js"></script>
 <script>
 function playground() {
-  const name = 'Astra inputs'
+  const name = 'Astra picks'
   const mains = {
+    coin:{file:'sphere',color:'#ffca28',size:{radius:.22}},
     hero:{file:'capsule',color:'#7a5cff',variables:{goingX:0,goingZ:0,presses:0,releases:0}},
     floor:{file:'plane',color:'#8a9a86',size:{width:20,height:20},rotation:{x:-90}},
     tower:{file:'box',color:'#ee6439',size:{height:2}},
@@ -32,6 +33,7 @@ function playground() {
   place('bulb',2,2,-2,{name:'Blue bulb',color:'#679aff'})
   place('bulb',0,2,3,{name:'Pink bulb',color:'#ff7599'})
   place('camera',0,9,12)
+  for (const [x,z] of [[-1,1],[3,0],[0,-2],[5,1],[-5,2],[1,5]]) place('coin',x,.5,z)
   const boxes=[]
   let id=0
   function box(name,x,y) {
@@ -90,8 +92,17 @@ function playground() {
     input.next.push(add.id)
     add.next.push(lift(516,y,'tower',height).id)
   }
+  box('Coins',864,552)
+  const radius=path('size.radius','coin')
+  set(12,12,radius,.22)
+  const near=block('pick',12,60,{subject:'coin',center:1,amount:3})
+  const grow=set(396,60,radius,.38)
+  const collect=block('pressed',720,60,{key:'KeyD'})
+  near.next.push(grow.id)
+  grow.next.push(collect.id)
+  collect.next.push(block('destroy',912,60,{subject:'coin'}).id)
   const records={
-    'project.json':{format:5,name,firstScene:'room',scenes:['room'],actors:Object.keys(mains),models:[],nextId:13,stepsPerSecond:60},
+    'project.json':{format:5,name,firstScene:'room',scenes:['room'],actors:Object.keys(mains),models:[],nextId:actors.length+1,stepsPerSecond:60},
     'scenes/room.json':{name:'Room',actors,step:{x:0,y:0,boxes:boxes.map(b=>b.id)}},
     'logic.json':{boxes}
   }
@@ -101,9 +112,9 @@ function playground() {
 document.querySelector('button').onclick=async function(){
   this.disabled=true
   try {
-    const id='astrainputs1'
+    const id='astrapicks1'
     if (!(await savedProjects()).some(p=>p.id===id)) {
-      if (!await saveFiles(id,'Astra inputs',playground())) throw Error('Could not create the copy.')
+      if (!await saveFiles(id,'Astra picks',playground())) throw Error('Could not create the copy.')
     }
     location.assign('./')
   } catch(error) {

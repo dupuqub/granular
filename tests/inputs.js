@@ -15,10 +15,64 @@ const run = `
   globalThis.project = project
   projectItems = project.items
   const scene = project.items.find(i => i.actors)
+  const coins = project.logic.find(b => b.name === 'Coins')
+  const pick = coins.blocks.find(b => b.kind === 'pick')
+  const destroy = coins.blocks.find(b => b.kind === 'destroy')
+  const saved = JSON.stringify(scene.actors)
+  const ids = (large=false) => playing.actors.filter(a => a.main === 'coin' &&
+    (!large || a.values['size.radius'] === .38)).map(a => a.placedId).join(',')
+  startGame(scene,()=>{})
+  playing.pause(true)
+  playing.next()
+  assert.equal(ids(true),'13,14,15') // 14 is exactly three metres away.
+  dispatch('KeyD')
+  playing.next()
+  assert(playing.ran.has(destroy.id))
+  assert.equal(ids(),'16,17,18')
+  handlers.blur()
+  playing.next()
+  assert(!playing.ran.has(destroy.id))
+  playing.back()
+  playing.back()
+  assert.equal(ids(true),'13,14,15')
+  playing.next()
+  assert.equal(ids(),'16,17,18')
+  playing.back()
+  dispatch('ArrowLeft')
+  playing.next()
+  assert.equal(ids(true),'13,15')
+  assert.equal(ids(),'13,14,15,16,17,18')
+  assert.equal(JSON.stringify(scene.actors),saved)
+  handlers.blur()
+  const collect = coins.blocks.find(b => b.kind === 'pressed')
+  collect.next = []
+  playing.next()
+  assert.equal(ids(),'13,14,15,16,17,18')
+  collect.next = [destroy.id]
+  pick.amount = 0
+  dispatch('KeyD')
+  playing.next()
+  assert.equal(ids(),'13,14,15,16,17,18')
+  pick.amount = 3
+  handlers.blur()
+  console.log('ok    Pick boundary, Destroy, replay, new branch, disconnected and empty selections')
+  stopGame()
   const inputs = project.logic.find(b => b.name === 'Space')
   const press = inputs.blocks.find(b => b.kind === 'pressed')
   const release = inputs.blocks.find(b => b.kind === 'released')
   startHistory()
+  const coinBlocks = () => project.logic.find(b => b.name === 'Coins').blocks
+  project.logic = structuredClone(project.logic)
+  coinBlocks().find(b => b.kind === 'pick').amount = 7
+  coinBlocks().find(b => b.kind === 'destroy').subject = 'hero'
+  recordStep(scene)
+  moveInHistory(-1)
+  assert.equal(coinBlocks().find(b => b.kind === 'pick').amount,3)
+  assert.equal(coinBlocks().find(b => b.kind === 'destroy').subject,'coin')
+  moveInHistory(1)
+  assert.equal(coinBlocks().find(b => b.kind === 'pick').amount,7)
+  assert.equal(coinBlocks().find(b => b.kind === 'destroy').subject,'hero')
+  moveInHistory(-1)
   project.logic = structuredClone(project.logic)
   project.logic.find(b => b.name === 'Space').blocks[0].key = 'KeyZ'
   recordStep(scene)

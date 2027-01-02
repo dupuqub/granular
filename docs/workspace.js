@@ -305,7 +305,7 @@ const eyes = find('#eyes')
 function seenCamera(scene) {
   const piece = pieces.get(scene)
   const camera = cameraOf(playing?.scene === scene ? playing.actors : scene.actors)
-  if (!camera) piece.asGame = false
+  if (!camera && playing?.scene !== scene) piece.asGame = false
   eyes.hidden = !camera || !active.actors
   for (const button of eyes.children) button.setAttribute('aria-pressed', (button.dataset.eyes === 'game') === !!piece.asGame)
   return piece.asGame ? camera : null

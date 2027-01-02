@@ -235,9 +235,27 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     }
     const now = () => nodes.get(block.id).item
     const fields = [] // Each one shows what the block says now.
+    function options(key) {
+      if (key === 'center') return scene.actors.map(actor => [actor.placedId, fullName(actor)])
+      return [...new Map(scene.actors.map(actor => [actor.main, thingName(mainOf(actor))]))]
+    }
+    function chosen(key) {
+      return options(key).find(([id]) => id === now()[key])?.[1] ?? (now()[key] ? 'Missing' : '…')
+    }
+    function actorField(name, key) {
+      const button = element('button', chosen(key))
+      fields.push(() => { button.textContent = chosen(key) })
+      button.onclick = () => showChoices(button, options(key).map(([id, title]) => [title, () => {
+        change(item => { item[key] = id })
+        root.focus({ preventScroll: true })
+      }]))
+      return field(name, button)
+    }
     function label() {
       const { key, amount, target, test, value } = now()
       const aim = target ? sayPath(target) : chip('…')
+      if (block.kind === 'pick') said.replaceChildren(chip(chosen('subject')), 'within', ...sayValue(amount, { actor: now().center }), 'of', chip(chosen('center')))
+      if (block.kind === 'destroy') said.replaceChildren('picked', chip(chosen('subject')))
       if ('key' in block) said.replaceChildren(chip(keyLabel(key)))
       if (block.kind === 'add') said.replaceChildren(...sayValue(amount, target), 'to', aim)
       if (block.kind === 'set') said.replaceChildren(aim, 'to', ...sayValue(value, target))
@@ -275,6 +293,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       second.lastChild.dataset.exit = 'nextFalse'
       node.append(second)
     }
+    if (open && block.kind === 'pick') node.append(actorField('Actor', 'subject'), actorField('Center', 'center'), valueField('Radius', 'amount'))
+    if (open && block.kind === 'destroy') node.append(actorField('Picked', 'subject'))
     if (open && 'key' in block) node.append(keyField(block))
     if (open && block.kind === 'add') node.append(valueField('Amount', 'amount'), targetField('To'))
     if (open && block.kind === 'set') node.append(targetField('Set'), valueField('To', 'value'))
@@ -378,7 +398,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       const { input, sync, openList } = pathField(name, {
         current: () => now()[key],
         keep: value => change(block => { block[key] = value }),
-        limits: () => ({ type: type(), reader: mainIdOf(now().target) || null }),
+        limits: () => ({ type: type(), reader: mainIdOf(block.kind === 'pick' ? { actor: now().center } : now().target) || null }),
         literals: {
           math: () => type() === 'number',
           say: value => isMath(value) || isPath(value) ? sayMath(value, pathOf) : sayLiteral(value),
@@ -863,7 +883,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const control = nodes.get(id).node.querySelector('input, button')
     if (!control) return root.focus({ preventScroll: true })
     control.focus({ preventScroll: true })
-    if ('key' in blockKinds[kind].start) control.click()
+    if (control.tagName === 'BUTTON') control.click()
     else control.select()
   }
 

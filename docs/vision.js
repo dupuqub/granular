@@ -407,7 +407,19 @@ function showFields(item) {
     button.onclick = () => showChoices(button, light ? lightChoices(change) : [['None', () => change()], ...shapeChoices(change), ...modelChoices(change)], { chosen: fileName })
     addRow(rowName, button)
   } else if (!camera) addFact(rowName, fileName)
-  showLive = () => { for (const showCell of cellsShown) showCell() }
+  let hiddenFields
+  showLive = () => {
+    if (main && playing && !playing.actors.some(actor => actor.placedId === item.placedId)) {
+      if (!hiddenFields) {
+        hiddenFields = [...target.childNodes]
+        target.replaceChildren(heading, element('div', 'Destroyed'))
+      }
+      return
+    }
+    if (hiddenFields) target.replaceChildren(...hiddenFields)
+    hiddenFields = null
+    for (const showCell of cellsShown) showCell()
+  }
   if (!isAsset(item)) return [...sourcesOf(item), item].forEach(addVariables)
 
   const { box, meshes, materials } = item.shape

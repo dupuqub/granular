@@ -369,3 +369,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 5. After Pages deploys, check the header version on the live site.
 
 Not yet checked: browsers other than Chrome, and a real phone.
+
+## Astra playground · Pick and Destroy
+
+Pick narrows a type by inclusive 3D distance in metres from a placed Actor. Radius expressions read from the center. Destroy consumes an explicit selection of that type from Pick or a main Actor If. Removal is immediate in play. Step back restores membership and values. The scene file stays intact. In playground.html create Astra picks, move with arrows and press D to collect enlarged coins.

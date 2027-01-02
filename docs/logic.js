@@ -9,7 +9,7 @@
 // amount, value: what a block reads. A number, a boolean, a string, a target, or a calculation with them, which is a list. See math.js.
 // target { main, value } or { actor, value }: every Actor made from a main one, or one placed Actor by its ID, and the name of
 //        one of its numbers, such as position.x. A block changes it, or asks about it.
-// picked { main: Actors }: what an If before a block left of each main Actor. One that isn't in it means all of them.
+// picked { main: Actors }: what a Pick or If before a block left of each main Actor. One that isn't in it means all of them.
 
 const usualRate = 60 // Steps per second.
 const mostRate = 240
@@ -41,6 +41,31 @@ const blockKinds = {
   pressed: keyCondition('Pressed', 'pressed'),
   held: keyCondition('While held', 'keys'),
   released: keyCondition('Released', 'released'),
+  pick: {
+    name: 'Pick', start: { subject: null, center: null, amount: 3 },
+    run({ subject, center, amount }, world, picked) {
+      const origin = world.placed(center)
+      if (!subject || !origin) return
+      const radius = world.read(amount, origin)
+      if (!Number.isFinite(radius) || radius < 0) return
+      const near = world.group(subject, picked).filter(actor => {
+        const delta = axis => actor.values[axis] - origin.values[axis]
+        return Math.hypot(delta('position.x'), delta('position.y'), delta('position.z')) <= radius
+      })
+      return { next: near.length ? { ...picked, [subject]: near } : null }
+    }
+  },
+  destroy: {
+    name: 'Destroy', start: { subject: null },
+    run({ subject }, world, picked) {
+      // A disconnected action must never fall back to the whole scene.
+      if (!subject || !Object.hasOwn(picked, subject)) return
+      const victims = world.group(subject, picked)
+      if (!victims.length) return
+      world.destroy(victims)
+      return { next: { ...picked, [subject]: [] } }
+    }
+  },
   add: {
     name: 'Add', start: { amount: 0, target: null },
     run({ amount, target }, world, picked) {
@@ -169,6 +194,7 @@ function runLogicStep(boxes, world) {
       if (block.kind === 'if' && block.target.main) {
         scope[block.target.main] = world.meant(block.target, picked)
       }
+      if (block.kind === 'pick') scope[block.subject] = world.group(block.subject, picked)
       const outputs = {}
       for (const exit of exitsOf(block)) outputs[exit] = { scope, yes: left?.[exit] || null }
       answers.set(id, outputs)
@@ -369,6 +395,8 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
       const { start } = blockKinds[block.kind]
       checkKeys(block, ['id', 'kind', 'x', 'y', 'next', ...Object.keys(start)], `A block in ${path}`)
       if (exitsOf(block).some(exit => !Array.isArray(block[exit]))) fail('needs an array for next in each block, and for nextFalse in each If.')
+      if ('subject' in start && block.subject !== null && (!block.subject || typeof block.subject !== 'string')) fail('needs an Actor type.')
+      if ('center' in start && block.center !== null) checkId(block.center, 'Pick center')
       if ('test' in start && !Object.hasOwn(tests, block.test)) fail(`has the test "${block.test}", which Granular doesn't know.`)
       if ('key' in start && block.key !== null && (typeof block.key !== 'string' || !/^\w+$/.test(block.key))) fail('needs the name of a key, such as KeyD.')
       for (const math of [block.amount, block.value].filter(isMath)) {
