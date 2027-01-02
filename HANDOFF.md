@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.85, on 2 January 2027.
+As of v0.0.86, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with a scene's logic as boxes: one kind of box, Run always, and two kinds of block, While held and Add.
 
@@ -206,7 +206,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and choose Hero, then position, then x. Each choice opens the next short list. Click one part of a finished path to change only that part. Typing narrows the list, and a dot or Enter takes the marked option.
    When there are several Heroes, All or one of their IDs comes after the name, and pointing at an ID outlines that one. Hero.position.x is every Hero, later ones too, and Hero 3.position.x is only that one.
 4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another tab stops it too.
-5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Click a line to select it. Delete removes what is selected, and a block takes its lines along. Ctrl D copies a block with everything after it, or a whole box. The right button offers the same on a block, a box, a line or empty space. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
+5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Click a line to select it. Delete removes what is selected, and a block takes its lines along. Ctrl D copies a block with everything after it, or a whole box. The right button offers the same on a block, a box, a line or empty space. It also works on what Project lists, on tabs and on Actors in Stage. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
 6. Drag blocks and boxes by themselves. The small number on a block is its place in the step: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
 7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
 8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.

@@ -576,5 +576,10 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     queueDraw()
   }
 
-  return { root, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, resetView, startOver, keepView, setDepth, getDepth: () => targetDepth, isLost: () => !!draw?.isLost(), isDragging: () => !!drag }
+  // What a click there would select.
+  function actorAt(event) {
+    return frame && !inGame && !drag ? freeUnder(frame.camera, pointerPosition(event)).placement?.actor : null
+  }
+
+  return { root, actorAt, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, resetView, startOver, keepView, setDepth, getDepth: () => targetDepth, isLost: () => !!draw?.isLost(), isDragging: () => !!drag }
 }

@@ -520,6 +520,29 @@ function isDelete(event) {
   return event.key === 'Delete' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
 }
 
+// What the right button offers for something in Project or an Actor in Stage.
+function itemMenu(item) {
+  if (loading) return null
+  inspect(item)
+  function rename() {
+    if (narrow.matches) showZone('vision')
+    find('#inspector input').select()
+  }
+  const marks = Object.entries(actorMarks).map(([key, { on, off }]) => [item[key] ? off : on, () => toggleMark(item, key)])
+  return [
+    ...item.main ? [] : [['Open', () => openItem(item)]],
+    ...isAsset(item) ? [] : [['Rename', rename]],
+    ...item.main ? [['Duplicate', () => duplicateActor(item)], ...marks] : [],
+    ['Delete', () => removeItem(item)]
+  ]
+}
+giveMenu(find('#editor'), event => {
+  const actor = event.target.matches('.scene canvas') && pieces.get(active)?.view?.actorAt?.(event)
+  return actor?.main ? itemMenu(actor) : null
+})
+// Nothing anywhere else, and no browser menu either.
+for (const part of [workspace, find('#choices')]) giveMenu(part, () => null)
+
 // Takes a placed Actor out of its scene. A main object is never removed.
 function removeActor(actor) {
   const scene = projectItems.find(item => item.actors?.includes(actor))
@@ -959,6 +982,7 @@ function addToTree(item) {
     if (isDelete(event) && selected === item) removeItem(item)
   }
   button.onpointerdown = event => startCarrying(item, event)
+  giveMenu(item.main ? piece.row : button, () => itemMenu(item))
 }
 
 // While a project loads, only the log and its tab react.
@@ -1265,6 +1289,7 @@ function openItem(item) {
     const close = element('button', '×')
     close.setAttribute('aria-label', 'Close ' + item.name)
     close.onclick = () => item === logItem && loading ? giveUp() : closeTab(item)
+    giveMenu(pieces.get(item).tab, () => [['Close', close.onclick]])
     pieces.get(item).tab.append(title, close)
     makeDraggable(pieces.get(item).tab, title, {
       allowed: () => !loading,
