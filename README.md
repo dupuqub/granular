@@ -4,7 +4,7 @@
 
 Granular is a deterministic, browser-first 3D game engine project in JavaScript. Authors know when each thing happens inside a simulation step, and control it. Players who are curious can investigate it.
 
-**Today** the site is a prototype of the workspace. It opens with no projects. You can make one, import 3D models or start from basic shapes, place them in scenes with lights, and save it in the browser. A scene can have logic made of boxes, and Play runs it: so far, keys that are held can change any number of an Actor.
+**Today** the site is a prototype of the workspace. It opens with no projects. You can make one, import 3D models or start from basic shapes, place them in scenes with lights and a camera, and save it in the browser. Each scene has a Step, which lists the boxes of logic it runs, in order. Play runs them, and a paused game goes forward and back one step at a time. So far logic can read keys, ask questions, and change the values of Actors.
 
 ## Where to read
 

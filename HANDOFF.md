@@ -6,11 +6,11 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.99, on 2 January 2027.
+As of v0.0.100, on 2 January 2027.
 
-**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold four kinds of block: While held, Add, Set and If. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
+**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with four kinds of block: While held, Add, Set and If. Variables on Actors, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
 
-**Doesn't exist yet:** values of the Game or of a Scene, boxes that load, wait or run once, boxes that are reused, changing cameras during a game, and collision.
+**Doesn't exist yet:** collision, Pick, families, values of the Game or of a Scene, boxes that load, wait or run once, changing cameras during a game, chance, sound, images, and a game that runs outside the editor.
 
 **Next, and talked through before each piece:** [game logic](design/intent.md#game-logic). That section says what is decided, what is only proposed and what is built, with the reasons.
 
@@ -131,7 +131,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Locking and hiding**
 
 1. In SCENE, each placed Actor has an eye and a lock beside its name, lights included. Lock a floor and drag over it in Stage: the view turns, and clicks reach what is behind. New Actors still land on it when dropped.
-2. Select the locked floor in Project. It has an outline but no arrows, and Vision still changes its values.
+2. Select the locked floor in SCENE. It has an outline but no arrows, and Vision still changes its values.
 3. Choose the eye. The Actor isn't drawn, casts no shadow and can't be clicked. A hidden light stops shining. F ignores it.
 4. Both are for editing only: a game will show hidden Actors. They are saved with the project, and Ctrl Z undoes them. A duplicate starts unlocked and visible.
 
@@ -215,24 +215,36 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and choose Hero, then position, then x. Each choice opens the next short list. Click one part of a finished path to change only that part. Typing narrows the list, and a dot or Enter takes the marked option.
    When there are several Heroes, All or one of their IDs comes after the name, and pointing at an ID outlines that one. Hero.position.x is every Hero, later ones too, and Hero 3.position.x is only that one.
 4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another scene's tab stops it too. Pause (F8) stays on a finished step, and Next step (F10) does exactly one, with the keys held then: hold → and press F10. The number beside them counts the steps. What ran in the last step is lit: blocks, the exits they left through, their lines, and the boxes in the Step. While the game runs they are lit the same way, for all the steps one picture shows.
-5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Click a line to select it. Delete removes what is selected, and a block takes its lines along. Ctrl D copies a block with everything after it, or a whole box. The right button offers the same on a block, a box, a line or empty space. It also works on what Project lists, on tabs and on Actors in Stage. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
-6. Drag blocks and boxes by themselves. The small number on a block is its place in the box: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
-7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
-8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.
-9. The boxes belong to the project, so another scene's Step can have the same ones. Changing a box changes it everywhere. One that this scene's Step doesn't have is faded and doesn't run. Right click a line of the Step to take it out.
-10. Select the main Hero in Actors. Under Actor in Vision, + adds a number, a boolean or a string. Type its name, Enter, and its starting value. Every placed Hero has its own, with the usual dot when it differs. Pointing at the dot or the value shows the main one's. All of this works from a placed Hero too, where the heading is Instance. Adding, naming and removing there is for every Hero, as + and × say when pointed at. The right button on the name or × deletes it, and a new name is followed everywhere.
-11. Every value takes a small calculation, typed as it is: Floor.size.width / 2, Hero.going * 0.05, -(Hero.position.x + 1). It has numbers, paths, + - * / and parentheses. Clicking a path in it opens the list of that part, and the arrow puts a new path where the caret is. What is wrong turns red, and pointing at it says why. In Play, a block whose value can't be worked out, such as a division by 0, changes nothing and turns red, with the reason. Set gives a value: a number, a boolean, a string, or another value. A block that changes several Heroes and reads Hero.going uses each one's own.
-12. In an open block, choosing a path goes on to the next field, and Tab and Shift+Tab go through its fields. Blocks and boxes never cover each other. When one grows, the blocks beside it move to the right, and never up or down, because height is their order. Boxes move right or down. Dropping one on another puts it in the nearest free place, which an outline shows before. Places that were only pushed aside are kept the next time something there is moved.
-13. During Play, Vision shows the selected Actor's values as they change. Stop puts them back.
-14. If asks a question, such as Hero.position.x > 2, and has two exits: true and false. Pull a line from either, or from both. With a boolean the path is the whole question. To stop Hero at the floor's edge, make a box named Edges after Movement in the Step, with If Hero.position.x > 2, and from true, Set Hero.position.x to 2. Do the same for the other sides. Drag Edges above Movement, and Hero pokes past the edge by one step for as long as the key is held.
-15. With several Goblins, If Goblin.health < 1 asks each one. The blocks after true change only those that answered true, and the ones after false only the others.
-16. A list opens on what is chosen now, and a field is only followed by the next one when that still has to be chosen. In If, typing a comparison such as >= chooses it, and a number after it goes to the value. Clicking a value selects all of it. What can't be kept stays in red while the block is open, and Escape brings the old value back.
-17. The small button beside + moves logic to a tab of its own, named after the scene, and back under it. Open logic is also in the right button's menu of a scene and of its tab. Play works there, and a game goes on between a scene's two tabs.
-18. In Actors, + offers Camera. Drag it into the scene: it stays above what it lands on and looks at the middle of everything. Selected, it shows the edges of what it sees, and a small picture in the corner. Its lever works as a light's does, and the picture follows. The camera stays level, so pulled over the top it turns around instead of ending upside down. Moving the camera keeps its direction. In Vision, Flat changes between perspective, with FOV, and a flat picture, with its Height in meters.
-19. Editor and Game, beside 2D and 3D, choose between your view and what the camera sees, while editing and while playing. Turning, moving or zooming in Game goes on in Editor from there, and the camera stays. Play starts in Game, where the mouse and the keys belong to the game and nothing moves the view, and Stop goes back to what you saw before. With several cameras, the first one placed is the game's.
-20. To follow Hero, make a box named Camera and drag it to the end of Step, with Set Camera.position.x to Hero.position.x, then the same for z, then Add 6 to Camera.position.z. At the start of Step it would always be one step late.
-21. Pause with F8. F9 goes back a step and F10 goes on, and holding either one repeats it. Values, Stage, the blocks that light up and the number are all from that step. After going back the number says 7 / 12: the next steps only repeat the keys they had, up to 12. Hold other keys and the 12 is crossed out, because the next step starts something new from 7. Continue does too. It goes back ten seconds at most. Change a block after going back, and the same keys show what it would have done.
-22. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
+5. During Play, Vision shows the selected Actor's values as they change. Stop puts them back.
+6. The boxes belong to the project, so another scene's Step can have the same ones. Changing a box changes it everywhere. One that this scene's Step doesn't have is faded and doesn't run. Right click a line of the Step to take it out.
+7. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
+
+**Editing logic, for boxes, blocks and lines**
+
+1. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Click a line to select it. Delete removes what is selected, and a block takes its lines along. Ctrl D copies a block with everything after it, or a whole box. The right button offers the same on a block, a box, a line or empty space. It also works on what Project lists, on tabs and on Actors in Stage. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
+2. Drag blocks and boxes by themselves. The small number on a block is its place in the box: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
+3. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
+4. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.
+5. In an open block, choosing a path goes on to the next field, and Tab and Shift+Tab go through its fields. Blocks and boxes never cover each other. When one grows, the blocks beside it move to the right, and never up or down, because height is their order. Boxes move right or down. Dropping one on another puts it in the nearest free place, which an outline shows before. Places that were only pushed aside are kept the next time something there is moved.
+6. A list opens on what is chosen now, and a field is only followed by the next one when that still has to be chosen. In If, typing a comparison such as >= chooses it, and a number after it goes to the value. Clicking a value selects all of it. What can't be kept stays in red while the block is open, and Escape brings the old value back.
+7. The small button beside + moves logic to a tab of its own, named after the scene, and back under it. Open logic is also in the right button's menu of a scene and of its tab. Play works there, and a game goes on between a scene's two tabs.
+
+**Variables, calculations and If**
+
+1. Select the main Hero in Actors. Under Actor in Vision, + adds a number, a boolean or a string. Type its name, Enter, and its starting value. Every placed Hero has its own, with the usual dot when it differs. Pointing at the dot or the value shows the main one's. All of this works from a placed Hero too, where the heading is Instance. Adding, naming and removing there is for every Hero, as + and × say when pointed at. The right button on the name or × deletes it, and a new name is followed everywhere.
+2. Every value takes a small calculation, typed as it is: Floor.size.width / 2, Hero.going * 0.05, -(Hero.position.x + 1). It has numbers, paths, + - * / and parentheses. Clicking a path in it opens the list of that part, and the arrow puts a new path where the caret is. What is wrong turns red, and pointing at it says why. In Play, a block whose value can't be worked out, such as a division by 0, changes nothing and turns red, with the reason. Set gives a value: a number, a boolean, a string, or another value. A block that changes several Heroes and reads Hero.going uses each one's own.
+3. If asks a question, such as Hero.position.x > 2, and has two exits: true and false. Pull a line from either, or from both. With a boolean the path is the whole question. To stop Hero at the floor's edge, make a box named Edges after Movement in the Step, with If Hero.position.x > 2, and from true, Set Hero.position.x to 2. Do the same for the other sides. Drag Edges above Movement, and Hero pokes past the edge by one step for as long as the key is held.
+4. With several Goblins, If Goblin.health < 1 asks each one. The blocks after true change only those that answered true, and the ones after false only the others.
+
+**The camera**
+
+1. In Actors, + offers Camera. Drag it into the scene: it stays above what it lands on and looks at the middle of everything. Selected, it shows the edges of what it sees, and a small picture in the corner. Its lever works as a light's does, and the picture follows. The camera stays level, so pulled over the top it turns around instead of ending upside down. Moving the camera keeps its direction. In Vision, Flat changes between perspective, with FOV, and a flat picture, with its Height in meters.
+2. Editor and Game, beside 2D and 3D, choose between your view and what the camera sees, while editing and while playing. Turning, moving or zooming in Game goes on in Editor from there, and the camera stays. Play starts in Game, where the mouse and the keys belong to the game and nothing moves the view, and Stop goes back to what you saw before. With several cameras, the first one placed is the game's.
+3. To follow Hero, make a box named Camera and drag it to the end of Step, with Set Camera.position.x to Hero.position.x, then the same for z, then Add 6 to Camera.position.z. At the start of Step it would always be one step late.
+
+**Pause, next step and step back**
+
+1. Pause with F8. F9 goes back a step and F10 goes on, and holding either one repeats it. Values, Stage, the blocks that light up and the number are all from that step. After going back the number says 7 / 12: the next steps only repeat the keys they had, up to 12. Hold other keys and the 12 is crossed out, because the next step starts something new from 7. Continue does too. It goes back ten seconds at most. Change a block after going back, and the same keys show what it would have done.
 
 ## Project folder
 
@@ -271,7 +283,7 @@ logic.json           the boxes, which every scene can use
 
 ## The loading log
 
-- One line per real step, in the order it happens: project.json, each scene, each Actor followed by its model if no earlier Actor used it, then preparing for drawing. Each line starts with the local time at which its step started.
+- One line per real step, in the order it happens: project.json, logic.json, each scene, each Actor followed by its model if no earlier Actor used it, then preparing for drawing. Each line starts with the local time at which its step started.
 - A bar only fills by what is known. GitHub Pages compresses files, so their size can't be compared with what arrives. A .glb file says its own length, so models still show a percentage. A .json file goes from loading to done.
 - Nothing is slowed down to be seen. A small project takes a blink.
 - The log is drawn by the Stage's renderer. `draw.page(marks)` in render.js takes text and boxes in pixels. text.js draws them through any matrix, so Scenes can use it later. There is no text Actor yet, and text only runs from left to right.
@@ -339,9 +351,9 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 ## Release checks
 
-1. Run `git diff --check`, and `node --check` on each script in docs/.
+1. Run `git diff --check`, `node --check` on each script in docs/, and `node tests/same-game.js`.
 2. Follow the steps above and the [lobby walkthrough](design/lobby.md#walkthrough) at desktop and phone widths.
-3. For a UI release, raise the patch version in the header and in every `?v=` in index.html and lobby.js. Project files have no version because the loader always asks for the latest. Documentation-only changes leave it alone. Use relative asset paths.
+3. For a UI release, raise the patch version in the header and in every `?v=` in index.html and lobby.js, and in [Where things stand](#where-things-stand). Project files have no version because the loader always asks for the latest. Documentation-only changes leave it alone. Use relative asset paths.
 4. Open pages find a new version by reading the header's version in index.html, so keep `id="version"` and the plain number there.
 5. After Pages deploys, check the header version on the live site.
 

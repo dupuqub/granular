@@ -4,6 +4,7 @@ This is the home for decisions and open questions about the engine. The needs be
 
 ## Goals
 
+- **Deterministic.** The same start and the same inputs give the same game, every time. That is what makes the other goals possible, and it leads the motto: a deterministic, browser-first game engine. Control everything.
 - **Author control.** The author can see when each event in a step happens, which state is visible then, and what changes it. The author decides the order. No order is the correct one, and Granular never hides or imposes one.
 - **Player understanding.** Players who want to investigate a mechanic can tell what triggered during a step, and in what order.
 - **Comfort.** A developer returning after six months can find a rule, read its conditions and change it without tracing unrelated systems. Give performance concerns a concrete example before trading away clarity.
@@ -29,7 +30,7 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Shapes and materials come from a 3D file.** A main object points to a .glb file (glTF 2) in the project folder. Color belongs to the material inside it, not to the Actor. Primitives are the exception: they have no file, so each Actor chooses a color, in Granular's own color picker. Editors for shapes and materials may come later: start small to build big.
 - **Primitives have real sizes, not a scale.** A plane has width and height and stands upright. A box adds depth, a sphere has a radius, and a cylinder, cone or capsule has a radius and a height. Each Actor can have its own, in meters. Models from a file keep scale. They are chosen when making an Actor and are not in Assets: with no file behind them, that was only an extra step.
 - **A model is an asset, not an Actor.** Project has Assets (the .glb files, and only files), Actors (the main objects made with them, with starting values and, later, behaviors) and Scenes (the placed Actors). Assets are grouped by kind of file: Models today, and later Images, Sounds, Fonts and Data. Animations stay inside their model. One model can serve many Actors, and an Actor may have none. Assets is where an author checks what is inside a file. There is no Gallery: the name described nothing.
-- **The Project bar keeps two things apart: what the game is made of, and what is in the open scene.** PROJECT is one tree with Assets, Actors, Logic and Scenes. SCENE, below it, follows the tab in front. Tabs were dropped because they hid the lists from each other, and a fourth one, for Logic, didn't fit. The author's own folders and families have room in the tree, and are not built.
+- **The Project bar keeps two things apart: what the game is made of, and what is in the open scene.** PROJECT is one tree with Assets, Actors, Logic and Scenes. SCENE, below it, has what is placed in the scene of the tab in front. Tabs were dropped because they hid the lists from each other, and a fourth one, for Logic, didn't fit. The author's own folders and families have room in the tree, and are not built.
 - **A light is an Actor.** A sun, a bulb or a spot is made in Actors and dragged into a scene, so many placed lights can share one main light. A scene without lights shows plain colors, which suits 2D.
 - **Locking and hiding are for editing only.** A lock lets the pointer through, so a floor doesn't move by accident. A game still shows what is hidden in the editor.
 - **Where the author looks from isn't part of the project.** Each scene opens where it was last seen, and looking around is never an unsaved change.
@@ -66,6 +67,11 @@ Don't bring these back unless the owner asks.
 | Logic boxes in 3D | Flat is easier to read. The owner set it aside for now, not forever. |
 | Ready-made blocks such as Walks | Too specific. An author builds that from general blocks and names it. |
 | Values per second | A game runs in steps. |
+| A box named Run always | It hid which of two such boxes goes first. The Step is a list, in order. |
+| A field named Times | The owner typed Floor.size.width / 2 and expected it to work. Every value takes a calculation now. |
+| Yes and no, or text, for a variable | Programming has real words: boolean, string. |
+| A switch in Stage with every camera's name | Which camera a game uses is for logic. Stage only asks Editor or Game. |
+| A camera's ring that aims at what is under the pointer | It jumped between near and far things. It is a lever now. |
 | Separate fields for who and which value | One path, such as Hero.position.x, says both. |
 | Opening projects made before v0.0.76 | Nothing worth keeping was made with them. |
 
@@ -77,9 +83,9 @@ Don't bring these back unless the owner asks.
 
 Decided, and built.
 
-- A game runs fixed steps, 60 a second unless the project says another number. When the computer is late the game slows down. It never skips a step or makes a bigger one.
-- Every amount is for one step: add 0.05 to Hero.position.x. So changing the number changes how fast everything goes, and nothing is converted. It is a choice to make early and leave.
-- Each scene has one Step: an ordered list of the boxes it runs. Nothing that repeats can be outside it, so there is one place to see what happens when. Drawing comes after its last line and never changes the game.
+- A game runs 60 fixed steps a second, unless the project says another number, and at most one for each drawn picture. A project that asks for more than 60 gets a few per picture. When the computer is late the game slows down. It never skips a step or makes a bigger one.
+- Every amount is for one step: add 0.05 to Hero.position.x. So changing the number of steps changes how fast everything goes, and nothing is converted. It is a choice to make early and leave.
+- Drawing comes after the last thing in a step, and never changes the game.
 
 Why: pictures per second belong to the screen, and change with the computer and the moment. If movement follows time, a hiccup of 0.3 seconds moves the player 0.9 m at once, perhaps past a wall that was never touched, and the moment that would explain it never existed. A step belongs to the game. It has the same size and the same order on every computer, so
 
@@ -91,12 +97,25 @@ The cost is a slower game on a slow computer, and that is the choice.
 
 ### The same start and the same keys give the same game
 
-Decided, and built.
+Decided, and built. This is what deterministic means in Granular's motto.
 
 - Nothing inside a step may read the clock, the pictures per second, `Math.random`, or whether a file has arrived. What comes from outside, such as the keys, is recorded as part of the step that reads it.
-- Chance always comes from a seed. The seed and how far its sequence has come are values of the game, so going back a step brings them back too. Nothing uses chance yet.
+- Chance always comes from a seed, never from random. The seed and how far its sequence has come are values of the game, so going back a step brings them back too. Nothing uses chance yet.
+- Pause, next step and step back rest on this. A paused game always stays on a finished step, and shows what ran and through which exit. It can go back for ten seconds. Going on repeats the keys each step had, and holding other keys, or continuing, starts a new future from there. Changing a block after going back shows what the same keys would have done.
+- Every step keeps its keys and the Actors' values. Whatever a game gets later, such as new Actors or chance, has to be kept with them.
 - `node tests/same-game.js` plays recorded keys twice, goes back and plays them again, and compares every value of every step.
 - Between different computers: + - * / and the rounding after each change are exact in the JavaScript standard, so they give the same everywhere. `Math.sin`, `Math.cos` and others like them may differ between browsers. Today only drawing uses them. A block that needs one needs Granular's own version. This comes from the standard, and was only run on Chrome and Node, which share an engine.
+
+### The Step is the order of everything
+
+Decided, and built.
+
+- Each scene has one Step: an ordered list that points to named boxes. It holds no logic of its own. Reading it from top to bottom tells the whole order of the game, and nothing that repeats can be outside it.
+- The author drags its lines into any order, and no order is the correct one. In the playground, Edges after Movement stops Hero at the floor's edge. Edges before Movement lets Hero go one step past it.
+- The project owns the boxes, so the Steps of several scenes can point to the same one. A box that the scene's Step doesn't point to looks faded and doesn't run.
+- Inside a box, height is the order: from top to bottom, then from left to right, and each line is followed to its end first. The number on each block shows it. So when blocks make room for each other they only move sideways.
+
+Why: it took the place of a box named Run always, which said nothing about which of two such boxes goes first. That hidden order is what Granular is against.
 
 ### General blocks only
 
@@ -104,6 +123,8 @@ Decided, and built that way.
 
 - Ask of every block: would it be just as useful in a completely different game? Add passes. Walks doesn't.
 - Walking is While held, joined to Add, with an amount and a path. The same Add works on any number of anything. The author may gather such blocks in a box and name it Movement. The engine has no such word.
+- **A block is something that happens, and a field is a value.** Only blocks change the game. Half of the floor's width doesn't happen, it just is, so it is typed in a field: Floor.size.width / 2. As blocks that one line would be three, and ten of those can't be read. An author who needs it in many places gives it a name, with Set and a variable.
+- Use the real words of programming: number, boolean, string, true, false. Never yes and no.
 
 Why: general pieces can be reused, a few of them go a long way, and nothing hides inside them.
 
@@ -112,12 +133,13 @@ Why: general pieces can be reused, a few of them go a long way, and nothing hide
 | | State |
 | --- | --- |
 | A flat, free space where boxes go anywhere, and hold blocks | Decided, built |
-| Lines connect them and say what comes next | Decided, built between blocks of one box. Lines between boxes aren't |
 | Every box has a name the author chooses | Decided, built |
-| A box has no kind. It runs because a Step lists it, and one that no Step lists doesn't run and looks faded | Decided, built. It took the place of a box named Run always, which said nothing about order |
+| Lines connect them and say what comes next | Decided, built between blocks of one box. Lines between boxes aren't |
+| Blocks and boxes never cover each other, land on a grid, and have widths in steps. A circle with a line is filled | Decided, built |
+| Logic opens under the picture or in a tab of its own. Sending it to a tab leaves the author in the scene | Decided, built |
+| The right button opens Granular's own menu everywhere but in text fields, with only what can be done there | Decided, built |
 | A box that runs once, such as one named Startup | Decided, not built |
 | Boxes that load files, and a box that waits for all of them. Any number of files and boxes can lead to one, and there can be many. A load that isn't connected to it doesn't hold the game back | Decided, not built |
-| The project has the boxes, and the Steps of several scenes can list the same one | Decided, built |
 | A connector accepts only one kind of thing, such as an Actor or a number, as in Blender | Decided, not built |
 
 Load, Wait for all and Run once may be all that a game needs besides the Step. This is how a start could look:
@@ -131,39 +153,53 @@ Load music  ── Run once "Play music"
 
 The game starts when the hero and the level are ready. The music joins whenever it arrives. The lines alone show what the game waits for, with no hidden setting.
 
-Proposed:
+Proposed, not built:
 
 - Boxes side by side work at the same time, and boxes joined by a line work in order, so nothing needs a switch between async and sync.
 - Anything that takes time is a box with a line for when it is done, and it never freezes the game. The same box can start in the middle of a game, such as loading a cave as the hero gets near.
-- A value or an Actor can also be dropped straight into a connector. Otherwise every number needs a line, and a big game becomes unreadable. Most lines then show only what happens next.
-- Built: a block folds to one line when it isn't being edited, logic opens under the picture, and where blocks stand gives the order of what no line connects, from top to bottom. The number on each block shows that order. Boxes and blocks snap to a grid, with Ctrl to place them freely. Lines meet the middle of a circle's edge, and a circle with a line is filled: both were the owner's wish. Widths grow in steps and can't be dragged, so similar blocks stay equal. A path is chosen in the owner's order: the thing, which one, the group, then the last part. Without an ID it means every one of that thing in the scene, later ones too, which the owner agreed to. The right button opens Granular's own menu everywhere but in text fields, as the owner asked.
-- A block that finds Actors by what they are like, such as the nearest Goblin, will be named Pick. The name is agreed and the block isn't built.
 
-### Values and paths
+### Paths and values
 
-- **Decided, built for Actors:** one path names a value, such as Hero.position.x. It is typed or chosen from a list.
-- **Decided, built for Actors:** the author adds variables to a main Actor, such as Hero.health, and every placed one has its own, as instance variables in Construct. Each is a number, a boolean or a string. The owner wants the real words, never yes and no. Vision's headings are Instance and Actor.
+Decided and built, unless a line says otherwise.
+
+- One path names a value, such as Floor.size.width. It is typed, or chosen one part at a time: the thing, which one, the group, then the last part.
+- Without an ID a path means every one of that thing in the scene, later ones too. With an ID, as in Goblin 12.position.x, it means only that one.
+- Every value takes a number, a path, or a small calculation with them: + - * / and parentheses. What is typed is never run as code. Functions such as min and max can come later.
+- The author adds variables to a main Actor, and every placed one has its own, as instance variables in Construct. Each is a number, a boolean or a string. Vision heads them Instance on a placed Actor and Actor on the main one. Adding, naming and removing is always for all of them.
+- Reading the keys into variables first, such as Hero.going, and moving by them in a later box is the owner's own way. Movement then doesn't know if it was a key, a gamepad or an enemy's own mind. It is supported and never required: a key that adds straight to a position uses the same blocks, with one box fewer.
+- A value that can't be worked out changes nothing, and its block turns red and says why. Dividing by 0 is such a case.
 - **Decided, not built:** the Game and each scene can hold values too, such as Game.coins or Village.goblinsLeft. Game isn't an Actor, because it has no place or size. Who holds a value also says how long it lives, which the word "global" doesn't.
-- **Decided, built:** Set gives a value and Add changes a number. Both take a number, a path, or a small calculation with them: + - * / and parentheses. The owner typed Floor.size.width / 2 and expected it to work. A separate field named Times is gone. Functions such as min and max can come later. What is typed is never run as code.
-- **Why both ways:** the owner's own way is that one box turns keys into variables, such as Hero.going, and another moves by them. Movement then doesn't know if it was a key, a gamepad or an enemy's own mind. A key that adds straight to a position uses the same blocks with one box fewer, and stays as easy. Granular has no word for either.
 - **Proposed, built:** when a block changes several Actors and reads a path to the same thing, each uses its own value. A path to another thing has to mean exactly one Actor. With several it is red and does nothing, because choosing one in silence would be a hidden order. All the results are worked out before any is written.
+- **Proposed, not built:** This, as in This.position.x, means whoever uses the box, so one Movement serves the hero and a goblin.
+
+### If and Pick
+
 - **Decided, built:** If has one question and two exits, true and false, like any other exit. Either can stay empty. It has a path, a comparison and a value, and a boolean needs only its path.
-- **Decided, built:** with a path that means several Actors, If asks each one, and what comes after an exit touches only those that answered that way. A path with an ID always means that one.
-- **Proposed, built:** every Actor is asked before anything after the If runs, and everything after true comes before anything after false. So what true does never changes who is false, and the numbers on the blocks are true. An If whose path reaches nothing, or whose value is unclear, leaves through neither exit. Pick can narrow the Actors the same way.
-- **Decided, built:** a value that can't be worked out changes nothing, and its block turns red and says why. Dividing by 0, and a path that means several Actors, are such cases.
-- **Decided, built:** blocks and boxes never cover each other. Pushing goes sideways for blocks, because their height is their order.
-- **Decided, built:** while a game plays through its camera, the mouse and the keys are the game's. Only Editor and Game change who is looking.
-- **Decided, built:** a game can pause and go on one step at a time, showing what ran and through which exit. It always stays on a finished step.
-- **Decided, built:** a paused game can go back a step, again and again, for ten seconds. Going on repeats the keys each step had, until the author holds others or continues. Every step keeps its keys and the Actors' values. Whatever a game gets later, such as new Actors or chance, has to be kept with them.
-- **Decided, built:** logic opens under the picture or in a tab of its own. Stage never has a scrollbar, and lists have one thin kind everywhere.
-- **Decided, built:** a camera is an Actor, like a light, so blocks move it and following someone is no feature of its own. Stage only asks whether the author looks as the editor or as the game. Which camera a game uses is for logic to change later. Now it is the first one placed.
-- **Planned, not built:** families and inheritance. A Goblin could be an Enemy and a Minion at once, get variables from both, and a path could start with a family. `sourcesOf` in references.js is the one place that says who an Actor gets values from, as a list, and `isOf` in logic.js says whether a name in a path means an Actor. Decided: an Actor can't get the same variable name twice. Joining a family that would bring one is blocked, with an offer to rename it right there, and the blocks that use it follow the new name. Still to decide: how picked Goblins count when a path after them says Enemies.
-- **Proposed:** This, as in This.position.x, means whoever uses the box, so one Movement serves the hero and a goblin.
+- **Decided, built:** with a path that means several Actors, If asks each one, and what comes after an exit touches only those that answered that way.
+- **Proposed, built:** every Actor is asked before anything after the If runs, and everything after true comes before anything after false. So what true does never changes who is false, and the numbers on the blocks are true. An If whose path reaches nothing, or whose value is unclear, leaves through neither exit.
+- **Decided, not built:** a block named Pick chooses some of a thing, and what comes after acts on those only. A grenade picks every Goblin within 3 m of it, then changes their health. It can narrow the Actors the same way If does.
+
+### The camera
+
+Decided and built, unless a line says otherwise.
+
+- A camera is an Actor, like a light, so blocks move it and following someone is no feature of its own. It is a box at the end of the Step. At the start, the camera would always be one step late.
+- Editor and Game, in Stage, only choose whose view the author sees. While a game plays in Game, the mouse and the keys belong to the game, and nothing but that switch wakes the editor's view.
+- The ring of a selected camera, sun or spot is a lever: it swings it in place, and nothing in the scene matters to it. It used to aim at whatever was under the pointer, so it jumped from a near thing to a far one.
+- There is one camera for now, the first one placed. **Decided, not built:** which camera a game uses changes from logic, when a game needs a second one.
+
+### Families
+
+Decided, and not built.
+
+- An Actor can be in many families. A Goblin could be an Enemy and a Minion at once, get variables from both, and a path could start with a family.
+- An Actor can't get the same variable name twice. Joining a family that would bring one is blocked, with an offer to rename it right there, and the blocks that use it follow the new name.
+- The code has room for it: `sourcesOf` in references.js is the one place that says who an Actor gets values from, as a list, and `isOf` in logic.js says whether a name in a path means an Actor.
+- Still to decide: how picked Goblins count when a path after them says Enemies.
 
 ### Later, all proposed
 
 - Stopping at a wall is a block of its own after Add, because Add only changes a number and goes through walls. That shows when it happens, and lets the author choose.
-- See which block changed something in a step.
 - Waits count steps, as amounts do.
 - After the pill that moves, which is built, the next pieces are that it stops at a box, jumps, and rides a moving box.
 
@@ -179,11 +215,11 @@ Which contact allows the jump, and when the wall affects the player, are choices
 
 ## Open questions
 
-1. How does an author read what happened in one step of a game that is paused?
-2. When a game has several scenes, which boxes run, and in what order among scenes and the Game?
-3. What can a player explore without becoming an author?
-4. Is a main object edited only on its own, or also from inside a scene with a clear warning?
-5. Is flattened collision set for a group, or carried by each actor?
-6. Is the [first file format](../HANDOFF.md#project-folder) right?
-7. What should Vision show for a scene or an actor, and what should Stage show for items that aren't drawn yet?
-8. Does where a block stands give a clear enough order, or should only lines give it?
+1. When a game has several scenes, which boxes run, and in what order among scenes and the Game?
+2. What can a player explore without becoming an author?
+3. Is a main object edited only on its own, or also from inside a scene with a clear warning?
+4. Is flattened collision set for a group, or carried by each actor?
+5. Is the [first file format](../HANDOFF.md#project-folder) right?
+6. What should Vision show for a scene or a box of logic? Today it is little more than the name.
+7. When the lever is pulled past the farthest it reaches, should it swing on to the other side, as it does now, or stop there?
+8. Should the tree group Actors by what they are made of, as Primitives, Lights and Models? They are one plain list now.
