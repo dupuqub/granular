@@ -1,6 +1,7 @@
 // Draws materials with WebGL 2. It knows their surface properties, pictures, lights and the camera.
 const materialAttributes = ['position', 'normal', 'tangent', 'vertexColor', 'uv0', 'uv1']
-const materialShadowUnit = 5
+const materialShadowUnit = 5 // And the next one, for points.
+const materialLightLimit = 16
 
 const materialVertex = `#version 300 es
   in vec3 position;
@@ -78,10 +79,12 @@ const materialFragment = `#version 300 es
   uniform vec4 lightBeam[16];
   uniform vec4 lightColor[16];
   uniform vec2 lightCone[16];
-  uniform sampler2DArrayShadow shadowMap;
-  uniform mat4 shadowMatrix[8];
-  uniform float shadowStep[8];
-  uniform float shadowPixel;
+  uniform sampler2DArrayShadow flatShadows;
+  uniform sampler2DArrayShadow cubeShadows;
+  uniform mat4 shadowMatrix[16];
+  uniform float shadowStep[16];
+  uniform vec4 shadowFace[16];
+  uniform vec2 shadowPixel;
   #endif
 
   out vec4 pixel;
@@ -179,18 +182,7 @@ const materialFragment = `#version 300 es
   }
 
   #ifdef WORLD_LIGHTS
-  float layerVisibility(int layer, vec3 surface) {
-    mat4 projection = shadowMatrix[layer];
-    vec4 clip = projection * vec4(world, 1.0);
-    if (clip.w <= 0.0) return 1.0;
-
-    // The samples below reach almost two texels away. Lift the point off its surface by as much as the surface
-    // can rise over that distance, or it shadows itself. The more it runs along the light's view, the more it rises.
-    // Perspective texels grow in world units with distance from the light.
-    vec3 across = normalize(vec3(projection[0][0], projection[1][0], projection[2][0]));
-    vec3 above = normalize(vec3(projection[0][1], projection[1][1], projection[2][1]));
-    float rise = 2.0 * (abs(dot(surface, across)) + abs(dot(surface, above)));
-    clip += projection * vec4(surface * (rise * shadowStep[layer] * clip.w), 0.0);
+  float mapVisibility(sampler2DArrayShadow map, int layer, vec4 clip, float texel) {
     if (clip.w <= 0.0) return 1.0;
     vec3 p = clip.xyz / clip.w * .5 + .5;
     if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
@@ -198,28 +190,56 @@ const materialFragment = `#version 300 es
     float sum = 0.0;
     for (int y = -1; y <= 1; ++y) {
       for (int x = -1; x <= 1; ++x) {
-        vec2 uv = p.xy + vec2(float(x), float(y)) * shadowPixel * .8;
+        vec2 uv = p.xy + vec2(float(x), float(y)) * texel * .8;
         float weight = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
-        sum += weight * textureGrad(shadowMap, vec4(uv, float(layer), p.z), vec2(0.0), vec2(0.0));
+        sum += weight * textureGrad(map, vec4(uv, float(layer), p.z), vec2(0.0), vec2(0.0));
       }
     }
     return sum / 16.0;
   }
 
-  float shadowVisibility(int layer, bool pointLight, vec3 l, vec3 n) {
-    vec3 surface = unitOr(facing, n);
-    if (dot(surface, l) < 0.0) surface = -surface;
-    if (!pointLight) return layerVisibility(layer, surface);
+  // The samples above reach almost two texels away. Lift the point off its surface by as much as the surface
+  // can rise over that distance, or it shadows itself. The more it runs along the light's view, the more it rises.
+  float shadowLift(vec3 surface, vec3 right, vec3 up) {
+    return 2.0 * (abs(dot(surface, right)) + abs(dot(surface, up)));
+  }
 
+  float flatVisibility(int layer, vec3 surface) {
+    mat4 projection = shadowMatrix[layer];
+    vec4 clip = projection * vec4(world, 1.0);
+    if (clip.w <= 0.0) return 1.0;
+
+    // Perspective texels grow in world units with distance from the light.
+    vec3 right = normalize(vec3(projection[0][0], projection[1][0], projection[2][0]));
+    vec3 up = normalize(vec3(projection[0][1], projection[1][1], projection[2][1]));
+    float lift = shadowLift(surface, right, up) * shadowStep[layer] * clip.w;
+    clip += projection * vec4(surface * lift, 0.0);
+    return mapVisibility(flatShadows, layer, clip, shadowPixel.x);
+  }
+
+  // The same projection as localShadowLayers in shadows.js, for one of a point's six faces.
+  float faceVisibility(int shadow, int side, vec3 forward, vec3 delta, vec3 surface) {
+    vec4 face = shadowFace[shadow];
+    vec3 right = abs(forward.y) < .99 ? vec3(-forward.z, 0.0, forward.x) : vec3(0.0, forward.z, -forward.y);
+    vec3 up = cross(right, forward);
+    vec3 p = delta + surface * (shadowLift(surface, right, up) * face.w * dot(forward, delta));
+    float depth = dot(forward, p);
+    vec4 clip = vec4(dot(right, p) * face.x, dot(up, p) * face.x, depth * face.y + face.z, depth);
+    return mapVisibility(cubeShadows, shadow * 6 + side, clip, shadowPixel.y);
+  }
+
+  float pointVisibility(int shadow, vec3 delta, vec3 surface) {
     // Blend only in the narrow overlap between faces, including at cube corners.
-    vec3 ray = -l;
-    vec3 size = abs(ray);
+    vec3 size = abs(delta);
     float largest = max(size.x, max(size.y, size.z));
-    vec3 weights = smoothstep(vec3(1.0 - 4.0 * shadowPixel), vec3(1.0), size / largest);
+    vec3 weights = smoothstep(vec3(1.0 - 4.0 * shadowPixel.y), vec3(1.0), size / largest);
     float sum = 0.0;
-    if (weights.x > 0.0) sum += weights.x * layerVisibility(layer + (ray.x > 0.0 ? 0 : 1), surface);
-    if (weights.y > 0.0) sum += weights.y * layerVisibility(layer + (ray.y > 0.0 ? 2 : 3), surface);
-    if (weights.z > 0.0) sum += weights.z * layerVisibility(layer + (ray.z > 0.0 ? 4 : 5), surface);
+    for (int i = 0; i < 3; ++i) {
+      if (weights[i] <= 0.0) continue;
+      vec3 forward = vec3(0.0);
+      forward[i] = delta[i] > 0.0 ? 1.0 : -1.0;
+      sum += weights[i] * faceVisibility(shadow, 2 * i + (delta[i] > 0.0 ? 0 : 1), forward, delta, surface);
+    }
     return sum / (weights.x + weights.y + weights.z);
   }
 
@@ -254,7 +274,12 @@ const materialFragment = `#version 300 es
       }
 
       if (dot(n, l) <= 0.0 || amount <= 0.0) continue;
-      if (power.w >= 0.0) amount *= shadowVisibility(int(power.w), origin.w == 1.0, l, n);
+      if (power.w >= 0.0) {
+        vec3 surface = unitOr(facing, n);
+        if (dot(surface, l) < 0.0) surface = -surface;
+        int shadow = int(power.w);
+        amount *= origin.w == 1.0 ? pointVisibility(shadow, world - origin.xyz, surface) : flatVisibility(shadow, surface);
+      }
       direct += reflectedLight(n, v, l, power.rgb * amount, diffuse, f0, rough, regain);
     }
     return direct;
@@ -450,7 +475,7 @@ function createMaterialDrawing(gl, worldLights = false) {
   if (worldLights) {
     fragment = fragment.replace('#version 300 es', '#version 300 es\n#define WORLD_LIGHTS')
     names.push('ambient', 'lightCount', 'lightOrigin', 'lightBeam', 'lightColor', 'lightCone',
-      'shadowMap', 'shadowMatrix', 'shadowStep', 'shadowPixel')
+      'flatShadows', 'cubeShadows', 'shadowMatrix', 'shadowStep', 'shadowFace', 'shadowPixel')
   }
   const { program, uniforms } = createMaterialProgram(gl, materialVertex, fragment, names)
   const fields = [
@@ -465,14 +490,15 @@ function createMaterialDrawing(gl, worldLights = false) {
   const bound = new Array(fields.length)
   const black = [0, 0, 0]
   let textured = false
-  let shadowTexture = null
+  let shadowMaps = []
 
-  const origins = worldLights && new Float32Array(16 * 4)
-  const beams = worldLights && new Float32Array(16 * 4)
-  const colors = worldLights && new Float32Array(16 * 4)
-  const cones = worldLights && new Float32Array(16 * 2)
+  const origins = worldLights && new Float32Array(materialLightLimit * 4)
+  const beams = worldLights && new Float32Array(materialLightLimit * 4)
+  const colors = worldLights && new Float32Array(materialLightLimit * 4)
+  const cones = worldLights && new Float32Array(materialLightLimit * 2)
   if (worldLights) {
-    gl.uniform1i(uniforms.shadowMap, materialShadowUnit)
+    gl.uniform1i(uniforms.flatShadows, materialShadowUnit)
+    gl.uniform1i(uniforms.cubeShadows, materialShadowUnit + 1)
     gl.uniformMatrix3fv(uniforms.studio, false, [1, 0, 0, 0, 1, 0, 0, 0, 1])
   }
 
@@ -492,9 +518,9 @@ function createMaterialDrawing(gl, worldLights = false) {
   // Other programs can change any of the texture bindings.
   function resume() {
     gl.useProgram(program)
-    if (worldLights) {
-      gl.activeTexture(gl.TEXTURE0 + materialShadowUnit)
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, shadowTexture)
+    for (const { unit, texture } of shadowMaps) {
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture)
     }
     bound.fill(null)
     textured = true
@@ -510,7 +536,7 @@ function createMaterialDrawing(gl, worldLights = false) {
       beams.set(light.direction, j)
       beams[j + 3] = light.range
       colors.set(light.color, j)
-      colors[j + 3] = light.layer
+      colors[j + 3] = light.shadow
       cones[2 * i] = light.outer
       cones[2 * i + 1] = light.inner
     }
@@ -522,11 +548,12 @@ function createMaterialDrawing(gl, worldLights = false) {
     gl.uniform2fv(uniforms.lightCone, cones)
     gl.uniformMatrix4fv(uniforms.shadowMatrix, false, shadows.matrices)
     gl.uniform1fv(uniforms.shadowStep, shadows.steps)
-    gl.uniform1f(uniforms.shadowPixel, shadows.pixel)
+    gl.uniform4fv(uniforms.shadowFace, shadows.faces)
+    gl.uniform2f(uniforms.shadowPixel, 1 / shadows.flat.size, 1 / shadows.cube.size)
   }
 
   function begin(camera, matrix, light, shadows) {
-    if (worldLights) shadowTexture = shadows.texture
+    if (worldLights) shadowMaps = [shadows.flat, shadows.cube]
     resume()
     gl.uniformMatrix4fv(uniforms.camera, false, matrix)
     gl.uniform4f(uniforms.viewer, ...(camera.eye || camera.near), camera.eye ? 1 : 0)
