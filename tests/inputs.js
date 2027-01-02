@@ -5,7 +5,7 @@ const assert = require('node:assert/strict')
 const read = file => fs.readFileSync(__dirname + '/../docs/' + file, 'utf8')
 const code = ['storage','shape','primitives','lights','cameras','project','references','math','logic','play','history']
   .map(name => read(name + '.js')).join('\n')
-const demo = read('playground.html').split('<script>')[1].split('</script>')[0]
+const demo = read('playground.js')
 const handlers = {}
 const window = {addEventListener(name, fn) { handlers[name] = fn }}
 const document = {querySelector() { return {} }}
@@ -53,10 +53,28 @@ const run = `
   dispatch('KeyD')
   playing.next()
   assert.equal(ids(),'13,14,15,16,17,18')
-  pick.amount = 3
+  pick.amount = {main:'hero',value:'reach'}
   handlers.blur()
   console.log('ok    Pick boundary, Destroy, replay, new branch, disconnected and empty selections')
   stopGame()
+  startGame(scene,()=>{})
+  playing.pause(true)
+  dispatch('KeyE')
+  playing.next()
+  assert.equal(ids(true),'13,14,15,16,17,18')
+  dispatch('KeyX')
+  playing.next()
+  assert.equal(ids(),'13,14,15,16,17,18')
+  handlers.blur()
+  playing.next()
+  dispatch('KeyX')
+  playing.next()
+  assert.equal(ids(),'13,14,15')
+  playing.back()
+  assert.equal(ids(),'13,14,15,16,17,18')
+  handlers.blur()
+  stopGame()
+  console.log('ok    expanded radius and inverted selection')
   const inputs = project.logic.find(b => b.name === 'Space')
   const press = inputs.blocks.find(b => b.kind === 'pressed')
   const release = inputs.blocks.find(b => b.kind === 'released')
@@ -67,7 +85,7 @@ const run = `
   coinBlocks().find(b => b.kind === 'destroy').subject = 'hero'
   recordStep(scene)
   moveInHistory(-1)
-  assert.equal(coinBlocks().find(b => b.kind === 'pick').amount,3)
+  assert.equal(coinBlocks().find(b => b.kind === 'pick').amount.value,'reach')
   assert.equal(coinBlocks().find(b => b.kind === 'destroy').subject,'coin')
   moveInHistory(1)
   assert.equal(coinBlocks().find(b => b.kind === 'pick').amount,7)

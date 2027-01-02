@@ -1047,3 +1047,17 @@ try {
 } catch {}
 window.addEventListener('resize', fitWorkspace)
 fitWorkspace()
+
+// Temporary Astra demo. Open a fresh in-memory project through the regular loader.
+if (new URLSearchParams(location.search).get('demo') === 'range') {
+  const demo = document.createElement('script')
+  demo.src = 'playground.js'
+  demo.onload = async () => {
+    if (project || loading) return
+    await openProject(folderOf(playground()))
+    if (!project || project.name !== 'Astra range') return
+    openItem(firstSceneOf(project))
+    play()
+  }
+  document.head.append(demo)
+}
