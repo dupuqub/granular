@@ -29,6 +29,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   let room = null // What an open block takes beyond its folded size, and where that starts.
   let moving = false // A box, a block or the Step. Then nothing makes room.
   let spots = new Map() // Where each box, each block and 'step' is without covering another. It is often where the author put it.
+  let widths = new Map() // How wide each folded block is drawn: as the widest in its column.
   let held = null // What is being moved, where the pointer has it: { id, x, y }. Its spot is where it would land.
   let fieldUsed = -1 // The open block's field that had the keyboard last.
   let dropped = { until: 0 }
@@ -466,8 +467,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       node.classList.add('folding')
       const folded = toStep(node.offsetWidth, widthStep)
       node.classList.remove('folding')
-      nodes.get(item.id).folded = folded
-      node.style.width = `${toStep(node.offsetWidth, widthStep)}px`
+      const entry = nodes.get(item.id)
+      entry.folded = folded
+      // Its column keeps the width it had when it was opened, so nothing there jumps while it is typed in.
+      if (picked !== item.id || !entry.settled) entry.settled = folded
+      entry.open = toStep(node.offsetWidth, widthStep)
     }
   }
 
@@ -476,7 +480,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   const idOf = item => item.id || 'step'
   const gap = 2 * logicCell // Enough to see a line between two blocks.
   const toGrid = value => toStep(value, logicCell)
-  const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: nodes.get(block.id).folded, height: heightOf(block) })
+  const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: held?.id === block.id ? nodes.get(block.id).folded : widths.get(block.id), height: heightOf(block) })
   function boxRect(box) {
     const { x, y } = spots.get(idOf(box)) || box
     if (box === step) return { id: 'step', x, y, width: stepParts.node.offsetWidth, height: stepParts.node.offsetHeight }
@@ -485,7 +489,17 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   }
   function findSpots() {
     spots = new Map()
-    for (const box of shown) for (const [id, spot] of pushAside(box.blocks.map(blockRect), gap, toGrid)) spots.set(id, spot)
+    const drawn = new Map()
+    for (const box of shown) {
+      // While something is moved, every width stays as it was. Columns settle when it is put down.
+      const rects = box.blocks.map(block => moving ? blockRect(block) : { ...blockRect(block), width: nodes.get(block.id).folded, settled: nodes.get(block.id).settled })
+      for (const [id, { x, y, width }] of pushAside(rects, gap, toGrid)) {
+        spots.set(id, { x, y })
+        drawn.set(id, width)
+      }
+    }
+    widths = drawn
+    for (const [id, width] of widths) nodes.get(id).node.style.width = `${Math.max(width, nodes.get(id).open)}px`
     for (const [id, spot] of pushApart([step, ...shown].map(boxRect), logicCell, gap, toGrid)) spots.set(id, spot)
   }
   // Keeps what is on screen, in a copy: the blocks of one box, or the boxes and the Step.
@@ -511,19 +525,20 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     for (const block of box.blocks) {
       const { x, y } = folded ? spots.get(block.id) : blockAt(block, box)
       const entry = nodes.get(block.id)
-      width = Math.max(width, x + (folded ? entry.folded : entry.node.offsetWidth) + edge)
+      width = Math.max(width, x + (folded ? widths.get(block.id) : entry.node.offsetWidth) + edge)
       height = Math.max(height, y + (folded ? heightOf(block) : entry.node.offsetHeight) + edge)
       if (folded || held?.id !== block.id) continue
       // Where it would land is inside too.
-      width = Math.max(width, spots.get(block.id).x + entry.folded + edge)
+      width = Math.max(width, spots.get(block.id).x + widths.get(block.id) + edge)
       height = Math.max(height, spots.get(block.id).y + heightOf(block) + edge)
     }
     return [toStep(width, logicCell), toStep(height, logicCell)]
   }
   function makeRoom() {
     room = null
-    const { item, box, node, folded } = nodes.get(picked) || {}
+    const { item, box, node } = nodes.get(picked) || {}
     if (!item || item === box || moving) return
+    const folded = widths.get(item.id)
     const [width, height] = bodySize(box, true)
     const [at, corner] = [spots.get(item.id), spots.get(box.id)]
     const none = [Infinity, 0]

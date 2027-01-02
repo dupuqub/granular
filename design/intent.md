@@ -136,7 +136,7 @@ Why: general pieces can be reused, a few of them go a long way, and nothing hide
 | A flat, free space where boxes go anywhere, and hold blocks | Decided, built |
 | Every box has a name the author chooses | Decided, built |
 | Lines connect them and say what comes next | Decided, built between blocks of one box. Lines between boxes aren't |
-| Blocks and boxes never cover each other, land on a grid, and have widths in steps. A circle with a line is filled | Decided, built |
+| Blocks and boxes never cover each other, land on a grid, and have widths in steps. Blocks in a column are as wide as the widest of them. A circle with a line is filled | Decided, built |
 | Logic opens under the picture or in a tab of its own. Sending it to a tab leaves the author in the scene | Decided, built |
 | The right button opens Granular's own menu everywhere but in text fields, with only what can be done there | Decided, built |
 | A box that runs once, such as one named Startup | Decided, not built |

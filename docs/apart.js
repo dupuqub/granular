@@ -2,14 +2,25 @@
 // Where they end up is only worked out to show them, so one that gets smaller again lets the others go back.
 
 // Sideways only, for blocks: their height is the order they run in, and so is left to right at the same height.
-// From left to right, each goes to the right of everything before it that is at its height. Returns places by ID.
+// From left to right, each goes to the right of everything before it that is at its height. The ones that land at the same x
+// are a column, drawn as wide as the widest of what they count with, which is settled. Returns places and widths by ID.
 function pushAside(items, gap, toGrid) {
+  const level = (one, other) => one.y < other.y + other.height && other.y < one.y + one.height
+  let left = [...items].sort((a, b) => a.x - b.x || a.y - b.y)
   const done = []
-  for (const item of [...items].sort((a, b) => a.x - b.x || a.y - b.y)) {
-    const least = Math.max(...done.filter(other => item.y < other.y + other.height && other.y < item.y + item.height).map(other => other.x + other.width + gap))
-    done.push(item.x >= least ? item : { ...item, x: toGrid(least) })
+  while (left.length) {
+    // The ones with nothing at their height still to be placed before them. The leftmost of these make the next column.
+    const ready = left.filter((item, i) => !left.slice(0, i).some(other => level(item, other))).map(item => {
+      const least = Math.max(...done.filter(other => level(item, other)).map(other => other.x + other.width + gap))
+      return item.x >= least ? item : { ...item, x: toGrid(least) }
+    })
+    const x = Math.min(...ready.map(item => item.x))
+    const column = ready.filter(item => item.x === x)
+    const wide = Math.max(0, ...column.map(item => item.settled || 0))
+    done.push(...column.map(item => ({ ...item, width: Math.max(item.width, wide) })))
+    left = left.filter(item => !column.some(other => other.id === item.id))
   }
-  return new Map(done.map(({ id, x, y }) => [id, { x, y }]))
+  return new Map(done.map(({ id, x, y, width }) => [id, { x, y, width }]))
 }
 
 const coversOther = (item, others, gapX, gapY = 0) => others.find(other =>
