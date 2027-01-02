@@ -131,11 +131,11 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     const parts = marked && !pointing && !marked.actor.locked ? arrowParts(marked, camera, hot) : []
     frame = { camera, outlined: marked, parts }
 
+    drawArrows(context, parts) // Under the signs, so they never hide the icon of what they move.
     if (showsSigns()) {
       drawCameras(context, camera, shown, outlined, hot)
       drawLights(context, camera, shown, outlined, hot)
     }
-    drawArrows(context, parts)
     if (looking) drawLittle(context, little, width, height)
     axes.draw(camera)
 
