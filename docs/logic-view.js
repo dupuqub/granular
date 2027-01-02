@@ -13,7 +13,6 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   const widthStep = 6 * logicCell // Blocks are this wide or a multiple of it, so similar ones are equal.
   const reach = 3.5 // From a circle's center to where a line meets its edge.
   const toStep = (size, step) => Math.ceil(size / step) * step
-  const measuring = document.createElement('canvas').getContext('2d')
   let shown = null // The boxes on screen. During a drag they are a copy, and so is the Step.
   let step = null
   let stepParts = null // { node, list, rows by box ID }
@@ -27,7 +26,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   let fitted = false
   let pressedOn = null
 
-  const names = () => JSON.stringify([project.stepsPerSecond].concat(scene.actors.map(actor => [actor.placedId, actor.main, nameOf(actor), (mainOf(actor) || actor).file]).concat(projectItems.filter(item => item.id).map(main => [main.id, main.name]))))
+  const names = () => JSON.stringify([project.stepsPerSecond].concat(scene.actors.map(actor => [actor.placedId, actor.main, nameOf(actor), (mainOf(actor) || actor).file]).concat(projectItems.filter(item => item.id).map(main => [main.id, main.name, ...Object.keys(main.values).filter(isVariable).map(key => [key, typeof main.values[key]])]))))
 
   // An edit works on a copy of the boxes and one of the Step, which then take their places.
   function edit(work, redraw = true) {
@@ -177,26 +176,122 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     const { name } = blockKinds[block.kind]
     // An open block keeps these, unseen, so opening one never changes its width.
     const said = element('span', '')
+    // A path that reaches nothing here is red. Own is the main Actor whose values a block changes, when it reads the path.
+    function sayPath(path, own) {
+      const from = own === undefined ? meantBy(path, scene.actors) : [readFrom(path, { main: own }, scene.actors)]
+      const found = from.some(actor => actor && (actor.values ? Object.hasOwn(valuesOf(actor), path.value) : typeOfPath(path)))
+      return chip(pathOf(path), found ? '' : 'gone')
+    }
+    function sayValue(value, target) {
+      if (!isPath(value)) return [chip(sayLiteral(value))]
+      return [sayPath(value, mainIdOf(target) || null), ...value.times === 1 ? [] : ['×', chip(value.times)]]
+    }
+    const now = () => nodes.get(block.id).item
+    const fields = [] // Each one shows what the block says now.
     function label() {
-      const { key, amount, target } = nodes.get(block.id).item
-      const gone = target && !scene.actors.some(actor => target.main ? actor.main === target.main : actor.placedId === target.actor)
+      const { key, amount, target, value } = now()
+      const aim = target ? sayPath(target) : chip('…')
       if (block.kind === 'held') said.replaceChildren(chip(keyLabel(key)))
-      if (block.kind === 'add') said.replaceChildren(chip(amount), 'to', chip(target ? pathOf(target) : '…', gone ? 'gone' : ''))
+      if (block.kind === 'add') said.replaceChildren(...sayValue(amount, target), 'to', aim)
+      if (block.kind === 'set') said.replaceChildren(aim, 'to', ...sayValue(value, target))
+      for (const show of fields) show()
     }
     nodes.set(block.id, { item: block, box, node, number, label, ports: [before, after] })
     label()
     line.append(number, name, said)
     node.append(before, line, after)
     if (open && block.kind === 'held') node.append(field('Key', keyField(block)))
-    if (open && block.kind === 'add') node.append(field('Amount', amountField(block)), field('To', pathField(block)))
+    if (open && block.kind === 'add') node.append(...valueFields('Amount', 'amount'), targetField('To'))
+    if (open && block.kind === 'set') node.append(targetField('Set'), ...valueFields('To', 'value'))
     return node
+
+    function change(work) {
+      edit(logic => work(findIn(logic, block.id)), false)
+    }
+    function pathField(name, more) {
+      return createPathField(scene, {
+        pointed,
+        grew() {
+          measure() // The block grows with the path.
+          place()
+        },
+        done: () => root.focus({ preventScroll: true }), // So Delete is the block's again.
+        zoom: () => view.zoom,
+        alive: () => !!nodes.get(block.id)?.node.contains(node.querySelector(`[aria-label="${name}"]`)),
+        ...more
+      })
+    }
+    function targetField(name) {
+      const { input, sync } = pathField(name, {
+        current: () => now().target,
+        keep: target => change(block => {
+          block.target = target
+          // Another kind of value can't take what was there.
+          const type = target && typeOfPath(target)
+          if (block.kind === 'set' && type && type !== typeRead(block.value)) block.value = freshValues[type]
+        })
+      })
+      fields.push(sync)
+      return field(name, input)
+    }
+
+    // Typed as it is, or a path whose value is read in every step, which a number can multiply.
+    function valueFields(name, key) {
+      const type = () => block.kind === 'set' && now().target && typeOfPath(now().target) || typeRead(now()[key])
+      const { input, sync, openList } = pathField(name, {
+        current: () => now()[key],
+        keep: value => change(block => { block[key] = isPath(value) ? { ...value, times: block[key].times ?? 1 } : value }),
+        limits: () => ({ type: type(), reader: mainIdOf(now().target) || null }),
+        literals: {
+          say: sayLiteral,
+          read(text) {
+            if (type() === 'string') return text
+            if (type() === 'boolean') return { yes: true, no: false }[text.trim().toLowerCase()]
+            return text.trim() && Number.isFinite(Number(text)) ? Number(text) : undefined
+          },
+          options: () => type() === 'boolean' ? ['yes', 'no'] : []
+        }
+      })
+      const more = element('button', '')
+      more.className = 'logic-read'
+      more.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'
+      more.title = 'Read a value'
+      more.tabIndex = -1 // The arrow down does the same, and Tab goes from the amount to the path.
+      more.setAttribute('aria-label', more.title)
+      more.onpointerdown = event => event.preventDefault()
+      more.onclick = event => {
+        event.preventDefault()
+        openList()
+      }
+
+      const times = document.createElement('input')
+      times.type = 'number'
+      times.step = 'any'
+      times.onchange = () => {
+        if (times.value && times.validity.valid) change(block => { block[key].times = Number(times.value) })
+        times.value = now()[key].times
+      }
+      const timesRow = field('Times', times)
+      function show() {
+        sync()
+        const value = now()[key]
+        timesRow.hidden = !isPath(value) || type() !== 'number'
+        if (isPath(value)) times.value = value.times
+      }
+      show()
+      fields.push(show)
+      return [field(name, input, more), timesRow]
+    }
   }
 
-  function field(name, control) {
+  const sayLiteral = value => typeof value === 'boolean' ? value ? 'yes' : 'no' : String(value)
+  const typeRead = value => isPath(value) ? typeOfPath(value) || 'number' : typeof value
+
+  function field(name, control, ...more) {
     const row = element('label', '')
     row.className = 'logic-field'
     control.setAttribute('aria-label', name)
-    row.append(element('span', name), control)
+    row.append(element('span', name), control, ...more)
     return row
   }
 
@@ -227,219 +322,6 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       button.addEventListener('blur', stopWaiting, { signal: stop.signal })
     }
     return button
-  }
-
-  function amountField(block) {
-    const input = document.createElement('input')
-    input.type = 'number'
-    input.step = 'any'
-    input.value = block.amount
-    input.onchange = () => {
-      if (input.value && input.validity.valid) edit(logic => { findIn(logic, block.id).amount = Number(input.value) }, false)
-      input.value = nodes.get(block.id).item.amount
-    }
-    return input
-  }
-
-  // One part at a time. The part under the pointer, or the next one to choose, has its own short list. Typing narrows that list.
-  // The scene's logic only changes when the path is whole.
-  function pathField(block) {
-    const input = document.createElement('input')
-    input.spellcheck = false
-    input.autocomplete = 'off'
-    input.placeholder = 'Actor.position.x'
-    const before = { name: '', id: ' ', group: '.', part: '.' }
-    const plain = text => text.trim().toLowerCase()
-    let wanted // What each part should be: { name, id, group, part }. It may not be possible yet, or any more.
-    let steps
-    let at // The part being changed. Its text is between head and tail.
-    let head
-    let tail
-    let opened // What the field said then.
-    let options = [] // What the list shows, and which one Enter takes.
-    let buttons = []
-    let marked = -1
-
-    const current = () => nodes.get(block.id).item.target
-    const typed = () => input.value.slice(head.length, input.value.length - tail.length)
-    const close = () => find('#choices').hidePopover()
-
-    // All is never written: a path without an ID means every one. One that has a name of its own goes by that.
-    function written({ kind, chosen }) {
-      const { actor } = pathSteps(scene, wanted)
-      return kind === 'id' && chosen === everyOne ? '' : kind === 'name' && chosen && actor ? nameOf(actor) : chosen || ''
-    }
-    function labelOf(option) {
-      const own = steps[at].kind === 'id' && scene.actors.find(actor => String(actor.placedId) === option)?.name
-      return own ? `${option} ${own}` : option
-    }
-
-    // Shows the path with one of its parts ready to change. Parts after one that is still missing stay in sight.
-    function goTo(index) {
-      steps = pathSteps(scene, wanted).steps
-      at = Math.min(index, steps.length - 1)
-      const { kind } = steps[at]
-      const text = written(steps[at])
-      const join = list => list.map(([kind, text]) => before[kind] + text).join('')
-      const known = list => list.filter(written).map(step => [step.kind, written(step)])
-      const kept = ['group', 'part'].filter(name => wanted[name]).map(name => [name, wanted[name]])
-      head = join(known(steps.slice(0, at))) + before[kind]
-      tail = steps[at].chosen ? join(known(steps.slice(at + 1))) : kind === 'name' || kind === 'id' ? join(kept) : ''
-      input.value = head + (text || (kind === 'name' && wanted.name) || '') + tail
-      opened = input.value
-      input.style.minWidth = `calc(${Math.max(opened.length, input.placeholder.length) + 1}ch + 16px)`
-      if (!input.isConnected) return
-      measure() // The block grows with the path.
-      place()
-    }
-
-    function startOver() {
-      const target = current()
-      wanted = target ? partsOf(target) : {}
-      goTo(Infinity)
-    }
-
-    function mark(index) {
-      marked = index
-      buttons.forEach((button, i) => button.classList.toggle('on', i === index))
-      buttons[index]?.scrollIntoView({ block: 'nearest' })
-    }
-
-    // Shows in the picture which Actor an option means.
-    function point(option) {
-      const { kind } = steps[at]
-      const { actor } = kind === 'name' || kind === 'id' ? pathSteps(scene, { ...wanted, id: null, [kind]: option }) : {}
-      pointed(actor || null)
-    }
-
-    function list(text) {
-      const { chosen, options: all } = steps[at]
-      const starts = option => plain(labelOf(option)).startsWith(plain(text))
-      options = all.filter(option => plain(labelOf(option)).includes(plain(text))).sort((a, b) => starts(b) - starts(a))
-      pointed(null)
-      if (!options.length) return close()
-      const style = getComputedStyle(input)
-      measuring.font = style.font
-      const anchor = { getBoundingClientRect() {
-        const { left, top, bottom } = input.getBoundingClientRect()
-        const start = parseFloat(style.paddingLeft) + measuring.measureText(head).width - input.scrollLeft
-        return { left: left + start * view.zoom - 13, top, bottom } // 13 puts the list's words under the part.
-      } }
-      buttons = showChoices(anchor, options.map(option => [labelOf(option), () => take(option)]), { focus: false, closed: () => pointed(null) })
-      buttons.forEach((button, i) => { button.onpointerenter = () => { mark(i); point(options[i]) } })
-      mark(text || !input.value ? 0 : Math.max(0, options.indexOf(chosen)))
-    }
-
-    function open(index) {
-      goTo(index)
-      input.focus()
-      input.setSelectionRange(head.length, input.value.length - tail.length)
-      list('')
-    }
-
-    // Back to what the scene says, with the caret at the end.
-    function settle() {
-      startOver()
-      input.setSelectionRange(input.value.length, input.value.length)
-      close()
-    }
-
-    function keep(target) {
-      if (JSON.stringify(target) !== JSON.stringify(current())) edit(logic => { findIn(logic, block.id).target = target }, false)
-      settle()
-    }
-
-    // Whatever comes after stays if it can. Otherwise its list is next.
-    function take(option, onward = false) {
-      wanted[steps[at].kind] = option
-      const { steps: now, target } = pathSteps(scene, wanted)
-      // Choosing among several things of one kind always asks which.
-      if (steps[at].kind === 'name' && now[1]?.kind === 'id') return open(1)
-      if (onward && at + 1 < now.length) open(at + 1)
-      else if (target) {
-        keep(target)
-        root.focus({ preventScroll: true }) // Done, so Delete is the block's again.
-      } else open(now.length - 1)
-    }
-
-    input.onpointerdown = () => { input.pressed = true }
-    input.onfocus = () => { if (!input.pressed && !pathSteps(scene, wanted).target) open(at) }
-    input.onclick = () => {
-      input.pressed = false
-      const caret = input.selectionStart
-      startOver()
-      let end = 0
-      const index = steps.findIndex(step => written(step) && caret <= (end += before[step.kind].length + written(step).length))
-      open(index < 0 ? Infinity : index)
-    }
-    // A dot, or a space before an ID, takes the marked option and goes on, unless a name has it too.
-    input.addEventListener('beforeinput', event => {
-      const text = plain(typed())
-      const { kind, options: all } = steps[at]
-      if (event.data !== '.' && !(event.data === ' ' && kind === 'name')) return
-      if (input.selectionEnd - input.selectionStart === input.value.length && head + tail) return
-      if (all.some(option => plain(option).startsWith(text + event.data))) return
-      const option = all.find(option => plain(option) === text) || (event.data === '.' && text && options[marked])
-      if (!option) return
-      event.preventDefault()
-      take(option, true)
-    })
-    input.oninput = () => {
-      const { value } = input
-      if (value.length < head.length + tail.length || !value.startsWith(head) || !value.endsWith(tail)) {
-        wanted = {}
-        goTo(0)
-        input.value = value // The whole path is being typed again.
-      }
-      list(typed())
-      if (!value) mark(-1)
-    }
-    input.onkeydown = event => {
-      const showing = find('#choices').matches(':popover-open')
-      const { selectionStart, selectionEnd, value } = input
-      const whole = selectionStart === head.length && selectionEnd === value.length - tail.length // The part as it was opened.
-      const side = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-      const turn = { ArrowUp: -1, ArrowDown: 1 }[event.key]
-      if (turn) {
-        if (!showing) open(at)
-        else {
-          mark(marked < 0 ? 0 : (marked + turn + options.length) % options.length)
-          point(options[marked])
-        }
-      } else if (side && showing && whole && !event.shiftKey && steps[at + side]) open(at + side)
-      else if (event.key === 'Backspace' && whole && selectionStart === selectionEnd && at) {
-        wanted[steps[at].kind] = null
-        open(at - 1)
-      } else if (event.key === 'Enter') {
-        if (!finish() && showing && options[marked]) take(options[marked])
-      } else if (event.key === 'Escape') settle()
-      else return
-      event.preventDefault()
-    }
-
-    // Keeps what is written when it is a whole path, or nothing at all.
-    function finish() {
-      const text = plain(input.value)
-      const path = logicPaths(scene).find(({ path }) => plain(path) === text)
-      const option = input.value === opened ? steps[at].chosen : steps[at].options.find(option => plain(option) === plain(typed()))
-      const target = option && pathSteps(scene, { ...wanted, [steps[at].kind]: option }).target
-      const moved = find('#choices').matches(':popover-open') && options[marked] !== option && marked >= 0
-      if (moved && option) return false // The arrows went to another one.
-      if (!text) keep(null)
-      else if (target || path) keep(target || path.target)
-      else return false
-      return true
-    }
-    input.onblur = () => {
-      input.pressed = false
-      if (!nodes.get(block.id)?.node.contains(input)) return // It was drawn again, such as by undo.
-      mark(-1)
-      if (!finish()) startOver()
-      close()
-    }
-
-    startOver()
-    return input
   }
 
   function measure() {

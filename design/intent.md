@@ -132,7 +132,11 @@ Proposed:
 ### Values and paths
 
 - **Decided, built for Actors:** one path names a value, such as Hero.position.x. It is typed or chosen from a list.
-- **Decided, not built:** the Game, each scene and each Actor can hold values the author makes, such as Game.coins, Village.goblinsLeft or Hero.health. Game isn't an Actor, because it has no place or size. Who holds a value also says how long it lives, which the word "global" doesn't.
+- **Decided, built for Actors:** the author adds variables to a main Actor, such as Hero.health, and every placed one has its own, as instance variables in Construct. Each is a number, a yes or no, or a text.
+- **Decided, not built:** the Game and each scene can hold values too, such as Game.coins or Village.goblinsLeft. Game isn't an Actor, because it has no place or size. Who holds a value also says how long it lives, which the word "global" doesn't.
+- **Decided, built:** Set gives a value and Add changes a number. Both take what is typed, or read a path, and a number can multiply what they read. There is no formula language.
+- **Why both ways:** the owner's own way is that one box turns keys into variables, such as Hero.going, and another moves by them. Movement then doesn't know if it was a key, a gamepad or an enemy's own mind. A key that adds straight to a position uses the same blocks with one box fewer, and stays as easy. Granular has no word for either.
+- **Proposed, built:** when a block changes several Actors and reads a path to the same thing, each uses its own value. A path to another thing has to mean exactly one Actor. With several it is red and does nothing, because choosing one in silence would be a hidden order. All the results are worked out before any is written.
 - **Proposed:** This, as in This.position.x, means whoever uses the box, so one Movement serves the hero and a goblin.
 
 ### Later, all proposed

@@ -40,6 +40,13 @@ function colorsInUse() {
   const colors = projectItems.flatMap(item => [item, ...item.actors || []]).map(item => item.values.color)
   return [...new Set(colors.filter(Boolean))]
 }
+// A variable's new name, in a main Actor and everything made from it. Without a name it goes.
+function renameValue(main, from, to) {
+  for (const item of [main, ...referencesTo(main)]) {
+    const entries = Object.entries(item.values).map(([key, value]) => [key === from ? to : key, value])
+    item.values = Object.fromEntries(entries.filter(([key]) => key))
+  }
+}
 // What rendering and picking read: one complete shape in its place, whoever owns each value.
 function placementFrom(item) {
   const values = valuesOf(item)
@@ -72,6 +79,7 @@ function giveModel(main, asset) {
   Object.assign(main, { file: asset?.file, shape: asset?.shape || emptyShape })
   const start = startingValues(main.file)
   for (const key of Object.keys(start)) start[key] = main.values[key] ?? start[key]
+  for (const key of Object.keys(main.values).filter(isVariable)) start[key] = main.values[key]
   main.values = start
   for (const { values } of referencesTo(main)) {
     for (const key of Object.keys(values)) if (!key.startsWith('position.') && !Object.hasOwn(start, key)) delete values[key]

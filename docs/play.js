@@ -17,17 +17,23 @@ function startGame(scene, shown) {
   heldKeys.clear()
   tappedKeys.clear()
 
-  // Every Actor a target means changes from its own value.
-  function change({ main, actor, value }, work) {
-    for (const { values } of actors.filter(other => main ? other.main === main : other.placedId === actor)) changeOne(values, value, work)
+  function read(value, me) {
+    if (!isPath(value)) return value
+    const found = readFrom(value, me, actors)?.values[value.value]
+    return typeof found === 'number' ? found * value.times : found
   }
-  function changeOne(values, value, work) {
-    if (typeof values[value] !== 'number') return // Its model has no such value.
-    // Adding .05 twenty times should give 1, and not .99999999.
-    const result = Number(work(values[value]).toPrecision(14))
-    if (!Number.isFinite(result)) return
-    // Only positions and rotations can be below zero.
-    values[value] = /^(position|rotation)\./.test(value) ? result : Math.max(0, result)
+  // Every Actor a target means changes from its own value. All of them are worked out first, so none reads what another just became.
+  function change(target, work) {
+    const key = target.value
+    const changes = meantBy(target, actors).filter(({ values }) => Object.hasOwn(values, key)).map(actor => {
+      const now = actor.values[key]
+      const result = work(now, actor)
+      if (typeof result !== 'number') return [actor, result]
+      // Adding .05 twenty times should give 1, and not .99999999.
+      const tidied = Number(result.toPrecision(14))
+      return [actor, !Number.isFinite(tidied) ? now : canBeNegative(key) ? tidied : Math.max(0, tidied)]
+    })
+    for (const [{ values }, result] of changes) if (typeof result === typeof values[key]) values[key] = result
   }
 
   let due = performance.now()
@@ -43,7 +49,7 @@ function startGame(scene, shown) {
       count += 1
       const keys = new Set([...heldKeys, ...tappedKeys])
       tappedKeys.clear()
-      for (const id of runLogicStep(boxesOf(scene), { keys, change })) ran.add(id)
+      for (const id of runLogicStep(boxesOf(scene), { keys, change, read })) ran.add(id)
     }
     if (!count) return
     due = Math.max(due, now)

@@ -5,6 +5,7 @@
 // step   { x, y, boxes }: IDs of boxes
 // box    { id, name, x, y, blocks }
 // block  { id, kind, x, y, next, and its own values }. next lists the blocks its lines lead to.
+// amount, value: what a block reads. A number, true or false, a text, or a target with times, which multiplies a number.
 // target { main, value } or { actor, value }: every Actor made from a main one, or one placed Actor by its ID, and the name of
 //        one of its numbers, such as position.x
 
@@ -22,7 +23,14 @@ const blockKinds = {
   add: {
     name: 'Add', start: { amount: 0, target: null },
     run({ amount, target }, world) {
-      if (target) world.change(target, value => value + amount)
+      if (target) world.change(target, (now, actor) => typeof now === 'number' ? now + world.read(amount, actor) : now)
+      return true
+    }
+  },
+  set: {
+    name: 'Set', start: { target: null, value: 0 },
+    run({ target, value }, world) {
+      if (target) world.change(target, (now, actor) => world.read(value, actor))
       return true
     }
   }
@@ -82,10 +90,41 @@ const onLogicGrid = value => Math.round(value / logicCell) * logicCell
 
 const nextLogicId = logic => Math.max(0, ...logic.flatMap(box => [box.id, ...box.blocks.map(block => block.id)])) + 1
 
-// The numbers of an Actor that logic can reach.
-function numbersOf(actor) {
+const isPath = value => !!value && typeof value === 'object'
+
+// The values of an Actor that logic can reach, all of them or those of one type.
+function reachable(actor, type) {
   const values = valuesOf(actor)
-  return Object.keys(values).filter(key => typeof values[key] === 'number')
+  return Object.keys(values).filter(key => key !== 'color' && (!type || typeof values[key] === type))
+}
+
+// The Actors a path means, among some.
+function meantBy({ main, actor: placedId }, actors) {
+  return actors.filter(actor => main ? actor.main === main : actor.placedId === placedId)
+}
+// Whose value a block reads while it changes an Actor. A path to the same kind of thing means that Actor's own.
+// Any other has to mean exactly one, because nothing says which of several it would be.
+function readFrom(path, me, actors) {
+  if (path.main && path.main === me?.main) return me
+  const meant = meantBy(path, actors)
+  return meant.length === 1 ? meant[0] : null
+}
+const mainIdOf = path => path && (path.main || everyPlaced().find(actor => actor.placedId === path.actor)?.main)
+function typeOfPath(path) {
+  const main = projectItems.find(item => item.id && item.id === mainIdOf(path))
+  const value = main && valuesOf(everyPlaced().find(actor => actor.main === main.id) || main)[path.value]
+  return value === undefined ? null : typeof value
+}
+
+// The same boxes with another name for one of a main Actor's values.
+function renameInLogic(boxes, mainId, from, to) {
+  const next = structuredClone(boxes)
+  for (const block of next.flatMap(box => box.blocks)) {
+    for (const path of [block.target, block.amount, block.value]) {
+      if (isPath(path) && path.value === from && mainIdOf(path) === mainId) path.value = to
+    }
+  }
+  return next
 }
 
 // Another main Actor with the same name makes it say which one.
@@ -106,34 +145,38 @@ function pathOf({ main: id, actor: placedId, value }) {
   return `${actor ? fullName(actor) : '?'}.${value}`
 }
 function logicPaths(scene) {
-  const all = scene.actors.flatMap(actor => numbersOf(actor).flatMap(value => [{ main: actor.main, value }, { actor: actor.placedId, value }]))
+  const all = scene.actors.flatMap(actor => reachable(actor).flatMap(value => [{ main: actor.main, value }, { actor: actor.placedId, value }]))
   return all.map(target => ({ path: pathOf(target), target }))
 }
 
 // A path is chosen one part at a time: the thing, all of them or one of them when there are several, a group of numbers such as
 // position, and one of them. A number of its own, such as strength, is a group without parts.
+// Type leaves only the values of that type. Reader is given when a block reads the path: the main Actor whose values it changes.
+// A path to that one can mean each Actor's own value, and any other has to name one Actor.
 // Takes the wanted parts and follows them as far as they lead. Returns what each part can be and what it is. Only the last one
 // can be nothing: what is still to choose. A whole path has a target.
 const everyOne = 'All'
-function pathSteps(scene, wanted) {
+const ownOne = 'Own'
+function pathSteps(scene, wanted, { type, reader } = {}) {
   const steps = []
   function step(kind, options) {
     const chosen = options.find(option => option.toLowerCase() === wanted[kind]?.toLowerCase()) || null
     steps.push({ kind, options, chosen })
     return chosen
   }
-  const mains = [...new Set(scene.actors.map(mainOf))]
+  const mains = [...new Set(scene.actors.map(mainOf))].filter(main => reachable(scene.actors.find(actor => actor.main === main.id), type).length)
   const name = step('name', mains.map(thingName))
   const main = mains.find(main => thingName(main) === name)
   if (!main) return { steps }
   const placed = scene.actors.filter(actor => actor.main === main.id)
   const ids = placed.map(actor => String(actor.placedId))
-  const id = ids.length > 1 || ids.includes(wanted.id) ? step('id', [everyOne, ...ids]) : everyOne
+  const every = reader === undefined ? [everyOne] : reader === main.id ? [ownOne] : []
+  const id = ids.length > 1 || ids.includes(wanted.id) ? step('id', [...every, ...ids]) : everyOne
   if (!id) return { steps }
   const actor = placed[ids.indexOf(id)]
 
   const groups = new Map()
-  for (const value of numbersOf(placed[0])) {
+  for (const value of reachable(placed[0], type)) {
     const [group, part] = value.split('.')
     groups.set(group, [...groups.get(group) || [], ...part ? [part] : []])
   }
@@ -147,11 +190,11 @@ function pathSteps(scene, wanted) {
   const value = part ? `${group}.${part}` : group
   return { steps, actor, target: actor ? { actor: actor.placedId, value } : { main: main.id, value } }
 }
-function partsOf({ main: id, actor: placedId, value }) {
+function partsOf({ main: id, actor: placedId, value }, reader) {
   const actor = everyPlaced().find(other => other.placedId === placedId)
   const main = actor ? mainOf(actor) : projectItems.find(item => item.id && item.id === id)
   const [group, part] = value.split('.')
-  return { name: main ? thingName(main) : '?', id: actor ? String(placedId) : everyOne, group, part }
+  return { name: main ? thingName(main) : '?', id: actor ? String(placedId) : reader && reader === id ? ownOne : everyOne, group, part }
 }
 
 // Until format 5 each scene had boxes of its own, which ran from top to bottom. Gives them to the project, with new IDs.
@@ -207,16 +250,18 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
       checkKeys(block, ['id', 'kind', 'x', 'y', 'next', ...Object.keys(start)], `A block in ${path}`)
       if (!Array.isArray(block.next)) fail('needs an array for next in each block.')
       if ('key' in start && block.key !== null && (typeof block.key !== 'string' || !/^\w+$/.test(block.key))) fail('needs the name of a key, such as KeyD.')
-      if ('amount' in start && !Number.isFinite(block.amount)) fail('needs a number for each amount.')
-      if ('target' in start && block.target !== null) {
-        const { target } = block
-        if (!target || typeof target !== 'object') fail('needs an object for each target.')
-        checkKeys(target, ['main', 'actor', 'value'], `A target in ${path}`)
+      if ('amount' in start && !isPath(block.amount) && !Number.isFinite(block.amount)) fail('needs a number or a path for each amount.')
+      if ('value' in start && !isPath(block.value) && (!Object.hasOwn(freshValues, typeof block.value) || block.value !== block.value)) fail('needs something for each value.')
+      for (const target of [block.target, block.amount, block.value].filter(isPath)) {
+        if (target !== block.target) {
+          if (!Number.isFinite(target.times)) fail('needs a number for times in each path that a block reads.')
+        } else if (target.times !== undefined) fail('has times in a target.')
+        checkKeys(target, ['main', 'actor', 'value', 'times'], `A target in ${path}`)
         if (Object.hasOwn(target, 'main') === Object.hasOwn(target, 'actor')) fail('needs either main or actor in each target.')
         if (Object.hasOwn(target, 'actor')) checkId(target.actor, `actor of a target in ${path}`)
         else if (!target.main || typeof target.main !== 'string') fail('needs the name of a main Actor\'s file in main.')
         const [group, name, more] = String(target.value).split('.')
-        const known = !more && (name === undefined ? lightNumbers.includes(group) : Object.hasOwn(valueNames, group) && valueNames[group].includes(name))
+        const known = !more && (name === undefined ? lightNumbers.includes(group) || canBeVariable(group) : Object.hasOwn(valueNames, group) && valueNames[group].includes(name))
         if (!known) fail(`has the target value "${target.value}", which Granular doesn't know.`)
       }
     }

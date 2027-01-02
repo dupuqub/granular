@@ -46,6 +46,14 @@ const valueNames = { position: axisNames, rotation: axisNames, scale: axisNames,
 // What a light adds: one number each.
 const lightNumbers = ['strength', 'angle']
 
+// Anything else an Actor has is a variable its author made: a number, yes or no, or a text. Its name is its key.
+const isVariable = key => !key.includes('.') && key !== 'color' && !lightNumbers.includes(key)
+function canBeVariable(name) {
+  return /^\p{L}[\p{L}\p{N}_]*$/u.test(name) && isVariable(name) && !Object.hasOwn(valueNames, name)
+}
+const canBeNegative = key => !/^(scale|size)\./.test(key) && !lightNumbers.includes(key)
+const freshValues = { number: 0, boolean: false, string: '' }
+
 // A main Actor starts unturned. A primitive has its sizes and a color, and anything else the model's own size.
 function startingValues(file) {
   if (lights[file]) return { ...lights[file].values }
@@ -115,6 +123,14 @@ async function loadProject(read, log) {
       if (item[name] === undefined) continue
       if (!Number.isFinite(item[name]) || item[name] < 0) throw new Error(`${path} needs a ${name} of 0 or more.`)
       values[name] = item[name]
+    }
+    if (item.variables !== undefined) {
+      if (!item.variables || typeof item.variables !== 'object' || Array.isArray(item.variables)) throw new Error(`${path} needs names and values inside variables.`)
+      for (const [name, value] of Object.entries(item.variables)) {
+        if (!canBeVariable(name)) throw new Error(`${path} has a variable named "${name}". A name has letters, digits and _, and starts with a letter.`)
+        if (!Object.hasOwn(freshValues, typeof value) || value !== value) throw new Error(`${path} needs a number, a text, true or false for ${name}.`)
+        values[name] = value
+      }
     }
     for (const name of allowed) {
       const vector = item[name]
@@ -193,7 +209,7 @@ async function loadProject(read, log) {
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
         if (actor?.name !== undefined || !actor) checkName(actor, where)
-        checkKeys(actor, ['id', 'name', 'main', 'locked', 'hidden', 'color', ...lightNumbers, ...Object.keys(valueNames)], where)
+        checkKeys(actor, ['id', 'name', 'main', 'locked', 'hidden', 'color', 'variables', ...lightNumbers, ...Object.keys(valueNames)], where)
         const { id: placedId, name, main, locked, hidden } = actor
         for (const key of ['locked', 'hidden']) {
           if (![undefined, true, false].includes(actor[key])) throw new Error(`${where} needs true or false for ${key}.`)
@@ -229,11 +245,14 @@ async function loadProject(read, log) {
     const path = actorPath(id)
     const { name, file, values: written } = await readFile(path, actor => {
       checkName(actor, path)
-      checkKeys(actor, ['name', 'file', 'rotation', 'scale', 'size', 'color', ...lightNumbers], path)
+      checkKeys(actor, ['name', 'file', 'rotation', 'scale', 'size', 'color', 'variables', ...lightNumbers], path)
       if (actor.file !== undefined && !Object.hasOwn(lights, actor.file)) checkModelPath(actor.file, path)
       const values = readValues(actor, ['rotation', 'scale', 'size'], path)
       const known = startingValues(actor.file)
+      for (const key of Object.keys(values).filter(isVariable)) known[key] = values[key]
       function checkFits(values, where) {
+        const other = Object.keys(values).find(key => isVariable(key) && typeof values[key] !== typeof known[key])
+        if (other) throw new Error(`${where} has the variable ${other}, which ${path} doesn't have or has as something else.`)
         const extra = Object.keys(values).find(key => !key.startsWith('position.') && !Object.hasOwn(known, key))
         if (extra) throw new Error(`${where} has a ${extra.replace('.', ' ')}, which ${(primitives[actor.file] || lights[actor.file])?.name.toLowerCase() || 'its model'} doesn't use.`)
       }
@@ -326,6 +345,8 @@ function projectTexts(project) {
       const own = names.filter(axis => Object.hasOwn(item.values, `${vector}.${axis}`))
       if (own.length) written[vector] = Object.fromEntries(own.map(axis => [axis, item.values[`${vector}.${axis}`]]))
     }
+    const variables = Object.entries(item.values).filter(([key]) => isVariable(key))
+    if (variables.length) written.variables = Object.fromEntries(variables)
     return written
   }
 

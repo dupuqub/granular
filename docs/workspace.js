@@ -43,6 +43,7 @@ let colorOpen = false
 function showFields(item) {
   const target = find('#inspector')
   target.replaceChildren()
+  showLive = null
   if (!item) return
   const main = mainOf(item)
   const heading = element('div', main ? main.name : item.group)
@@ -60,6 +61,7 @@ function showFields(item) {
     holder.append(...cells)
     row.append(label, holder)
     target.append(row)
+    return row
   }
 
   function addFact(name, text, color) {
@@ -105,12 +107,12 @@ function showFields(item) {
     const input = document.createElement('input')
     input.type = 'number'
     input.step = 'any'
-    if (/^(scale|size|strength|angle)/.test(key)) input.min = 0
+    if (!canBeNegative(key)) input.min = 0
     if (key === 'angle') input.max = 180
     input.setAttribute('aria-label', name)
 
     function show() {
-      input.value = valuesOf(item)[key]
+      input.value = shownValues(item)[key]
       showDifference()
     }
     function showDifference() {
@@ -166,6 +168,122 @@ function showFields(item) {
     show()
     cell.append(letter, dot, input)
     return cell
+  }
+
+  // Yes or no, or a text. Each click or finished text is a change.
+  function plainCell(key) {
+    const cell = element('div', '')
+    cell.className = 'cell'
+    const dot = element('button', '')
+    dot.className = 'different'
+    const isText = typeof valuesOf(item)[key] === 'string'
+    const control = document.createElement(isText ? 'input' : 'button')
+    control.setAttribute('aria-label', key)
+    function show() {
+      const value = shownValues(item)[key]
+      if (isText) control.value = value
+      else {
+        control.textContent = value ? 'yes' : 'no'
+        control.setAttribute('aria-pressed', value)
+      }
+      dot.hidden = !main || !differsFromSource(item, key)
+      if (dot.hidden) return
+      dot.title = `${key} is different from ${main.name}. Click to put it back.`
+      dot.setAttribute('aria-label', dot.title)
+    }
+    function finish(work) {
+      work()
+      if (item.id) followWhereEqual(item, key)
+      show()
+      showChange(item)
+      recordStep(item)
+      checkSaved()
+    }
+    if (isText) {
+      control.type = 'text'
+      control.onchange = () => finish(() => setValue(item, key, control.value))
+      control.onkeydown = event => { if (event.key === 'Escape') show() }
+    } else control.onclick = () => finish(() => setValue(item, key, !valuesOf(item)[key]))
+    dot.onclick = () => finish(() => { delete item.values[key] })
+    cellsShown.push(show)
+    show()
+    cell.append(dot, control)
+    return cell
+  }
+
+  // What the author adds to a main Actor. Everything made from it has the same ones, each with its own value.
+  function addVariables() {
+    const source = main || item
+    const names = Object.keys(source.values).filter(isVariable)
+    if (main && !names.length) return
+    const caption = element('div', 'Variables')
+    caption.className = 'caption'
+    target.append(caption)
+    const change = (from, to) => {
+      renameValue(item, from, to)
+      if (to) project.logic = renameInLogic(project.logic, item.id, from, to)
+      recordStep(item)
+      showFields(item)
+      showChange(item)
+    }
+    function startNaming(name) {
+      const input = target.querySelector(`[data-variable="${name}"]`)
+      input.focus()
+      input.select()
+    }
+    if (!main) {
+      const add = element('button', '+')
+      add.title = 'New variable'
+      add.setAttribute('aria-label', add.title)
+      const kinds = { Number: 'number', 'Yes or no': 'boolean', Text: 'string' }
+      add.onclick = () => showChoices(add, Object.entries(kinds).map(([title, type]) => [title, () => {
+        let name = 'variable'
+        for (let number = 2; names.includes(name); number++) name = `variable${number}`
+        item.values[name] = freshValues[type]
+        recordStep(item)
+        showFields(item)
+        showChange(item)
+        startNaming(name)
+      }]))
+      caption.append(add)
+    }
+    for (const name of names) {
+      const row = addRow(name, typeof source.values[name] === 'number' ? numberCell(name, name) : plainCell(name))
+      if (main) continue
+      const input = document.createElement('input')
+      input.type = 'text'
+      input.value = name
+      input.dataset.variable = name
+      input.setAttribute('aria-label', `Name of ${name}`)
+      let now = name // A new name draws every row again, so this field only does it once.
+      function finish() {
+        const typed = input.value.trim()
+        if (now === name && typed !== name && canBeVariable(typed) && !names.includes(typed)) {
+          now = typed
+          change(name, typed)
+        } else input.value = now
+      }
+      input.onchange = finish
+      input.onkeydown = event => {
+        if (event.key === 'Escape') input.value = name
+        if (event.key !== 'Enter' && (event.key !== 'Tab' || event.shiftKey)) return
+        event.preventDefault()
+        finish()
+        const value = target.querySelector(`.row:has([data-variable="${now}"]) .cell > :last-child`) // Next to type.
+        value.focus()
+        value.select?.()
+      }
+      const label = row.querySelector('.row-name')
+      label.replaceChildren(input)
+      label.classList.add('named')
+      const remove = element('button', '×')
+      remove.className = 'remove'
+      remove.title = `Delete ${name}`
+      remove.setAttribute('aria-label', remove.title)
+      remove.onclick = () => change(name, null)
+      row.append(remove)
+      giveMenu(row, () => [['Rename', () => startNaming(name)], ['Delete', () => change(name, null)]])
+    }
   }
 
   // The picker opens under its row and moves the rows below, so it covers nothing.
@@ -271,7 +389,8 @@ function showFields(item) {
     button.onclick = () => showChoices(button, light ? lightChoices(change) : [['None', () => change()], ...shapeChoices(change), ...modelChoices(change)])
     addRow(rowName, button)
   } else addFact(rowName, fileName)
-  if (!isAsset(item)) return
+  showLive = () => { for (const showCell of cellsShown) showCell() }
+  if (!isAsset(item)) return addVariables()
 
   const { box, meshes, materials } = item.shape
   const count = key => meshes.reduce((sum, mesh) => sum + mesh[key], 0).toLocaleString('en')
@@ -304,6 +423,12 @@ function showName(item) {
   tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
 }
 
+// While a game runs, Vision shows the values that its Actor has there.
+let showLive = null // Writes the values on screen again.
+function shownValues(item) {
+  return playing?.actors.find(actor => actor.placedId === item.placedId)?.values || valuesOf(item)
+}
+
 // Everything else that shows an item, after one of its fields changed.
 function showChange(item) {
   showName(item)
@@ -326,6 +451,7 @@ function refreshStage() {
   const game = playing?.scene === active ? playing : null
   view.refresh(game ? null : pointedAt || selected, game?.actors, !!pointedAt)
   if (logicOpen) logic?.refresh(game?.ran)
+  if (game) showLive?.()
   if (view.title) tab.firstChild.textContent = view.title()
 }
 
@@ -420,6 +546,7 @@ function play() {
 function stop() {
   if (!playing) return
   stopGame()
+  showLive?.()
   showPlaying()
   refreshStage()
 }
