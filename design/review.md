@@ -32,9 +32,9 @@ The base is solid. Saving writes everything or nothing, a project that fails to 
 
 ## Before Play, game logic and collision
 
-19. **Everything reads one global project.** Read. `mainOf`, `valuesOf`, `placementFrom` and `referencesTo` in references.js always look in `projectItems`. A running game needs its own copy of the Actors, and Stop throws it away. These functions must be told which world to read, or a game could change the project being edited. This is the largest piece, and best done first.
-20. **The editor's list isn't the game's world.** Read. scene.js removes hidden Actors before anything else sees them, and adds the one being dragged in. A game must build its list from the project itself, because hiding is for editing only.
-21. **The format has no place for order.** Read. A project can't say what happens when. Once logic is agreed, its order must be written in the files as the author sees it, never taken from the order of a list.
+19. Fixed in v0.0.81. **Everything reads one global project.** Read. `mainOf`, `valuesOf`, `placementFrom` and `referencesTo` in references.js always look in `projectItems`. A running game needs its own copy of the Actors, and Stop throws it away. These functions must be told which world to read, or a game could change the project being edited. This is the largest piece, and best done first.
+20. Fixed in v0.0.81. **The editor's list isn't the game's world.** Read. scene.js removes hidden Actors before anything else sees them, and adds the one being dragged in. A game must build its list from the project itself, because hiding is for editing only.
+21. Fixed in v0.0.81. **The format has no place for order.** Read. A project can't say what happens when. Once logic is agreed, its order must be written in the files as the author sees it, never taken from the order of a list.
 22. **Collision compares pairs in list order.** Read. That is fine while it only answers questions. If something reacts inside that loop, the list's order becomes a hidden rule. Keep asking about contact apart from reacting to it.
 23. **A contact answer points at Actors that keep moving.** Read. To show later what was true in the middle of a step, keep the values that were read.
 24. **Collision takes its box from what is drawn.** Read. An Actor without a model and a light both have a box made for the editor. The renderer also draws the gray box of an Actor without a model by itself. Collision needs its own shape, and the gray box should be something the editor asks for.

@@ -37,6 +37,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   let outlined = null
   let guest = null // An Actor on its way in, shown where it would land.
   let wireframe = false
+  let inGame = false // A game has nothing to select, and no signs of the editor.
   let frame = null
   let hot = null
   let drag = null
@@ -101,7 +102,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
     // Lights shine already while they are on their way in. Only their signs show where they are.
     const shown = guest ? [...placements, guest] : placements
-    const { camera } = draw(shown.filter(({ light }) => !light), view, outlined, { wireframe, lit, lighting: lightingFrom(shown), ...gridsFor(view.depth) })
+    const solid = shown.filter(({ light, shape }) => !light && (!inGame || shape.parts.length))
+    const { camera } = draw(solid, view, outlined, { wireframe, lit, lighting: lightingFrom(shown), ...gridsFor(view.depth) })
     const parts = outlined && !outlined.actor.locked ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 
@@ -109,7 +111,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     if (overlay.height !== canvas.height) overlay.height = canvas.height
     context.setTransform(overlay.width / width, 0, 0, overlay.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
-    drawLights(context, camera, shown, outlined, hot)
+    if (!inGame) drawLights(context, camera, shown, outlined, hot)
     drawArrows(context, parts)
     axes.draw(camera)
 
@@ -131,7 +133,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function under(camera, point, among = placements) {
-    const light = frame && lightAt(among, camera, point)
+    const light = frame && !inGame && lightAt(among, camera, point)
     if (light) return { placement: light, forward: camera.forwardOf(light.position), normal: null }
     return solidUnder(camera, point, among)
   }
@@ -446,7 +448,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     releaseDrag()
     if (moved && handle) finished?.(actor)
     if (pan || moved) return
-    if (!handle || handle.slide) select(actor || scene)
+    if (!inGame && (!handle || handle.slide)) select(actor || scene)
     countClick(event, point)
   }
 
@@ -522,8 +524,11 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   new ResizeObserver(queueDraw).observe(picture)
 
   // Keep the actor beside its placement, so picking and arrows know whose it is.
-  function refresh(selected) {
-    placements = scene.actors.filter(actor => !actor.hidden).map(actor => ({ ...placementFrom(actor), actor }))
+  // A game has Actors of its own. It shows the hidden ones too, because hiding is for editing.
+  function refresh(selected, game = null) {
+    if (game && drag?.handle) cancelDrag()
+    inGame = !!game
+    placements = (game || scene.actors.filter(actor => !actor.hidden)).map(actor => ({ ...placementFrom(actor), actor }))
     outlined = placements.find(placement => placement.actor === selected) || null
     if (!drag) hot = null
     queueDraw()

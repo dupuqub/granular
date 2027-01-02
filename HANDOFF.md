@@ -6,15 +6,15 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.78, on 1 January 2027.
+As of v0.0.81, on 2 January 2027.
 
-**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo.
+**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with a scene's logic as boxes: one kind of box, Run always, and two kinds of block, While held and Add.
 
-**Doesn't exist yet:** Play and Stop, movement, input, game logic, step order, behaviors, and collision in a running game. [collision.js](docs/collision.js) answers questions about contact, but nothing loads it.
+**Doesn't exist yet:** values of the Game or of a Scene, boxes that load, wait or run once, boxes that are reused, pausing and going step by step, a game's own camera, and collision in a running game. [collision.js](docs/collision.js) answers questions about contact, but nothing loads it.
 
-**Being discussed, so don't build it yet:** [game logic](design/intent.md#being-worked-out).
+**Being discussed, so don't build more of it yet:** [game logic](design/intent.md#being-worked-out).
 
-**Known faults:** the [review of v0.0.77](design/review.md) lists what was found and tested, most important first. The ones about saving are fixed. Read it before you change saving, importing or Stage, and before you start Play.
+**Known faults:** the [review of v0.0.77](design/review.md) lists what was found and tested, most important first. The ones about saving are fixed. Read it before you change saving, importing or Stage, and before collision.
 
 **To start:** pull `main`, read the three files named above, run the page as the [README](README.md#preview) says, and find the code in [Where to work](#where-to-work).
 
@@ -36,6 +36,9 @@ As of v0.0.78, on 1 January 2027.
 | [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
+| [logic.js](docs/logic.js) | Game logic as plain data: the kinds of box and block, the order they run in, one step, and the checks when opening. Knows nothing about the page |
+| [play.js](docs/play.js) | Play: a game's own Actors, its 60 steps a second, and its keys |
+| [logic-view.js](docs/logic-view.js) | A scene's logic in Stage: boxes, blocks, lines and their fields |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
 | [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
 | [assets.js](docs/assets.js) | Models in Stage: every model in a box, and the open one alone |
@@ -199,6 +202,18 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Drag the ring at the end of a sun's or a spot's line to aim it at what is under the pointer. Rotation in Vision follows, in whole degrees. Escape takes it back.
 4. Vision has Color, Strength, and Angle for a spot, with the same dots as any other value. Light changes the kind, in the main Actor.
 
+**Logic and Play**
+
+1. Open a scene with a Floor, a light and a capsule named Hero. Choose Logic, the second button beside Stage. A free, flat space opens under the picture. The line between them moves.
+2. + in the corner, then Run always, makes a box named Loop. What is inside runs on every step.
+3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and type or choose Hero.position.x. When two Actors share a name, the path has the ID, as in Hero 3.position.x.
+4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another tab stops it too.
+5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Delete removes the selected one. Ctrl D copies a block with everything after it.
+6. Drag blocks and boxes by themselves. The small number on a block is its place in the step: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
+7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
+8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.
+9. Delete Hero from the scene. The path says ?.position.x in red, and the block does nothing. Ctrl Z brings both back.
+
 ## Project folder
 
 A saved project has these files. The format is a first proposal.
@@ -207,7 +222,7 @@ A saved project has these files. The format is a first proposal.
 project.json         name, format version (2), first scene (selected after loading), and the lists of scenes, main Actors and models
 models/tree.glb      an asset: a shape and its materials, made in any 3D tool
 actors/tree.json     a main Actor: its name, its model, and its initial rotation and scale, or sizes
-scenes/forest.json   placed references: ID, which main object, position, and only what differs from it
+scenes/forest.json   placed references: ID, which main object, position, and only what differs from it. Then the scene's logic
 ```
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
@@ -217,6 +232,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`. Versions before v0.0.71 refuse these projects.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
+- A scene's `logic` is a list of boxes, left out when there are none. A box has an `id`, a `kind` (`always`), a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the ID of a placed Actor and the `value` to change, such as `position.x`. The order comes from the places, as the author sees them, never from the order of a list.
 - Format 1, with Color, Width and Height, is refused with a message.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
 - `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built. `webFolder`, which reads a project from a web address, waits for the lobby's first example, so nothing uses it today.
@@ -262,6 +278,14 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
 - In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because the owner asked for them to turn continuously and has animations off. An open model stays still, as the owner decided. Only boxes on screen are drawn.
+
+- A game runs 60 steps a second and at most one for each picture. When the computer is late the game is slower, and never skips. A screen slower than 60 pictures a second slows it too.
+- A game has copies of the scene's Actors and never touches the project, so it can be saved meanwhile. Project and Vision rest until Stop. Logic can still be changed, and the next step uses it.
+- A game shows hidden Actors, and not the signs of lights or the gray box of an Actor without a model. It is seen from the editor's camera.
+- While a game runs the keys are its own, except with Ctrl, function keys and typing. Escape can't be chosen as a key yet, because it cancels choosing. There are no keys on a phone.
+- A key pressed and let go between two steps counts for one step.
+- After each change a number is rounded to 14 digits, so adding .05 twenty times gives 1. Sizes, scales and strengths stop at zero.
+- Logic reaches the numbers of Actors in its own scene, by ID, so renaming one breaks nothing.
 
 - A higher z is closer to the camera when it looks from the front.
 - x is red, y is green and z is blue on the corner axes, the arrows and the grid's zero lines. `axisColors` in axes.js holds them for all three.

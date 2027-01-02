@@ -28,6 +28,8 @@
 .segments button[aria-pressed=true] { background: #19322c; color: var(--mint); }
 #dimensions { margin-right: 10px; }
 #grids { margin: 0 8px 0 auto; }
+#game { margin-left: 2px; }
+#game svg { width: 14px; height: 14px; margin: 3px 0; }
 #grids svg { width: 14px; height: 14px; margin: 3px 0; }
 #grids [popovertarget] { padding: 0 3px; }
 #grids [popovertarget] svg { width: 12px; }
@@ -119,10 +121,12 @@
   .stage-head { border: 0; }
   #dimensions { position: absolute; top: 0; right: 0; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
   #dimensions button { padding: 0 14px; }
+  #game { position: absolute; top: 0; right: 148px; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
   #grids { position: absolute; top: 0; right: 83px; margin: 0; height: 34px; z-index: 1; border-width: 0 0 1px 1px; background: var(--bg); }
   #grids button { padding: 0 11px; }
   #grids [popovertarget] { padding: 0 8px; }
   .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 148px; }
+  .stage-head:has(#game:not([hidden])) + #tabs { margin-right: 214px; }
 }
 #tree { --fold: 26px; }
 .fold-head { display: flex; }
@@ -282,3 +286,58 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .carried { position: fixed; z-index: 10; top: 0; left: 0; padding: 4px 8px; border: 1px solid var(--mint); background: var(--bg); color: var(--mint); font-size: 12px; pointer-events: none; }
 .carrying, .carrying * { cursor: grabbing !important; }
 #tree button { -webkit-touch-callout: none; user-select: none; }
+/* A scene's logic, under its picture. */
+.logic-divider { flex: none; height: 5px; background: linear-gradient(transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: row-resize; touch-action: none; }
+.logic-divider:is(:hover,:focus-visible,:active) { background: var(--mint); outline: 0; }
+.logic {
+  position: relative;
+  flex: 0 0 var(--logic, 50%);
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 1px 1px, #262c35 1px, transparent 1.5px) 0 0 / var(--dots) var(--dots);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 12px;
+  line-height: 18px;
+}
+.logic:focus-visible { outline: 0; }
+.logic-space { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.logic-space svg { position: absolute; z-index: 1; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--muted); stroke-width: 1.5; pointer-events: none; }
+.logic-new { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; justify-content: center; border: 1px solid var(--line); background: var(--bg); color: var(--mint); font-size: 15px; }
+.logic-box { position: absolute; width: max-content; border: 1px solid var(--line); background: #14181eee; }
+.logic-box.picked { border-color: var(--mint); }
+.logic-box > header { display: flex; align-items: center; gap: 10px; height: 26px; padding-left: 10px; border-bottom: 1px solid var(--line); background: #191e25; cursor: grab; }
+.logic-box > header span { color: var(--muted); font-size: 11px; }
+.logic-box > header button { margin-left: auto; width: 26px; height: 25px; justify-content: center; color: var(--mint); font-size: 15px; }
+.logic-box > header input { width: 110px; }
+.logic input { min-width: 0; height: 18px; padding: 0 6px; border: 0; border-radius: 0; background: #0e1216; color: var(--ink); font: 12px var(--mono); appearance: textfield; user-select: text; -webkit-user-select: text; }
+.logic input::-webkit-inner-spin-button { appearance: none; }
+.logic input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }
+.logic-body { position: relative; }
+.logic-block { position: absolute; top: 0; left: 0; width: max-content; border: 1px solid #3a424d; background: var(--panel); cursor: grab; }
+.logic-block.picked { z-index: 2; border-color: var(--mint); }
+.logic-block.ran { border-color: var(--mint); background: #19322c; }
+.logic-line { display: flex; gap: 7px; height: 24px; padding: 3px 12px 3px 8px; white-space: nowrap; }
+.logic-line i { min-width: 8px; color: #737c87; font-size: 10px; font-style: normal; }
+.logic-line b { font-weight: 500; color: var(--mint); }
+.logic-line .gone { color: #ff7b72; }
+.logic-port { position: absolute; z-index: 1; top: 4px; width: 16px; height: 18px; cursor: crosshair; }
+.logic-port::before { content: ''; position: absolute; inset: 5px 4px; border: 1px solid var(--muted); border-radius: 50%; background: var(--bg); }
+.logic-port:hover::before { border-color: var(--mint); background: var(--mint); }
+.logic-port.in { left: -9px; }
+.logic-port.out { right: -9px; }
+.logic-field { display: flex; height: 21px; border-top: 1px solid #22272e; }
+.logic-field span { width: 62px; padding: 1px 0 0 10px; color: var(--muted); }
+.logic-field :is(input, button) { flex: 1; width: 170px; height: 20px; padding: 0 8px; background: #0e1216; font-size: 12px; text-align: left; }
+.logic-field .waiting { color: var(--mint); }
+@media(pointer: coarse) {
+  .logic-port { width: 34px; height: 34px; top: -4px; }
+  .logic-port::before { inset: 13px; }
+  .logic-port.in { left: -18px; }
+  .logic-port.out { right: -18px; }
+  .logic-new { width: 40px; height: 40px; }
+  .logic-field { height: 34px; }
+  .logic-field span { padding-top: 7px; }
+  .logic-field :is(input, button) { height: 33px; font-size: 16px; }
+}

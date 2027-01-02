@@ -32,11 +32,13 @@ This is the home for decisions and open questions about the engine. The needs be
 - **Where the author looks from isn't part of the project.** Each scene opens where it was last seen, and looking around is never an unsaved change.
 - **Opening a scene is explicit.** A selected scene has a wide Open in Stage button in Vision. Nothing important is reachable only by a double-click.
 - **Controls stay compact and plain.** No helper sentences under items, and commands that act on the whole project live in the header's menus.
+- **Everything in a game happens in steps, never in time.** There are 60 fixed steps a second. A late computer slows the game and never skips, so every state in between exists, can be looked at, and comes back the same. Interfaces never show "per second".
+- **Logic is made of general pieces.** A Walks box is too specific. While held, Add, an amount and a path such as Hero.position.x do that and everything like it. Logic is flat and free, and lines connect it.
 - **One repository for now.** Simulation and rendering live together but keep distinct responsibilities.
 
 ## Being worked out
 
-- **Game logic as boxes.** Nothing here is decided or built. The idea so far: a box holds commands, such as a key press, and boxes follow each other in an order the author sees. The game could have Loading, Startup and Loop, and each Scene its own. It doesn't have to be 3D for now. Talk it through with the owner and show a mock before building any of it, Play and Stop included.
+- **Game logic as boxes, in general.** The smallest version is built: see [Logic and Play](../HANDOFF.md#see-what-works). Next ideas: boxes that load files, one that waits for all of them, and one that runs once. Boxes reused like assets. Values that the Game, a Scene or an Actor holds. Connectors for one kind of thing, as in Blender. Not confirmed by the owner: that a block folds to one line, that logic opens under the picture, and that places give the order of what isn't connected. Talk each step through before building it.
 - **Collision is a separate job from rendering.** It has its own layers, which are really labels, in 2D and 3D alike.
 - **Contact and z.** Things in different z layers have no contact. The author may be able to flatten z for collision too, perhaps only for some layers or actors.
 - **Gyms and testing grounds** are probably not the engine's concern, because each one is unique to its game.
@@ -80,4 +82,4 @@ Which contact allows the jump, and when the wall affects the player, are choices
 5. Is flattened collision set for a group, or carried by each actor?
 6. What is the project's timing model, and is the [first file format](../HANDOFF.md#project-folder) right?
 7. What should Vision show for a scene or an actor, and what should Stage show for items that aren't drawn yet?
-8. What exactly is a box in game logic, what can it hold, and when does the next one begin?
+8. What ends a box in game logic, and when does the next one begin?

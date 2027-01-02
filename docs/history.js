@@ -1,4 +1,4 @@
-// Undo and redo for the open project's data: names, values, models, what is locked or hidden, and which assets, main Actors, scenes and placed Actors there are.
+// Undo and redo for the open project's data: names, values, models, what is locked or hidden, each scene's logic, and which assets, main Actors, scenes and placed Actors there are.
 // Whatever changes the data calls recordStep once the change is finished, so a whole drag is one step.
 // Nothing here needs to know what kind of change it was.
 const mostSteps = 200
@@ -12,7 +12,7 @@ function sameValues(first, second) {
     keys.every(key => Object.hasOwn(second, key) && first[key] === second[key])
 }
 function sameEntry(first, second) {
-  return first.name === second.name && first.locked === second.locked && first.hidden === second.hidden && first.file === second.file && first.shape === second.shape && sameValues(first.values, second.values) &&
+  return first.name === second.name && first.locked === second.locked && first.hidden === second.hidden && first.file === second.file && first.shape === second.shape && first.logic === second.logic && sameValues(first.values, second.values) &&
     sameValues(first.actors || [], second.actors || [])
 }
 
@@ -20,8 +20,8 @@ function sameEntry(first, second) {
 function currentData() {
   const data = new Map()
   for (const item of projectItems.flatMap(item => [item, ...item.actors || []])) {
-    const { name, locked, hidden, file, shape } = item
-    const entry = { name, locked, hidden, file, shape, values: { ...item.values }, actors: item.actors && [...item.actors] }
+    const { name, locked, hidden, file, shape, logic } = item
+    const entry = { name, locked, hidden, file, shape, logic, values: { ...item.values }, actors: item.actors && [...item.actors] }
     const before = recorded.get(item)
     data.set(item, before && sameEntry(before, entry) ? before : entry)
   }
@@ -51,12 +51,12 @@ function moveInHistory(direction) {
   if (!step) return null
   position += direction
   recorded = direction < 0 ? step.before : step.after
-  for (const [item, { name, locked, hidden, file, shape, values, actors }] of recorded) {
+  for (const [item, { name, locked, hidden, file, shape, logic, values, actors }] of recorded) {
     item.name = name
     if (item.main) Object.assign(item, { locked, hidden })
     if (shape) Object.assign(item, { file, shape })
     item.values = { ...values }
-    if (actors) item.actors = [...actors]
+    if (actors) Object.assign(item, { actors: [...actors], logic })
   }
   // The list itself stays the same one, because the project holds it too.
   projectItems.splice(0, Infinity, ...[...recorded.keys()].filter(item => !item.main))

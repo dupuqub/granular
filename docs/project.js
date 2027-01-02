@@ -177,7 +177,7 @@ async function loadProject(read, log) {
     const path = scenePath(id)
     items.push(await readFile(path, scene => {
       checkName(scene, path)
-      checkKeys(scene, ['name', 'actors'], path)
+      checkKeys(scene, ['name', 'actors', 'logic'], path)
       if (!Array.isArray(scene.actors)) throw new Error(`${path} needs an array of actors.`)
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
@@ -197,7 +197,8 @@ async function loadProject(read, log) {
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
         return { placedId, name, main, locked: locked || undefined, hidden: hidden || undefined, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
       })
-      return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors }
+      const logic = checkLogic(scene.logic ?? [], path, { checkKeys, checkName, checkId })
+      return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors, logic }
     }))
   }
 
@@ -339,7 +340,7 @@ function projectTexts(project) {
   }
   for (const scene of scenes) {
     const actors = scene.actors.map(actor => ({ id: actor.placedId, name: actor.name, main: actor.main, locked: actor.locked, hidden: actor.hidden, ...writeValues(actor) }))
-    files[`scenes/${scene.fileName}.json`] = { name: scene.name, actors }
+    files[`scenes/${scene.fileName}.json`] = { name: scene.name, actors, logic: scene.logic.length ? scene.logic : undefined }
   }
   for (const main of mains) {
     files[`actors/${main.fileName}.json`] = { name: main.name, file: main.file, ...writeValues(main) }

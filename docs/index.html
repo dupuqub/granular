@@ -5,38 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.80">
-  <link rel="stylesheet" href="style.css?v=0.0.80">
-  <script src="storage.js?v=0.0.80" defer></script>
-  <script src="lobby.js?v=0.0.80" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.80">
-  <script src="glb.js?v=0.0.80" defer></script>
-  <script src="images.js?v=0.0.80" defer></script>
-  <script src="shape.js?v=0.0.80" defer></script>
-  <script src="primitives.js?v=0.0.80" defer></script>
-  <script src="lights.js?v=0.0.80" defer></script>
-  <script src="project.js?v=0.0.80" defer></script>
-  <script src="references.js?v=0.0.80" defer></script>
-  <script src="history.js?v=0.0.80" defer></script>
-  <script src="camera.js?v=0.0.80" defer></script>
-  <script src="text.js?v=0.0.80" defer></script>
-  <script src="material.js?v=0.0.80" defer></script>
-  <script src="shadows.js?v=0.0.80" defer></script>
-  <script src="render.js?v=0.0.80" defer></script>
-  <script src="log.js?v=0.0.80" defer></script>
-  <script src="axes.js?v=0.0.80" defer></script>
-  <script src="arrows.js?v=0.0.80" defer></script>
-  <script src="grid.js?v=0.0.80" defer></script>
-  <script src="grid-menu.js?v=0.0.80" defer></script>
-  <script src="remembered.js?v=0.0.80" defer></script>
-  <script src="folds.js?v=0.0.80" defer></script>
-  <script src="scene-views.js?v=0.0.80" defer></script>
-  <script src="scene.js?v=0.0.80" defer></script>
-  <script src="assets.js?v=0.0.80" defer></script>
-  <script src="tabs.js?v=0.0.80" defer></script>
-  <script src="color-picker.js?v=0.0.80" defer></script>
-  <script src="workspace.js?v=0.0.80" defer></script>
-  <script src="version.js?v=0.0.80" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.81">
+  <link rel="stylesheet" href="style.css?v=0.0.81">
+  <script src="storage.js?v=0.0.81" defer></script>
+  <script src="lobby.js?v=0.0.81" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.81">
+  <script src="glb.js?v=0.0.81" defer></script>
+  <script src="images.js?v=0.0.81" defer></script>
+  <script src="shape.js?v=0.0.81" defer></script>
+  <script src="primitives.js?v=0.0.81" defer></script>
+  <script src="lights.js?v=0.0.81" defer></script>
+  <script src="project.js?v=0.0.81" defer></script>
+  <script src="references.js?v=0.0.81" defer></script>
+  <script src="logic.js?v=0.0.81" defer></script>
+  <script src="play.js?v=0.0.81" defer></script>
+  <script src="history.js?v=0.0.81" defer></script>
+  <script src="camera.js?v=0.0.81" defer></script>
+  <script src="text.js?v=0.0.81" defer></script>
+  <script src="material.js?v=0.0.81" defer></script>
+  <script src="shadows.js?v=0.0.81" defer></script>
+  <script src="render.js?v=0.0.81" defer></script>
+  <script src="log.js?v=0.0.81" defer></script>
+  <script src="axes.js?v=0.0.81" defer></script>
+  <script src="arrows.js?v=0.0.81" defer></script>
+  <script src="grid.js?v=0.0.81" defer></script>
+  <script src="grid-menu.js?v=0.0.81" defer></script>
+  <script src="remembered.js?v=0.0.81" defer></script>
+  <script src="folds.js?v=0.0.81" defer></script>
+  <script src="scene-views.js?v=0.0.81" defer></script>
+  <script src="scene.js?v=0.0.81" defer></script>
+  <script src="assets.js?v=0.0.81" defer></script>
+  <script src="tabs.js?v=0.0.81" defer></script>
+  <script src="color-picker.js?v=0.0.81" defer></script>
+  <script src="logic-view.js?v=0.0.81" defer></script>
+  <script src="workspace.js?v=0.0.81" defer></script>
+  <script src="version.js?v=0.0.81" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -47,6 +50,8 @@
     <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="eye-off" viewBox="0 0 24 24"><path d="M5.500 7.500Q3.500 9.500 2 12q4 7 10 7 2.500 0 4.500-1M10 5.200Q11 5 12 5q6 0 10 7-1 1.800-2.500 3.300M3 3l18 18"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="start" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
     <symbol id="home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
     <symbol id="list" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></symbol>
@@ -82,7 +87,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.80</button>
+      <button id="version" disabled>v0.0.81</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -108,6 +113,9 @@
     <section id="stage">
       <div class="stage-head">
         <h2>Stage</h2>
+        <div id="game" class="segments" hidden>
+          <button id="play" aria-pressed="false" aria-label="Play" title="Play"><svg aria-hidden="true"><use href="#start"/></svg></button><button id="show-logic" aria-pressed="false" aria-label="Logic" title="Logic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h8v6H2zM14 14h8v6h-8zM10 7h7v7"/></svg></button>
+        </div>
         <div id="grids" class="segments" hidden>
           <button data-grid="on" aria-label="Grid" title="Grid"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button><button popovertarget="grid-menu" aria-label="Grid settings" title="Grid settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>

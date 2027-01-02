@@ -322,8 +322,10 @@ function resetView() {
 
 function refreshStage() {
   if (!active) return
-  const { view, tab } = pieces.get(active)
-  view.refresh(selected)
+  const { view, tab, logic } = pieces.get(active)
+  const game = playing?.scene === active ? playing : null
+  view.refresh(game ? null : selected, game?.actors)
+  if (logicOpen) logic?.refresh(game?.ran)
   if (view.title) tab.firstChild.textContent = view.title()
 }
 
@@ -340,6 +342,7 @@ function showInStage(item) {
   const model = lost?.shown?.()
   if (model) piece.view.open(model)
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
+  if (item.actors) showLogic(item)
   refreshStage()
   if (item === logItem || item === assets) return
   const index = drawn.indexOf(item)
@@ -349,6 +352,83 @@ function showInStage(item) {
     pieces.get(drawn[0]).view.keepView()
     freeView(drawn[0])
   }
+}
+
+// Under a scene's picture, its logic. One button opens and closes it for every scene.
+let logicOpen = false
+let logicShare = 50 // Percent of the height.
+function showLogic(scene) {
+  const piece = pieces.get(scene)
+  piece.logic ||= createLogicView(scene, { picked: clearSelection, changed: logicChanged })
+  piece.logicDivider ||= createLogicDivider(piece.logic.root)
+  if (!logicOpen) {
+    piece.logicDivider.remove()
+    piece.logic.root.remove()
+  } else if (piece.logic.root.parentNode !== piece.view.root) piece.view.root.append(piece.logicDivider, piece.logic.root)
+}
+
+function logicChanged(scene) {
+  recordStep(scene)
+  refreshStage()
+  checkSaved()
+}
+
+function createLogicDivider(below) {
+  const divider = element('div', '')
+  divider.className = 'logic-divider'
+  divider.tabIndex = 0
+  for (const [name, value] of Object.entries({ role: 'separator', 'aria-label': 'Logic height', 'aria-orientation': 'horizontal' })) divider.setAttribute(name, value)
+  function share(percent) {
+    logicShare = Math.max(20, Math.min(80, percent))
+    workspace.style.setProperty('--logic', logicShare + '%')
+  }
+  divider.onpointerdown = event => {
+    event.preventDefault()
+    divider.setPointerCapture(event.pointerId)
+    const start = below.offsetHeight + event.clientY
+    divider.onpointermove = move => share((start - move.clientY) / divider.parentNode.clientHeight * 100)
+  }
+  divider.onlostpointercapture = () => { divider.onpointermove = null }
+  divider.onkeydown = event => {
+    if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return
+    event.preventDefault()
+    share(logicShare + (event.key === 'ArrowUp' ? 3 : -3))
+  }
+  return divider
+}
+
+// Play and Stop, for the scene in front. Leaving the scene stops it. Project and Vision rest meanwhile, because the game has its own Actors.
+const playButton = find('#play')
+const logicButton = find('#show-logic')
+function play() {
+  const scene = active
+  finishField()
+  find('#choices').hidePopover()
+  startGame(scene, refreshStage)
+  showPlaying()
+  refreshStage()
+  pieces.get(scene).view.focus()
+}
+function stop() {
+  if (!playing) return
+  stopGame()
+  showPlaying()
+  refreshStage()
+}
+function showPlaying() {
+  const label = playing ? 'Stop' : 'Play'
+  playButton.title = label
+  playButton.setAttribute('aria-label', label)
+  playButton.setAttribute('aria-pressed', !!playing)
+  playButton.querySelector('use').setAttribute('href', playing ? '#stop' : '#start')
+  for (const zone of ['#project', '#vision']) find(zone).inert = !!playing
+}
+playButton.onclick = () => playing ? stop() : play()
+logicButton.onclick = () => {
+  logicOpen = !logicOpen
+  logicButton.setAttribute('aria-pressed', logicOpen)
+  showLogic(active)
+  refreshStage()
 }
 
 // Browsers limit how many WebGL pictures exist at once, and drop the oldest without asking.
@@ -455,7 +535,7 @@ function forgetItem(item) {
 
 // Takes anything out of the project. What uses it is named first, because it changes too.
 async function removeItem(item) {
-  if (!item || loading) return
+  if (!item || loading || playing) return
   if (item.main) return removeActor(item)
   const from = project
   const users = isAsset(item) ? projectItems.filter(other => other.id && other.file === item.file) : item.id ? referencesTo(item) : []
@@ -523,7 +603,7 @@ find('#add').onclick = () => {
     showChoices(find('#add'), [['None', () => makeActor()], ...kinds])
   }
   if (shownList === 'Scenes') {
-    const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [] }
+    const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [], logic: [] }
     addItem(scene)
     openItem(scene)
   }
@@ -562,8 +642,8 @@ function makeActor(asset) {
   find('#inspector input').select()
 }
 
-// A short list under what was clicked.
-function showChoices(anchor, list) {
+// A short list under what was clicked. Without focus, the field it belongs to keeps the keyboard.
+function showChoices(anchor, list, focus = true) {
   const choices = find('#choices')
   choices.replaceChildren(...list.map(choice => {
     if (typeof choice === 'string') return element('div', choice)
@@ -575,12 +655,13 @@ function showChoices(anchor, list) {
     }
     return button
   }))
-  choices.showPopover()
+  choices.onmousedown = event => { if (!focus) event.preventDefault() }
+  if (!choices.matches(':popover-open')) choices.showPopover()
   const { left, bottom } = anchor.getBoundingClientRect()
   choices.style.left = Math.max(4, Math.min(left, innerWidth - choices.offsetWidth - 4)) + 'px'
   choices.style.top = Math.max(4, Math.min(bottom + 4, innerHeight - choices.offsetHeight - 4)) + 'px'
   choices.scrollTop = 0
-  choices.querySelector('button').focus()
+  if (focus) choices.querySelector('button').focus()
 }
 
 function setModel(main, asset) {
@@ -725,7 +806,7 @@ function mainFor(asset) {
 // The copy goes beside the Actor, touching it, so pressing again builds a row.
 function duplicateActor(actor) {
   const scene = projectItems.find(item => item.actors?.includes(actor))
-  if (!scene || pieces.get(active)?.view?.isDragging?.()) return
+  if (!scene || playing || pieces.get(active)?.view?.isDragging?.()) return
   const { button } = pieces.get(actor)
   const wasFocused = button === document.activeElement
   if (document.activeElement.matches('#inspector input')) document.activeElement.blur()
@@ -838,7 +919,7 @@ function bringScene() {
 function undoOrRedo(direction) {
   if (!project || pieces.get(active)?.view?.isDragging?.()) return
   // Leaving the field finishes what was being changed in it, which makes that a step too.
-  if (document.activeElement.matches('#inspector input')) document.activeElement.blur()
+  if (document.activeElement.matches('#inspector input, .logic input')) document.activeElement.blur()
   find('#choices').hidePopover() // It may offer a model that this takes away.
   recordStep(selected)
   const moved = moveInHistory(direction)
@@ -932,6 +1013,7 @@ function giveUp() {
 
 // Takes away everything of the open project but the log.
 function clearProject() {
+  stop()
   if (viewsWaiting) writeSceneViews()
   // Closed tabs included.
   for (const item of pieces.keys()) if (item !== logItem) freeView(item)
@@ -1034,7 +1116,7 @@ let saving = null // The save that is going on.
 // A name counts from when its field is left.
 function finishField() {
   const field = document.activeElement
-  if (!field.matches('#inspector input')) return
+  if (!field.matches('#inspector input, .logic input')) return
   field.blur()
   field.focus()
 }
@@ -1152,7 +1234,9 @@ for (const button of dimensions.children) {
 }
 
 function activate(item) {
+  if (playing && playing.scene !== item) stop()
   active = item
+  find('#game').hidden = !item?.actors
   find('#lobby').hidden = !!item || !!project
   showIdle()
   find('#tabs').hidden = find('#editor').hidden = !item
@@ -1167,6 +1251,7 @@ function activate(item) {
   showDimensions()
 }
 function closeTab(item) {
+  if (playing?.scene === item) stop()
   const index = opened.indexOf(item)
   opened.splice(index, 1)
   pieces.get(item).tab.remove()
