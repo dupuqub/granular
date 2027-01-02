@@ -43,12 +43,12 @@ const vectors = ['position', 'rotation', 'scale']
 const axisNames = ['x', 'y', 'z']
 const valueNames = { position: axisNames, rotation: axisNames, scale: axisNames, size: sizeNames }
 
-// A main Actor starts unturned. A primitive has its sizes, and anything else the model's own size.
+// A main Actor starts unturned. A primitive has its sizes and a color, and anything else the model's own size.
 function startingValues(file) {
   const values = { 'rotation.x': 0, 'rotation.y': 0, 'rotation.z': 0 }
   if (!primitives[file]) return { ...values, 'scale.x': 1, 'scale.y': 1, 'scale.z': 1 }
   for (const [name, size] of Object.entries(primitives[file].sizes)) values[`size.${name}`] = size
-  return values
+  return { ...values, color: plainGray }
 }
 
 // Reads and checks every file before returning, so a broken project never opens halfway.
@@ -103,6 +103,10 @@ async function loadProject(read, log) {
   // Files group x, y and z, and the sizes. In memory each number has its own name, because each can be an Actor's own.
   function readValues(item, allowed, path) {
     const values = {}
+    if (item.color !== undefined) {
+      if (!/^#[0-9a-f]{6}$/.test(item.color)) throw new Error(`${path} needs a color such as #e0794a.`)
+      values.color = item.color
+    }
     for (const name of allowed) {
       const vector = item[name]
       if (vector === undefined) continue
@@ -169,7 +173,7 @@ async function loadProject(read, log) {
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
         if (actor?.name !== undefined || !actor) checkName(actor, where)
-        checkKeys(actor, ['id', 'name', 'main', ...Object.keys(valueNames)], where)
+        checkKeys(actor, ['id', 'name', 'main', 'color', ...Object.keys(valueNames)], where)
         const { id: placedId, name, main } = actor
         if (placedId !== undefined) {
           checkId(placedId, `id of ${where}`)
@@ -200,7 +204,7 @@ async function loadProject(read, log) {
     const path = actorPath(id)
     const { name, file, values: written } = await readFile(path, actor => {
       checkName(actor, path)
-      checkKeys(actor, ['name', 'file', 'rotation', 'scale', 'size'], path)
+      checkKeys(actor, ['name', 'file', 'rotation', 'scale', 'size', 'color'], path)
       if (actor.file !== undefined) checkModelPath(actor.file, path)
       const values = readValues(actor, ['rotation', 'scale', 'size'], path)
       const known = startingValues(actor.file)
@@ -271,7 +275,7 @@ function isAsset(item) {
 function projectTexts(project) {
   const { name, items, nextId } = project
   function writeValues(item) {
-    const written = {}
+    const written = { color: item.values.color }
     for (const [vector, names] of Object.entries(valueNames)) {
       const own = names.filter(axis => Object.hasOwn(item.values, `${vector}.${axis}`))
       if (own.length) written[vector] = Object.fromEntries(own.map(axis => [axis, item.values[`${vector}.${axis}`]]))

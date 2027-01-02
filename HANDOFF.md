@@ -120,6 +120,13 @@ When a newer version is online, the one in the header breathes and says, for exa
 4. Make a capsule longer. Its ends stay round. Its height includes them, so it is never less than twice the radius.
 5. A plane stands upright facing the front. A floor is a plane with Rotation x at -90.
 
+**Color of a primitive**
+
+1. Select an Actor made from a primitive and click its Color in Vision. Three bars open under it: hue, strength and light. Below are the colors the project's primitives already use, and a field for a hex color. Some browsers also get a button that picks from the screen.
+2. Drag a bar, or use the arrow keys, with Shift for bigger steps. The color changes in Stage at once, and each drag is one step for Ctrl Z.
+3. Like a size, it starts as the main Actor's, each placed Actor can have its own, and the dot puts it back.
+4. Select another Actor. The bars stay open. Enter or a click on the color closes them, and Escape also puts back the color from when they opened.
+
 ## Project folder
 
 A saved project has these files. The format is a first proposal.
@@ -134,7 +141,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - A main object's id is its file name. Its `file` is a path inside the project folder.
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
 - A placed Actor has an `id`, and a `name` only when it is its own. `nextId` in project.json is the one the next Actor gets. Both may be left out.
-- A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file` and in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, and no `scale`. Versions before v0.0.65 refuse these projects.
+- A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file` and in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`. Versions before v0.0.65 refuse these projects.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
@@ -175,7 +182,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - In 3D, a sun's shadows end four picture heights behind what the camera looks at. See-through materials cast no shadow.
 - Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
-- Primitives are made by Granular and can't be edited yet, color and number of sides included. Giving an Actor another model keeps the values both have, and the others start over. Ctrl Z brings them back.
+- Primitives are made by Granular and can't be edited yet, number of sides included. Their color is the Actor's. Giving an Actor another model keeps the values both have, and the others start over. Ctrl Z brings them back.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
 - In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because dupuqub asked for them to turn continuously and has animations off. An open model stays still, as dupuqub decided. Only boxes on screen are drawn.
@@ -215,6 +222,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
 | [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
 | [primitives.js](docs/primitives.js) | The shapes Granular makes itself, their sizes, and the same plain data that glb.js gives |
+| [color-picker.js](docs/color-picker.js) | The three bars, used colors and hex field. Knows nothing about Actors |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |

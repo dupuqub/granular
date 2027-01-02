@@ -35,6 +35,11 @@ function followWhereEqual(main, key) {
     if (matchesSource(reference, key, reference.values[key])) delete reference.values[key]
   }
 }
+// The colors that the project's primitives have, each one once.
+function colorsInUse() {
+  const colors = projectItems.flatMap(item => [item, ...item.actors || []]).map(item => item.values.color)
+  return [...new Set(colors.filter(Boolean))]
+}
 // What rendering and picking read: one complete shape in its place, whoever owns each value.
 function placementFrom(item) {
   const values = valuesOf(item)
@@ -48,7 +53,7 @@ function placementFrom(item) {
   const sizes = Object.fromEntries(Object.entries(primitive.sizes).map(([name, start]) => [name, values[`size.${name}`] ?? start]))
   const sized = sizedPrimitive(file, sizes)
   const resize = primitive.resize.map(name => name && { key: `size.${name}`, value: sizes[name], reach: name === 'radius' ? 1 : .5 })
-  return { ...placeShape(sized.shape, position, rotation, sized.scale), resize }
+  return { ...placeShape(paintedShape(sized.shape, values.color ?? plainGray), position, rotation, sized.scale), resize }
 }
 // A capsule's height includes its two round ends, so a finished change never leaves it shorter than them.
 function fitSizes(item) {
@@ -58,7 +63,7 @@ function fitSizes(item) {
   if (values['size.height'] < least) setValue(item, 'size.height', least)
 }
 // Another model for a main object, or none. Its references change with it.
-// A primitive has sizes and a file has a scale, so values that the new one doesn't have go.
+// A primitive has sizes and a color, and a file has a scale, so values that the new one doesn't have go.
 function giveModel(main, asset) {
   Object.assign(main, { file: asset?.file, shape: asset?.shape || emptyShape })
   const start = startingValues(main.file)

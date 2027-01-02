@@ -36,6 +36,9 @@ function tidy(number) {
   return Number(number.toPrecision(3))
 }
 
+// Stays open from one Actor to the next, to color several.
+let colorOpen = false
+
 // One table of values. A placed Actor can change any of them, for itself alone.
 function showFields(item) {
   const target = find('#inspector')
@@ -164,6 +167,71 @@ function showFields(item) {
     return cell
   }
 
+  // The picker opens under its row and moves the rows below, so it covers nothing.
+  function addColor() {
+    const cell = element('div', '')
+    cell.className = 'cell'
+    const dot = element('button', '')
+    dot.className = 'different'
+    const swatch = element('button', '')
+    swatch.className = 'swatch'
+    let picker = null
+    let first = null
+
+    function show() {
+      const { color } = valuesOf(item)
+      swatch.style.setProperty('--color', color)
+      swatch.title = `Color: ${color}`
+      swatch.setAttribute('aria-label', swatch.title)
+      dot.hidden = !main || !differsFromSource(item, 'color')
+      if (dot.hidden) return
+      dot.title = `Color is different from ${main.name} (${main.values.color}). Click to put it back.`
+      dot.setAttribute('aria-label', dot.title)
+    }
+    function change(color) {
+      setValue(item, 'color', color)
+      show()
+      showChange(item)
+    }
+    function finish() {
+      if (item.id) followWhereEqual(item, 'color')
+      show()
+      recordStep(item)
+    }
+    function close(back) {
+      if (back) {
+        change(first)
+        finish()
+      }
+      open(false)
+      swatch.focus()
+    }
+    function open(on) {
+      colorOpen = on
+      swatch.setAttribute('aria-expanded', on)
+      const shown = picker
+      picker = null
+      shown?.root.remove()
+      if (!on) return
+      first = valuesOf(item).color
+      picker = createColorPicker(first, colorsInUse, { change, finish, close })
+      cell.closest('.row').after(picker.root)
+    }
+    swatch.onclick = () => open(!picker)
+    dot.onclick = () => {
+      delete item.values.color
+      show()
+      picker?.show(valuesOf(item).color)
+      showChange(item)
+      recordStep(item)
+      swatch.focus()
+    }
+    cell.append(dot, swatch)
+    addRow('Color', cell)
+    show()
+    open(colorOpen)
+  }
+
   if (!isAsset(item)) addRow('Name', nameInput())
   if (main) addFact('ID', String(item.placedId))
   const values = valuesOf(item)
@@ -178,6 +246,7 @@ function showFields(item) {
     const title = name[0].toUpperCase() + name.slice(1)
     addRow(title, numberCell(`size.${name}`, title))
   }
+  if (values.color) addColor()
 
   if (!source.shape) return
   const rowName = primitive ? 'Shape' : 'File'

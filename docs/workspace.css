@@ -200,6 +200,23 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .different::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
 .different:is(:hover,:focus-visible)::before { width: 10px; height: 10px; }
 .different:focus-visible { outline-offset: -2px; }
+#inspector .swatch { display: block; width: 100%; height: 100%; padding: 4px 8px 4px 14px; }
+.swatch::before { content: ''; display: block; height: 100%; background: var(--color); }
+.swatch[aria-expanded=true] { box-shadow: inset 0 0 0 1px var(--mint); }
+.swatch:focus-visible { outline-offset: -2px; }
+.picker { position: relative; z-index: 2; display: grid; gap: 8px; padding: 10px 8px 8px; border-top: 1px solid #22272e; background: #0e1216; }
+.picker-bar { position: relative; height: 12px; cursor: ew-resize; touch-action: none; }
+.picker-bar i { position: absolute; top: 50%; width: 6px; height: 18px; margin: -9px -3px; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--bg), inset 0 0 0 1px var(--bg); pointer-events: none; }
+.picker-used { display: flex; flex-wrap: wrap; gap: 4px; }
+.picker-used button { width: 18px; height: 18px; padding: 0; border: 1px solid var(--line); }
+.picker-used button:hover { border-color: var(--ink); }
+.picker-used button[aria-pressed=true] { outline: 1px solid var(--mint); outline-offset: 1px; }
+.picker-hex { display: flex; align-items: center; gap: 8px; height: 22px; }
+.picker-hex input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--ink); font: 12px var(--mono); }
+.picker-hex input:focus { outline: 1px solid var(--mint); outline-offset: -1px; }
+.picker-hex button { width: 22px; height: 22px; padding: 0; justify-content: center; color: var(--muted); }
+.picker-hex button:hover { color: var(--mint); }
+.picker-hex svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #names-divider {
   position: absolute;
   z-index: 1;
@@ -217,6 +234,13 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
   .cell > span, .fact { line-height: 29px; }
   .cell > span, .different { width: 24px; }
   .row .cell input { padding-left: 24px; }
+  #inspector .swatch { padding: 8px 8px 8px 24px; }
+  .picker { gap: 14px; padding: 14px 12px 12px; }
+  .picker-bar { height: 26px; }
+  .picker-bar i { height: 32px; margin-block: -16px; }
+  .picker-hex { height: 36px; }
+  .picker-hex input { font-size: 16px; }
+  .picker-used button, .picker-hex button { width: 36px; height: 36px; }
   #names-divider { width: 28px; left: calc(var(--names) - 14px); background: linear-gradient(90deg,transparent 48%,var(--line) 48% 52%,transparent 52%); }
 }
 /* What is being carried from Project, until it shows in the scene. */

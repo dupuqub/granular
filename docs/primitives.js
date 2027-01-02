@@ -8,6 +8,7 @@ const primitives = {
   cone: { name: 'Cone', sizes: { radius: .5, height: 1 }, resize: ['radius', 'height', 'radius'] },
   capsule: { name: 'Capsule', sizes: { radius: .25, height: 1 }, resize: ['radius', 'height', 'radius'] }
 }
+const plainGray = '#999999' // Until an Actor chooses its own color.
 const sizeNames = ['width', 'height', 'depth', 'radius']
 
 // Faces that are flat rectangles, one meter wide. Each has the axis it looks along and the side it is on.
@@ -98,7 +99,7 @@ function makePrimitive(kind, height) {
   return {
     parts: [{ mesh: 0, material: 0, positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices) }],
     meshes: [{ name: primitives[kind].name, vertices: positions.length / 3, triangles: indices.length / 3 }],
-    materials: [{ name: 'Gray', color: '#999999', opacity: 1, seeThrough: false, doubleSided: kind === 'plane', unlit: false }],
+    materials: [{ name: 'Gray', color: plainGray, opacity: 1, seeThrough: false, doubleSided: kind === 'plane', unlit: false }],
     box
   }
 }
@@ -112,6 +113,12 @@ function primitiveShape(kind, height = 1) {
     madeShapes.set(key, makePrimitive(kind, height))
   }
   return madeShapes.get(key)
+}
+
+// The same shape with its material in another color. What takes long to prepare belongs to its parts, which stay the same.
+function paintedShape(shape, color) {
+  const [material] = shape.materials
+  return material.color === color ? shape : { ...shape, materials: [{ ...material, color }] }
 }
 
 // The shape for some sizes, and how much to stretch it in each direction.
