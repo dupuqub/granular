@@ -259,15 +259,12 @@ function localShadowLayers(light, placements, size) {
   })
 }
 
-// What a shadow map shows of the casters. When it is the same as before, the map is too.
-function casterMarks(casters) {
-  const marks = []
-  for (const { shape, matrix } of casters) {
-    marks.push(shape.images, ...matrix)
-    for (const part of shape.parts) {
-      const { seeThrough, alphaCutoff, opacity, baseColorTexture } = shape.materials[part.material]
-      marks.push(part, seeThrough, alphaCutoff, opacity, baseColorTexture)
-    }
+// What can change a caster's shadow.
+function casterMarks({ shape, matrix }) {
+  const marks = [shape.images, ...matrix]
+  for (const part of shape.parts) {
+    const { seeThrough, alphaCutoff, opacity, baseColorTexture } = shape.materials[part.material]
+    marks.push(part, seeThrough, alphaCutoff, opacity, baseColorTexture)
   }
   return marks
 }
@@ -289,7 +286,7 @@ function createShadowDrawing(gl, partBuffers) {
   const matrices = new Float32Array(materialLightLimit * 16)
   const steps = new Float32Array(materialLightLimit)
   const faces = new Float32Array(materialLightLimit * 4)
-  let marks = null
+  let marks = [] // Each caster's. An unchanged caster keeps the same list from one picture to the next.
   let framebuffer = null
   let drawing = null
 
@@ -306,7 +303,7 @@ function createShadowDrawing(gl, partBuffers) {
     gl.texParameteri(target, gl.TEXTURE_BASE_LEVEL, 0)
     gl.texParameteri(target, gl.TEXTURE_MAX_LEVEL, 0)
     gl.activeTexture(gl.TEXTURE0)
-    return { size, unit, texture, capacity: -1, drawn: [] } // drawn has the matrix each map was last drawn with.
+    return { size, unit, texture, capacity: -1, drawn: [] } // drawn has each map's last matrix and casters.
   }
 
   function allocate(maps, count) {
@@ -326,8 +323,7 @@ function createShadowDrawing(gl, partBuffers) {
     const { uniforms } = drawing
     gl.uniformMatrix4fv(uniforms.camera, false, layer.matrix)
     let bound = null
-    for (const { shape, matrix, corners } of casters) {
-      if (!inShadowMap(layer.matrix, corners)) continue
+    for (const { shape, matrix } of casters) {
       gl.uniformMatrix4fv(uniforms.model, false, matrix)
       for (const part of shape.parts) {
         const material = shape.materials[part.material]
@@ -354,9 +350,17 @@ function createShadowDrawing(gl, partBuffers) {
     }
   }
 
-  // A map is drawn again only when its light or a caster changed, so moving the camera costs little.
-  function render(maps, layers, casters) {
-    const stale = layers.map((layer, i) => i).filter(i => !sameMarks(maps.drawn[i], layers[i].matrix))
+  // A map is drawn again only when its light moved or something in it changed, so moving the camera costs little.
+  function render(maps, layers, casters, changed) {
+    const stale = []
+    for (const [i, { matrix }] of layers.entries()) {
+      const last = maps.drawn[i]
+      const moved = !sameMarks(last?.matrix, matrix)
+      if (!moved && !changed) continue
+      const inside = casters.map((_, index) => index).filter(index => inShadowMap(matrix, casters[index].corners))
+      const shown = inside.map(index => marks[index])
+      if (moved || !sameMarks(last.shown, shown)) stale.push({ i, matrix, shown, inside })
+    }
     if (!stale.length) return
     if (!drawing) {
       drawing = createMaterialProgram(gl, materialVertex, shadowFragment, [
@@ -382,14 +386,14 @@ function createShadowDrawing(gl, partBuffers) {
     gl.bindTexture(gl.TEXTURE_2D, store.white)
 
     try {
-      for (const i of stale) {
+      for (const { i, matrix, shown, inside } of stale) {
         gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, maps.texture, 0, i)
-        if (i === stale[0] && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+        if (i === stale[0].i && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
           throw new Error('Incomplete shadow framebuffer')
         }
         gl.clear(gl.DEPTH_BUFFER_BIT)
-        drawCasters(casters, layers[i])
-        maps.drawn[i] = layers[i].matrix
+        drawCasters(inside.map(index => casters[index]), layers[i])
+        maps.drawn[i] = { matrix, shown }
       }
     } finally {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -436,14 +440,14 @@ function createShadowDrawing(gl, partBuffers) {
     allocate(flat, flats.length)
     allocate(cube, cubes.length)
     if (flats.length || cubes.length) {
-      const now = casterMarks(casters)
-      if (!sameMarks(marks, now)) {
-        flat.drawn = []
-        cube.drawn = []
-      }
+      const now = casters.map((caster, i) => {
+        const fresh = casterMarks(caster)
+        return sameMarks(marks[i], fresh) ? marks[i] : fresh
+      })
+      const changed = !sameMarks(marks, now)
       marks = now
-      render(flat, flats, casters)
-      render(cube, cubes, casters)
+      render(flat, flats, casters, changed)
+      render(cube, cubes, casters, changed)
     }
     return { flat, cube, matrices, steps, faces }
   }
