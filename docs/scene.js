@@ -41,7 +41,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   const little = document.createElement('canvas') // What the selected camera sees.
   let littleFor = '' // The size of the picture it was made for, until something in the scene changes.
   let through = null // The placed camera that this looks through. The view itself stays where it was.
-  let inGame = false // A game has nothing to select, and no signs of the editor.
+  let inGame = false // A game has nothing to select.
   let frame = null
   let hot = null
   let drag = null
@@ -154,7 +154,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   // Through a camera the picture is what the game would show, without the editor's signs and grid.
-  const showsSigns = () => !inGame && !through
+  // The editor's view has them during a game too, so a camera or a light can be seen moving.
+  const showsSigns = () => !through
   // While a game shows through its camera, the pointer, the wheel and the keys are the game's. Nothing here moves the view.
   const isGames = () => inGame && !!through
   const isThrough = placement => !!through && placement?.actor === through.actor

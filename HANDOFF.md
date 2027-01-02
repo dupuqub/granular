@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.102, on 2 January 2027.
+As of v0.0.103, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with four kinds of block: While held, Add, Set and If. Variables on Actors, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
 
@@ -242,7 +242,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 **The camera**
 
 1. In Actors, + offers Camera. Drag it into the scene: it stays above what it lands on and looks at the middle of everything. Selected, it shows the edges of what it sees, and a small picture in the corner. Its lever works as a light's does, and the picture follows. The camera stays level, so pulled over the top it turns around instead of ending upside down. Moving the camera keeps its direction. In Vision, Flat changes between perspective, with FOV, and a flat picture, with its Height in meters.
-2. Editor and Game, beside 2D and 3D, choose between your view and what the camera sees, while editing and while playing. Turning, moving or zooming in Game goes on in Editor from there, and the camera stays. Play starts in Game, where the mouse and the keys belong to the game and nothing moves the view, and Stop goes back to what you saw before. With several cameras, the first one placed is the game's.
+2. Editor and Game, beside 2D and 3D, choose between your view and what the camera sees, while editing and while playing. Turning, moving or zooming in Game goes on in Editor from there, and the camera stays. Play starts in Game, where the mouse and the keys belong to the game and nothing moves the view, and Stop goes back to what you saw before. Choose Editor while it plays to see the camera itself move, with the edges of what it sees. With several cameras, the first one placed is the game's.
 3. To follow Hero, make a box named Camera and drag it to the end of Step, with Set Camera.position.x to Hero.position.x, then the same for z, then Add 6 to Camera.position.z. At the start of Step it would always be one step late.
 
 **Pause, next step and step back**
@@ -318,7 +318,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because the owner asked for them to turn continuously and has animations off. An open model stays still, as the owner decided. Only boxes on screen are drawn.
 - A game runs 60 steps a second and at most one for each picture. When the computer is late the game is slower, and never skips. A screen slower than 60 pictures a second slows it too.
 - A game has copies of the scene's Actors and never touches the project, so it can be saved meanwhile. Project and Vision rest until Stop. Logic can still be changed, and the next step uses it.
-- A game shows hidden Actors, and not the signs of lights or the gray box of an Actor without a model. It is seen through the scene's first camera, without the grid, or from the editor's view when there is none.
+- A game shows hidden Actors, and not the gray box of an Actor without a model. It is seen through the scene's first camera, without the grid and signs, or from the editor's view when there is none. The editor's view keeps the signs of cameras and lights, hidden ones included, where the game has them. Nothing can be selected or dragged.
 - While a game runs the keys are its own, except with Ctrl, function keys and typing. Escape can't be chosen as a key yet, because it cancels choosing. There are no keys on a phone.
 - A key pressed and let go between two steps counts for one step.
 - After each change a number is rounded to 14 digits, so adding .05 twenty times gives 1. Sizes, scales and strengths stop at zero.
