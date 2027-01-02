@@ -2,7 +2,7 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, and a loader for project folders and their 3D files. Projects can be made, saved in the browser and deleted. Granular comes with none. There is no movement, step order, behavior or texture, and only Assets and main Actors have a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+What works now is a workspace with Project, Stage and Vision that opens empty, and a loader for project folders and their 3D files. Projects can be made, saved in the browser and deleted. Granular comes with none. Models keep their textures and materials. There is no movement, step order or behavior, and only Assets and main Actors have a light. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
 
 ## See what works
 
@@ -152,13 +152,15 @@ scenes/forest.json   placed references: which main object, position, and only wh
 
 Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +x, in meters. The engine's axes are the same, so nothing is converted.
 
-- It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material's base color, opacity and single or double side.
-- Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: textures, vertex colors, glowing or cut-out materials, skeletons, animations, shape keys, compression, lights and unknown extensions.
-- Roughness and metalness are ignored, so metal looks like matte paint under the light in Assets. A material marked unlit (KHR_materials_unlit) always shows its plain color.
+- It reads meshes made of triangles, with positions, normals and indices, the nodes' transforms, and each material: base color, opacity, metalness, roughness, bumps (normal maps), baked shadow (occlusion), glow, cut-outs, and single or double side. Textures, two sets of texture coordinates and vertex colors work.
+- Images are PNG or JPEG inside the .glb. They are decoded while loading, before anything is drawn.
+- A tangent is used when the file has one. Without it, the shader works the bumps out from the texture coordinates.
+- Anything else that would change the picture stops the project from opening, with a message that names the file and the feature: images in other files, WebP or KTX2 images, skeletons, animations, shape keys, compression, lights and unknown extensions.
+- A few finer effects are ignored and the rest of the material still shows: clearcoat, sheen, iridescence, anisotropy, specular, index of refraction and dispersion. A material marked unlit (KHR_materials_unlit) always shows its plain color.
 
 ## Provisional choices in the code
 
-- Assets and an open main Actor have one white light, above the viewer's left shoulder. It turns with the view, so what you look at is always lit. There are no shadows. Colors look a little darker than the file's where a face turns away from it.
+- Assets and an open main Actor have one white light, above the viewer's left shoulder. It turns with the view, so what you look at is always lit. There are no shadows. Metal reflects a soft imaginary studio, computed in material.js, that turns with the view too. Colors look a little darker than the file's where a face turns away from it.
 - Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
 - Primitives are made by Granular and can't be edited yet, color and number of sides included. Giving an Actor another model keeps the values both have, and the others start over. Ctrl Z brings them back.
@@ -186,6 +188,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
 - On narrow screens, one tap in Project opens a scene, and switches to Vision for anything else. Tapping what is already selected opens it.
 - Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
+- Each WebGL picture keeps its own copy of the textures it draws. A 2048×2048 texture takes about 22 MB of graphics memory in each.
+- Clicking a cut-out part hits its whole surface, holes included.
 - Each open scene has one WebGL picture. Assets has two, however many boxes it shows. An open main Actor has one, freed when its tab closes. Many open scenes at once will need to share.
 
 ## Known problems
@@ -210,7 +214,9 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
 | [assets.js](docs/assets.js) | Models in Stage: every model in a box, and the open one alone |
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
-| [render.js](docs/render.js) | WebGL 2 drawing. Knows nothing about contact |
+| [images.js](docs/images.js) | Decodes a shape's images, for every renderer that shares it |
+| [material.js](docs/material.js) | How a surface looks: the shader, its textures and its light. Knows nothing about projects or files |
+| [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials and a camera. Knows nothing about projects or contact |
 | [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
 | [grid-menu.js](docs/grid-menu.js) | The grid's settings, its button and its menu, and which grids a view gets |
 | [axes.js](docs/axes.js) | The axes in the corner that show direction, and the color of each axis |

@@ -126,17 +126,33 @@ function hardEdges(part) {
   return result
 }
 
-// Finds every edge before the first picture needs them. Lets the page draw in between when it takes long.
+// Decodes pictures and finds every edge before drawing. Lets the page draw in between when it takes long.
 async function prepareShapes(shapes, arrived) {
-  const parts = shapes.flatMap(shape => shape.parts)
+  const total = shapes.reduce((sum, shape) => sum + shape.parts.length + (shape.images?.length || 0), 0)
+  let done = 0
   let rested = performance.now()
-  for (const [i, part] of parts.entries()) {
-    hardEdges(part)
-    arrived((i + 1) / parts.length)
-    if (performance.now() - rested < 16) continue
-    await new Promise(resolve => setTimeout(resolve))
-    rested = performance.now()
+  arrived(0)
+  if (!total) {
+    arrived(1)
+    return
   }
+
+  function finished() {
+    done += 1
+    if (done < total) arrived(done / total)
+  }
+
+  for (const shape of shapes) {
+    await decodeImages(shape, finished)
+    for (const part of shape.parts) {
+      hardEdges(part)
+      finished()
+      if (performance.now() - rested < 16) continue
+      await new Promise(resolve => setTimeout(resolve))
+      rested = performance.now()
+    }
+  }
+  arrived(1)
 }
 
 // Pairs of vertices for every side of every triangle: the wireframe.

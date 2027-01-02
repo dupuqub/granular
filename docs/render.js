@@ -104,58 +104,11 @@ function drawingOrder(placements, camera) {
 function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: true })
   if (!gl) return null
-  const program = gl.createProgram()
-
-  function addShader(type, source) {
-    const shader = gl.createShader(type)
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
-  }
-
-  addShader(gl.VERTEX_SHADER, `#version 300 es
-    in vec3 position;
-    in vec3 normal;
-    uniform mat4 camera;
-    uniform mat4 model;
-    uniform mat3 turn;
-    out vec3 facing;
-    void main() {
-      gl_Position = camera * (model * vec4(position, 1.0));
-      facing = turn * normal;
-    }`)
-  addShader(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float;
-    in vec3 facing;
-    uniform vec4 color;
-    uniform vec3 light; // The direction toward the light. Zero leaves colors as they are.
-    out vec4 pixel;
-
-    // Light adds up in linear color, which is not how screens store it.
-    vec3 toLinear(vec3 c) {
-      return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c));
-    }
-    vec3 toScreen(vec3 c) {
-      return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
-    }
-
-    void main() {
-      vec3 shown = color.rgb;
-      float size = length(facing);
-      if (light != vec3(0.) && size > 0.) {
-        float toward = dot(facing / size, light) * (gl_FrontFacing ? 1. : -1.);
-        shown = toScreen(toLinear(shown) * (.3 + .7 * max(toward, 0.)));
-      }
-      pixel = vec4(shown * color.a, color.a);
-    }`)
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
-  gl.useProgram(program)
-  const [cameraUniform, model, turn, color, light] = ['camera', 'model', 'turn', 'color', 'light']
-    .map(name => gl.getUniformLocation(program, name))
-
-  const position = gl.getAttribLocation(program, 'position')
-  const normal = gl.getAttribLocation(program, 'normal')
+  const drawing = createMaterialDrawing(gl)
+  const { program, uniforms: { model, turn } } = drawing
+  const attributes = ['position', 'normal', 'tangent', 'vertexColor', 'uv0', 'uv1']
+  const [position, normal, tangent, vertexColor, uv0, uv1] =
+    attributes.map(name => gl.getAttribLocation(program, name))
   const buffers = new WeakMap()
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -166,6 +119,15 @@ function createRenderer(canvas) {
   const background = [.063, .075, .09]
   const mint = toRgb('#87e9bf')
 
+  // Disabled attributes take their values from the context, even after a VAO change.
+  function defaults() {
+    gl.vertexAttrib4f(normal, 0, 0, 0, 0)
+    gl.vertexAttrib4f(tangent, 1, 0, 0, 1)
+    gl.vertexAttrib4f(vertexColor, 1, 1, 1, 1)
+    gl.vertexAttrib4f(uv0, 0, 0, 0, 1)
+    gl.vertexAttrib4f(uv1, 0, 0, 0, 1)
+  }
+
   function vertices() {
     const vao = gl.createVertexArray()
     gl.bindVertexArray(vao)
@@ -174,6 +136,14 @@ function createRenderer(canvas) {
     gl.enableVertexAttribArray(position)
     gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0)
     return { vao, buffer }
+  }
+
+  function attribute(location, size, data) {
+    if (!data) return
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(location)
+    gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0)
   }
 
   function elements(data) {
@@ -187,10 +157,11 @@ function createRenderer(canvas) {
     if (!buffers.has(part)) {
       const { vao } = vertices()
       gl.bufferData(gl.ARRAY_BUFFER, part.positions, gl.STATIC_DRAW)
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-      gl.bufferData(gl.ARRAY_BUFFER, part.normals, gl.STATIC_DRAW)
-      gl.enableVertexAttribArray(normal)
-      gl.vertexAttribPointer(normal, 3, gl.FLOAT, false, 0, 0)
+      attribute(normal, 3, part.normals)
+      attribute(tangent, 4, part.tangents)
+      attribute(vertexColor, 4, part.colors)
+      attribute(uv0, 2, part.uv0)
+      attribute(uv1, 2, part.uv1)
       const triangles = elements(part.indices)
       buffers.set(part, { vao, triangles, lines: new Map() })
     }
@@ -199,13 +170,14 @@ function createRenderer(canvas) {
 
   // Each set of lines is sent to WebGL the first time it is drawn.
   function drawLines(part, edgesOf, tint) {
-    const { lines } = partBuffers(part)
+    const { vao, lines } = partBuffers(part)
+    gl.bindVertexArray(vao)
     if (!lines.has(edgesOf)) {
       const edges = edgesOf(part)
       lines.set(edgesOf, { buffer: elements(edges), count: edges.length })
     }
     const { buffer, count } = lines.get(edgesOf)
-    gl.uniform4f(color, ...tint, 1)
+    drawing.line(tint)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer)
     gl.drawElements(gl.LINES, count, gl.UNSIGNED_INT, 0)
   }
@@ -224,7 +196,7 @@ function createRenderer(canvas) {
     return Math.abs(dot3(axis, delta)) < .001
   }
 
-  // The light in Assets and on an open main Actor stays above the viewer's left shoulder, however the view turns.
+  // The light stays above the viewer's left shoulder, however the view turns.
   function lightFrom({ right, up, near }) {
     const direction = [0, 1, 2].map(axis => -.45 * right[axis] + .6 * up[axis] + .66 * near[axis])
     const length = Math.hypot(...direction)
@@ -250,13 +222,11 @@ function createRenderer(canvas) {
       if (material.doubleSided) gl.disable(gl.CULL_FACE)
       else gl.enable(gl.CULL_FACE)
       const fill = toRgb(material.color)
-      gl.uniform4f(color, ...fill, material.opacity)
-      if (lit && !material.unlit) gl.uniform3fv(light, lightFrom(camera))
+      drawing.surface(material, part, shape.images, lit, fill)
       gl.enable(gl.POLYGON_OFFSET_FILL)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles)
       gl.drawElements(gl.TRIANGLES, part.indices.length, gl.UNSIGNED_INT, 0)
       gl.disable(gl.POLYGON_OFFSET_FILL)
-      gl.uniform3f(light, 0, 0, 0)
 
       // A plane seen edge-on has no fill left to see, so a line in its own color keeps it visible.
       if (side) drawLines(part, hardEdges, fill)
@@ -273,7 +243,7 @@ function createRenderer(canvas) {
     gl.bindBuffer(gl.ARRAY_BUFFER, box.buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(placement.corners.flat()), gl.DYNAMIC_DRAW)
     gl.uniformMatrix4fv(model, false, identity)
-    gl.uniform4f(color, ...tint, 1)
+    drawing.line(tint)
     gl.drawElements(gl.LINES, 24, gl.UNSIGNED_INT, 0)
   }
 
@@ -315,14 +285,16 @@ function createRenderer(canvas) {
     const { width, height } = fitCanvas(options.bounds)
     const camera = createCamera(view, width, height)
     const matrix = depthMatrix(placements, camera)
-    gl.uniformMatrix4fv(cameraUniform, false, matrix)
+    drawing.begin(camera, matrix, lightFrom(camera))
+    defaults()
 
     const { grids = [], gridsOnTop = false } = options
     function showGrids() {
       if (!grids.length) return
       drawGrids ||= createGridDrawing(gl)
       drawGrids(grids, camera, matrix)
-      gl.useProgram(program)
+      drawing.resume()
+      defaults()
     }
 
     const transparent = []
@@ -352,7 +324,10 @@ function createRenderer(canvas) {
 
   let drawGrids = null
   let flat = null
-  const flatDrawing = () => flat ||= createFlatDrawing(gl)
+  const flatDrawing = () => {
+    gl.activeTexture(gl.TEXTURE0)
+    return flat ||= createFlatDrawing(gl)
+  }
 
   // Text and boxes over the whole canvas, in its own pixels from the top left. text.js says what a mark is.
   draw.page = marks => {
