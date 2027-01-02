@@ -2,7 +2,62 @@
 
 [Live site](https://dupuqub.github.io/granular/)
 
-What works now is a workspace with Project, Stage and Vision that opens empty, and a loader for project folders and their 3D files. Projects can be made, saved in the browser and deleted. Granular comes with none. Models keep their textures and materials. There is no movement, step order or behavior, and a Scene is lit only by the lights in it. Start with the [collaboration rules](AGENTS.md) and the [design brief](design/intent.md), which holds what is decided and what is open. Update this file when behavior changes.
+This file says what works today and where the code is. What is decided, open and dropped is in the [design brief](design/intent.md), and how to work here is in [AGENTS.md](AGENTS.md). Update this file when behavior changes.
+
+## Where things stand
+
+As of v0.0.77, on 1 January 2027.
+
+**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo.
+
+**Doesn't exist yet:** Play and Stop, movement, input, game logic, step order, behaviors, and collision in a running game. [collision.js](docs/collision.js) answers questions about contact, but nothing loads it.
+
+**Being discussed, so don't build it yet:** [game logic](design/intent.md#being-worked-out).
+
+**Known faults:** the [review of v0.0.77](design/review.md) lists what was found and tested, most important first. Four of them can save a project that won't open again. Read it before you change saving, importing or Stage, and before you start Play.
+
+**To start:** pull `main`, read the three files named above, run the page as the [README](README.md#preview) says, and find the code in [Where to work](#where-to-work).
+
+## Where to work
+
+| File | Responsibility |
+| --- | --- |
+| [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
+| [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
+| [primitives.js](docs/primitives.js) | The shapes Granular makes itself, their sizes, and the same plain data that glb.js gives |
+| [color-picker.js](docs/color-picker.js) | The three bars, used colors and hex field. Knows nothing about Actors |
+| [remembered.js](docs/remembered.js) | What this browser remembers about each saved project |
+| [folds.js](docs/folds.js) | The heading with an arrow that folds a list |
+| [scene-views.js](docs/scene-views.js) | Each scene's last view, kept in this browser |
+| [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
+| [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
+| [version.js](docs/version.js) | Notices a newer version online and moves to it |
+| [tabs.js](docs/tabs.js) | Dragging a tab along its strip. Knows nothing about what the tabs open |
+| [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
+| [log.js](docs/log.js) | The loading log: its lines, and how they look |
+| [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
+| [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
+| [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
+| [assets.js](docs/assets.js) | Models in Stage: every model in a box, and the open one alone |
+| [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
+| [images.js](docs/images.js) | Decodes a shape's images, for every renderer that shares it |
+| [material.js](docs/material.js) | How a surface looks: the shader, its textures and its light. Knows nothing about projects or files |
+| [lights.js](docs/lights.js) | The lights an Actor can be, their signs and aiming in Stage, and what they give the renderer |
+| [shadows.js](docs/shadows.js) | Shadow maps for the lights given to render.js |
+| [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials, lights and a camera. Knows nothing about projects or contact |
+| [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
+| [grid-menu.js](docs/grid-menu.js) | The grid's settings, its button and its menu, and which grids a view gets |
+| [axes.js](docs/axes.js) | The axes in the corner that show direction, and the color of each axis |
+| [extras/](extras) | Things Granular no longer uses, such as the bird that used to be in the corner. Nothing loads them |
+| [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
+| [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
+| [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
+| [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
+| [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
+| [lobby.js](docs/lobby.js) | Examples, collections, making, opening and deleting a project, keyboard shortcuts and menu dismissal |
+| [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |
+
+The scripts are deferred classic scripts. They share one global scope. storage.js comes first because lobby.js uses it at once, then lobby.js because others use its `find`, and workspace.js after the ones it uses. version.js comes last. Keep editor focus separate from lobby shortcuts. The selected item and the active document are independent.
 
 ## See what works
 
@@ -12,7 +67,7 @@ What works now is a workspace with Project, Stage and Vision that opens empty, a
 2. Choose New project, in the lobby or the File menu, and give it a name. It starts with nothing in it, and Stage shows its name. Use + in Project's lists to import models and to make Actors and Scenes.
 3. Granular comes with no projects and no assets. [extras/](extras) holds crow.glb for trying things out. The app never loads or lists it.
 4. Open a saved project from Recent projects or Open project. Stage shows the loading log, and no scene opens by itself. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
-5. Break or rename one of its files and open it. The log stays in front with that file's line, the reason, and "project not loaded". Whatever was open before stays as it was, and you can open a project again.
+5. If one of its files is missing or wrong, the log stays in front with that file's line, the reason, and "project not loaded". Nothing in the interface can cause this on purpose. To test it, change a file of a saved project in the browser's developer tools. Whatever was open before stays as it was, and you can open a project again.
 6. The log's tab stays until you close it. Loading again reuses it.
 
 **Saving**
@@ -45,9 +100,9 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Axes and arrows, for direction and placement**
 
 1. Open a scene. The axes in the corner turn with the camera, as in Blender. Red is x, green is y and blue is z. Each positive side has a line and a filled end with its letter. The negative sides have a dimmer end, which says its name under the pointer. Seen from the front, X is at the right, Y at the top and Z faces you.
-2. Drag the axes to turn the view, or click an end to look from there. A click between two ends counts for the closest one. Clicking the end you already face goes to the opposite one. From 2D, either one goes to 3D.
+2. Drag the axes to turn the view, or click an end to look from there. A click between two ends counts for the closest one. Clicking the end you already face goes to the opposite one. From 2D, both go to 3D, except a click on Z, which 2D already faces.
 3. Click an Actor in Stage to select it, or empty space to select the scene. The selection has a mint outline.
-4. Drag the selected Actor itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
+4. Drag the selected Actor itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view in 3D and does nothing in 2D.
 5. Drag an arrow to move the Actor along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
 6. Press Escape to clear the selection. During a drag it cancels the drag instead.
 7. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Delete in a Vision field only edits the text.
@@ -103,8 +158,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Project's three lists**
 
 1. Assets, Actors and Scenes are tabs in Project, with the look of Stage's tabs and level with them, and one list shows at a time. The project's name is in the header row above. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
-2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
-3. + in Actors lists None, then Primitives, Lights and, when the project has some, Models. The new Actor's name is selected in Vision, so typing replaces it. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
+2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset, when the names start alike. A different file with a taken name gets a number.
+3. + in Actors lists None, then Primitives, Lights and, when the project has some, Models. The new Actor's name is selected in Vision, so typing replaces it. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. In Vision, its File, or Shape for a primitive, changes the model.
 4. + in Scenes makes an empty scene and opens it.
 5. The arrow beside a heading folds what is under it: Models in Assets, Primitives, Lights and Models in Actors, and each scene's Actors. Left and Right do it with the keyboard. Actors that start from nothing are at the top, without a heading. Selecting something folded away, such as in Stage, unfolds it. This browser remembers what is folded in saved projects, and it is never an unsaved change.
 6. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
@@ -164,7 +219,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - Rotation is in degrees.
 - Format 1, with Color, Width and Height, is refused with a message.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
-- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built.
+- `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built. `webFolder`, which reads a project from a web address, waits for the lobby's first example, so nothing uses it today.
 - `projectTexts` is its opposite: every file but the models, as text. The models are kept as they were read. Saving to a real folder can use both.
 - A key Granular doesn't know is an error in every file, so saving never drops something silently.
 
@@ -205,7 +260,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Primitives are made by Granular and can't be edited yet, number of sides included. Their color is the Actor's. Giving an Actor another model keeps the values both have, and the others start over. Ctrl Z brings them back.
 - Scale is never negative, so an Actor can't be mirrored with it.
 - See-through materials are drawn after solid ones, from back to front, compared in pairs. Ones that cross each other can't be sorted right, and hundreds will be slow.
-- In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because dupuqub asked for them to turn continuously and has animations off. An open model stays still, as dupuqub decided. Only boxes on screen are drawn.
+- In Assets, each model fills its box and turns once in 24 seconds, whatever its real size. The boxes ignore the system's reduced motion setting, because the owner asked for them to turn continuously and has animations off. An open model stays still, as the owner decided. Only boxes on screen are drawn.
 
 - A higher z is closer to the camera when it looks from the front.
 - x is red, y is green and z is blue on the corner axes, the arrows and the grid's zero lines. `axisColors` in axes.js holds them for all three.
@@ -220,7 +275,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Pixels have no size in meters yet. A value for the whole project, starting at 10 pixels per meter, is planned together with images.
 - Without Snap, dragging rounds to 0.1, and more finely when zoomed in. Typing in Vision doesn't.
 - Collision checks the box around a shape, with its position and scale. It ignores rotation: a turned Actor is checked as if it weren't turned.
-- Where a dropped Actor lands is decided in one function, `restingPosition` in arrows.js. dupuqub hasn't confirmed the depth rule. A plane dropped on a plane gets exactly the same z.
+- Where a dropped Actor lands is decided in one function, `restingPosition` in arrows.js. The owner hasn't confirmed the depth rule. A plane dropped on a plane gets exactly the same z.
 - A duplicate goes one box size further in x, or in y when the Actor has no width.
 - A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
@@ -230,52 +285,12 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
 - Each WebGL picture keeps its own copy of the textures it draws. A 2048×2048 texture takes about 22 MB of graphics memory in each.
 - Clicking a cut-out part hits its whole surface, holes included.
-- Each open scene has one WebGL picture. Assets has two, however many boxes it shows. An open main Actor has one, freed when its tab closes. Many open scenes at once will need to share.
+- Each scene that was opened keeps one WebGL picture, even after its tab closes, until the scene or the project goes. Assets has two, however many boxes it shows. An open main Actor has one, freed when its tab closes. The log has one. Chrome keeps about 16 and drops the oldest, which then shows nothing.
 
 ## Known problems
 
+- Everything in the [review of v0.0.77](design/review.md) that isn't marked as fixed there.
 - Phones may close a page without asking, so unsaved changes can still be lost there. A page can't prevent it.
-
-## Where to work
-
-| File | Responsibility |
-| --- | --- |
-| [index.html](docs/index.html) | Shell, welcome copy, menus, dialogs, version and asset URLs |
-| [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
-| [primitives.js](docs/primitives.js) | The shapes Granular makes itself, their sizes, and the same plain data that glb.js gives |
-| [color-picker.js](docs/color-picker.js) | The three bars, used colors and hex field. Knows nothing about Actors |
-| [remembered.js](docs/remembered.js) | What this browser remembers about each saved project |
-| [folds.js](docs/folds.js) | The heading with an arrow that folds a list |
-| [scene-views.js](docs/scene-views.js) | Each scene's last view, kept in this browser |
-| [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
-| [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
-| [version.js](docs/version.js) | Notices a newer version online and moves to it |
-| [tabs.js](docs/tabs.js) | Dragging a tab along its strip. Knows nothing about what the tabs open |
-| [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
-| [log.js](docs/log.js) | The loading log: its lines, and how they look |
-| [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
-| [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
-| [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
-| [assets.js](docs/assets.js) | Models in Stage: every model in a box, and the open one alone |
-| [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
-| [images.js](docs/images.js) | Decodes a shape's images, for every renderer that shares it |
-| [material.js](docs/material.js) | How a surface looks: the shader, its textures and its light. Knows nothing about projects or files |
-| [lights.js](docs/lights.js) | The lights an Actor can be, their signs and aiming in Stage, and what they give the renderer |
-| [shadows.js](docs/shadows.js) | Shadow maps for the lights given to render.js |
-| [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials, lights and a camera. Knows nothing about projects or contact |
-| [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
-| [grid-menu.js](docs/grid-menu.js) | The grid's settings, its button and its menu, and which grids a view gets |
-| [axes.js](docs/axes.js) | The axes in the corner that show direction, and the color of each axis |
-| [extras/](extras) | Things Granular no longer uses, such as the bird that used to be in the corner. Nothing loads them |
-| [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
-| [collision.js](docs/collision.js) | Contact answers per axis. Knows nothing about drawing. Has no screen, and the page doesn't load it yet |
-| [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
-| [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
-| [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
-| [lobby.js](docs/lobby.js) | Examples, collections, making, opening and deleting a project, keyboard shortcuts and menu dismissal |
-| [style.css](docs/style.css) | Shared shell, lobby, dialogs and typography |
-
-The scripts are deferred classic scripts. Load lobby.js first because workspace.js uses its find helper, and workspace.js after the ones it uses. version.js comes last. Keep editor focus separate from lobby shortcuts. The selected item and the active document are independent.
 
 ## Release checks
 

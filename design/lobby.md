@@ -33,9 +33,9 @@ The owner wants the welcome, the examples shelf with its two layouts and Recent 
 ## Walkthrough
 
 1. Open the lobby. Check that New project and Open project work, no tab strip shows, and the welcome message and the version in the header do.
-2. Make a project. Stage shows its name.
-3. Switch between grid and list. Check that the same projects remain available.
-4. Save the project, reload, and open it from Recent projects.
+2. Make a project. Stage shows its name, and the lobby goes away. Save it and choose Close project.
+3. In the lobby, switch between grid and list. Check that the same projects remain available. With nothing saved, the switch isn't there.
+4. Reload, and open the project from Recent projects. Close it again.
 5. Check File, View and Help with the keyboard. In the lobby, press 1 or 2 to switch collections, V to switch the layout, and ? for keyboard help.
 6. On a narrow display, check keyboard focus and horizontal overflow. Scroll and confirm the header stays visible.
 
