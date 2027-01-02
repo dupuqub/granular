@@ -348,7 +348,9 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-box.picked { outline-color: var(--mint); }
 .logic-box.marked, .logic-block.marked { outline: 2px solid var(--mint); }
 .logic-block.marked { background: #19322c; }
-.logic-band { position: absolute; z-index: 4; border: 1px solid var(--mint); background: #86efbf1a; pointer-events: none; }
+.logic-lasso { position: absolute; z-index: 4; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; stroke: var(--mint); stroke-width: 1; stroke-linejoin: round; }
+.logic-lasso path:first-child { fill: #86efbf1a; fill-rule: evenodd; stroke-opacity: .35; }
+.logic-lasso path:last-child { fill: none; }
 .logic.panning, .logic.panning * { cursor: grab; }
 .logic-box > header { display: flex; align-items: center; gap: 10px; height: 24px; padding-left: 10px; border-bottom: 1px solid var(--line); background: #191e25; cursor: grab; }
 .logic-box > header span { color: var(--muted); font-size: 11px; }

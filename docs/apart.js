@@ -1,10 +1,23 @@
 // Keeps rectangles from covering each other. Each is { id, x, y, width, height }, where x and y are where the author put it.
 // Where they end up is only worked out to show them, so one that gets smaller again lets the others go back.
 
+// Splits items whose left edges are level into columns: one under another, with no more than reach between them.
+function stacks(items, reach) {
+  const found = []
+  let bottom = -Infinity
+  for (const item of [...items].sort((a, b) => a.y - b.y)) {
+    if (item.y - bottom > reach) found.push([])
+    found[found.length - 1].push(item)
+    bottom = Math.max(bottom, item.y + item.height)
+  }
+  return found
+}
+const widest = items => Math.max(0, ...items.map(item => item.settled || 0))
+
 // Sideways only, for blocks: their height is the order they run in, and so is left to right at the same height.
 // From left to right, each goes to the right of everything before it that is at its height. The ones that land at the same x
-// are a column, drawn as wide as the widest of what they count with, which is settled. Returns places and widths by ID.
-function pushAside(items, gap, toGrid) {
+// and stacked close are a column, drawn as wide as the widest of what they count with, which is settled. Returns places and widths by ID.
+function pushAside(items, gap, toGrid, reach) {
   const level = (one, other) => one.y < other.y + other.height && other.y < one.y + one.height
   let left = [...items].sort((a, b) => a.x - b.x || a.y - b.y)
   const done = []
@@ -16,8 +29,10 @@ function pushAside(items, gap, toGrid) {
     })
     const x = Math.min(...ready.map(item => item.x))
     const column = ready.filter(item => item.x === x)
-    const wide = Math.max(0, ...column.map(item => item.settled || 0))
-    done.push(...column.map(item => ({ ...item, width: Math.max(item.width, wide) })))
+    for (const stack of stacks(column, reach)) {
+      const wide = widest(stack)
+      done.push(...stack.map(item => ({ ...item, width: Math.max(item.width, wide) })))
+    }
     left = left.filter(item => !column.some(other => other.id === item.id))
   }
   return new Map(done.map(({ id, x, y, width }) => [id, { x, y, width }]))

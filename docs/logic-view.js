@@ -1,5 +1,22 @@
 // Logic in Stage: a flat, free space with the scene's Step and the project's boxes, blocks and lines. Changes those and nothing else.
 // It can be under the scene's picture or in a tab of its own, and move asks for the other place.
+// Whether a closed line, as points, crosses a rectangle or goes around it.
+function lassoes(points, { left, top, right, bottom }) {
+  let around = false // Whether the top left corner is inside.
+  return points.some(([x1, y1], i) => {
+    const [x2, y2] = points[(i + 1) % points.length]
+    if (y1 > top !== y2 > top && left < x1 + (top - y1) / (y2 - y1) * (x2 - x1)) around = !around
+    // The part of this side that is between the rectangle's edges, from 0 at its start to 1 at its end.
+    let [enter, leave] = [0, 1]
+    for (const [by, room] of [[x1 - x2, x1 - left], [x2 - x1, right - x1], [y1 - y2, y1 - top], [y2 - y1, bottom - y1]]) {
+      if (!by && room < 0) return false
+      if (by < 0) enter = Math.max(enter, room / by)
+      if (by > 0) leave = Math.min(leave, room / by)
+    }
+    return enter <= leave
+  }) || around
+}
+
 function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) {
   const root = element('div', '')
   root.className = 'logic'
@@ -485,6 +502,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   // is moved there. Then what is on screen becomes what is kept.
   const idOf = item => item.id || 'step'
   const gap = 2 * logicCell // Enough to see a line between two blocks.
+  const stackGap = 2 * logicCell // Blocks with more empty room than this between them are not one column.
   const toGrid = value => toStep(value, logicCell)
   const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: held?.get(block.id)?.width ?? widths.get(block.id), height: heightOf(block) })
   function boxRect(box) {
@@ -499,7 +517,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     for (const box of shown) {
       // While something is moved, every width stays as it was. Columns settle when it is put down.
       const rects = box.blocks.map(block => moving ? blockRect(block) : { ...blockRect(block), width: nodes.get(block.id).folded, settled: nodes.get(block.id).settled })
-      for (const [id, { x, y, width }] of pushAside(rects, gap, toGrid)) {
+      for (const [id, { x, y, width }] of pushAside(rects, gap, toGrid, stackGap)) {
         spots.set(id, { x, y })
         drawn.set(id, width)
       }
@@ -930,27 +948,28 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     })
   }
 
-  // Selects what the dragged rectangle touches: the blocks of the box it started in, or else boxes.
+  // Selects what a line drawn by hand crosses or goes around: the blocks of the box it started in, or else boxes.
   function markArea(event, boxId, click) {
-    const band = element('div', '')
-    band.className = 'logic-band'
+    const lasso = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    lasso.classList.add('logic-lasso')
+    lasso.innerHTML = '<path/><path/>'
+    const [area, stroke] = lasso.children
+    const points = [[event.clientX, event.clientY]]
     drag(event, at => {
-      if (!band.isConnected) {
+      if (!lasso.isConnected) {
         pick(null)
         tellPicked(null, scene)
-        root.append(band)
+        root.append(lasso)
       }
-      const [left, right] = [event.clientX, at.clientX].sort((a, b) => a - b)
-      const [top, bottom] = [event.clientY, at.clientY].sort((a, b) => a - b)
+      points.push([at.clientX, at.clientY])
       const corner = root.getBoundingClientRect()
-      Object.assign(band.style, { left: `${left - corner.left}px`, top: `${top - corner.top}px`, width: `${right - left}px`, height: `${bottom - top}px` })
-      marked = new Set((boxId ? nodes.get(boxId).item.blocks : shown).map(item => item.id).filter(id => {
-        const own = nodes.get(id).node.getBoundingClientRect()
-        return own.left < right && left < own.right && own.top < bottom && top < own.bottom
-      }))
+      const line = `M${points.map(([x, y]) => `${x - corner.left} ${y - corner.top}`).join('L')}`
+      stroke.setAttribute('d', line)
+      area.setAttribute('d', `${line}Z`) // Closed straight back to where it started.
+      marked = new Set((boxId ? nodes.get(boxId).item.blocks : shown).map(item => item.id).filter(id => lassoes(points, nodes.get(id).node.getBoundingClientRect())))
       for (const [id, { node }] of nodes) node.classList.toggle('marked', marked.has(id))
     }, (moved, done) => {
-      band.remove()
+      lasso.remove()
       if (!moved) click()
       else if (!done) pick(null)
     })
@@ -1003,8 +1022,13 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const inBox = !!box && box.id !== id
     const from = new Map(ids.map(each => [each, isStep ? boxAt(step) : inBox ? blockAt(nodes.get(each).item, box) : boxAt(nodes.get(each).box)]))
     // Blocks are as wide as the widest of the moved ones in their column, whatever stays behind.
-    const wide = each => inBox ? Math.max(...ids.filter(other => from.get(other).x === from.get(each).x).map(other => nodes.get(other).folded)) : undefined
-    const sizes = new Map(ids.map(each => [each, wide(each)]))
+    const sizes = new Map()
+    if (inBox) {
+      const moved = ids.map(each => ({ id: each, ...from.get(each), height: heightOf(nodes.get(each).item), settled: nodes.get(each).folded }))
+      for (const column of Map.groupBy(moved, item => item.x).values()) {
+        for (const stack of stacks(column, stackGap)) for (const item of stack) sizes.set(item.id, widest(stack))
+      }
+    }
     showCopy()
     const itemOf = each => isStep ? step : nodes.get(each).item
     const least = inBox ? edge : -Infinity
