@@ -208,7 +208,7 @@ function showFields(item) {
 function showName(item) {
   const { button, tab } = pieces.get(item)
   button.textContent = nameOf(item)
-  if (item.main) button.append(' ', element('small', item.placedId))
+  if (item.main) button.append(' ', element('span', item.placedId))
   if (!tab) return
   tab.firstChild.textContent = item.name
   tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
