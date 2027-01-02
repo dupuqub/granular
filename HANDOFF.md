@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.95, on 2 January 2027.
+As of v0.0.96, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold four kinds of block: While held, Add, Set and If. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
 
