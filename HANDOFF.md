@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.84, on 2 January 2027.
+As of v0.0.85, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with a scene's logic as boxes: one kind of box, Run always, and two kinds of block, While held and Add.
 
@@ -32,6 +32,7 @@ As of v0.0.84, on 2 January 2027.
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |
+| [menu.js](docs/menu.js) | Short lists that float over the page, and the menu of the right button. `giveMenu` gives any part of the page one |
 | [tabs.js](docs/tabs.js) | Dragging a tab along its strip. Knows nothing about what the tabs open |
 | [storage.js](docs/storage.js) | Projects saved in this browser. Knows nothing about what the files hold |
 | [log.js](docs/log.js) | The loading log: its lines, and how they look |
@@ -205,7 +206,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and choose Hero, then position, then x. Each choice opens the next short list. Click one part of a finished path to change only that part. Typing narrows the list, and a dot or Enter takes the marked option.
    When there are several Heroes, All or one of their IDs comes after the name, and pointing at an ID outlines that one. Hero.position.x is every Hero, later ones too, and Hero 3.position.x is only that one.
 4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another tab stops it too.
-5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Delete removes the selected one. Ctrl D copies a block with everything after it. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
+5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Click a line to select it. Delete removes what is selected, and a block takes its lines along. Ctrl D copies a block with everything after it, or a whole box. The right button offers the same on a block, a box, a line or empty space. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
 6. Drag blocks and boxes by themselves. The small number on a block is its place in the step: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
 7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
 8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.

@@ -16,8 +16,9 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   const measuring = document.createElement('canvas').getContext('2d')
   let shown = null // The logic on screen. During a drag it is a copy.
   let known = '' // What the screen was made from, besides the logic.
-  let nodes = new Map() // By ID: { item, box, node, body, lines } or { item, box, node, number, label, ports }
+  let nodes = new Map() // By ID: { item, box, node, body, lines, grips } or { item, box, node, number, label, ports }
   let picked = null
+  let pickedLine = null // The ID of the block it leads to.
   let waiting = null // Ends the wait for a key.
   let pulled = null // A line on its way: { from, x, y }
   let dragging = false
@@ -46,10 +47,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   const findIn = (logic, id) => logic.flatMap(box => [box, ...box.blocks]).find(item => item.id === id)
   const boxIn = (logic, id) => logic.find(box => box.id === id || box.blocks.some(block => block.id === id))
 
-  function pick(id) {
-    if (picked === id) return
+  // A box or a block, or the line that leads to a block.
+  function pick(id, line = null) {
+    if (picked === id && pickedLine === line) return
     picked = id
-    if (id) tellPicked()
+    pickedLine = line
+    if (id || line) tellPicked()
     build()
   }
 
@@ -60,6 +63,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     shown = scene.logic
     known = names()
     if (picked && !findIn(shown, picked)) picked = null
+    if (pickedLine && !shown.some(box => box.blocks.some(block => block.next.includes(pickedLine)))) pickedLine = null
     nodes = new Map()
     space.replaceChildren(...shown.map(boxNode))
     measure()
@@ -90,10 +94,10 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     head.append(add)
     const body = element('div', '')
     body.className = 'logic-body'
-    body.innerHTML = '<svg aria-hidden="true"><path/></svg>'
+    body.innerHTML = '<svg aria-hidden="true"><path/><g></g></svg>'
     node.append(head, body)
     node.dataset.id = box.id
-    nodes.set(box.id, { item: box, box, node, body, lines: body.querySelector('path') })
+    nodes.set(box.id, { item: box, box, node, body, lines: body.querySelector('path'), grips: body.querySelector('g') })
     body.append(...box.blocks.map(block => blockNode(block, box)))
     return node
   }
@@ -299,8 +303,10 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       // Choosing among several things of one kind always asks which.
       if (steps[at].kind === 'name' && now[1]?.kind === 'id') return open(1)
       if (onward && at + 1 < now.length) open(at + 1)
-      else if (target) keep(target)
-      else open(now.length - 1)
+      else if (target) {
+        keep(target)
+        root.focus({ preventScroll: true }) // Done, so Delete is the block's again.
+      } else open(now.length - 1)
     }
 
     input.onpointerdown = () => { input.pressed = true }
@@ -404,7 +410,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       return `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`
     }
     for (const box of shown) {
-      const { node, body, lines } = nodes.get(box.id)
+      const { node, body, lines, grips } = nodes.get(box.id)
       node.style.transform = `translate(${box.x}px, ${box.y}px)`
       let [width, height] = [3 * widthStep, 2 * row]
       for (const block of box.blocks) {
@@ -417,16 +423,22 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       body.style.width = `${toStep(width, logicCell)}px`
       body.style.height = `${toStep(height, logicCell)}px`
       let path = ''
+      let wide = '' // Over each line, a wider one that nobody sees, to click.
       const led = new Set(box.blocks.flatMap(block => block.next))
       for (const block of box.blocks) {
         const { node, ports } = nodes.get(block.id)
         ports[0].classList.toggle('linked', led.has(block.id))
         ports[1].classList.toggle('linked', block.next.length > 0 || pulled?.from === block.id)
         const from = [block.x + node.offsetWidth + reach, block.y + row / 2]
-        for (const next of followersOf(block, box)) path += curve(from, [next.x - reach, next.y + row / 2])
+        for (const next of followersOf(block, box)) {
+          const line = curve(from, [next.x - reach, next.y + row / 2])
+          path += line
+          wide += `<path data-to="${next.id}" d="${line}"${pickedLine === next.id ? ' class="picked"' : ''}/>`
+        }
         if (pulled?.from === block.id) path += curve(from, inBody(pulled, box))
       }
       lines.setAttribute('d', path)
+      grips.innerHTML = wide
     }
   }
 
@@ -459,7 +471,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   // Making and deleting
 
   function chooseBlock(anchor, done) {
-    showChoices(anchor, Object.entries(blockKinds).map(([kind, { name }]) => [name, () => done(kind)]))
+    showChoices(anchor, blockChoices(done))
   }
 
   // Under the others, or where a line was let go.
@@ -469,6 +481,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     const id = nextLogicId(scene.logic)
     const { x, y } = at || { x: edge, y: bottom + edge }
     picked = id
+    pickedLine = null
     tellPicked()
     edit(logic => {
       const box = findIn(logic, boxId)
@@ -483,24 +496,26 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   }
 
   root.querySelector('.logic-new').onclick = event => {
-    const choices = Object.entries(boxKinds).map(([kind, { name }]) => [name, () => addBox(kind)])
-    showChoices(event.currentTarget, choices)
+    showChoices(event.currentTarget, boxChoices())
   }
-  function addBox(kind) {
+  const boxChoices = at => Object.entries(boxKinds).map(([kind, { name }]) => [name, () => addBox(kind, at)])
+  const blockChoices = done => Object.entries(blockKinds).map(([kind, { name }]) => [name, () => done(kind)])
+
+  // Under the others, or where the pointer was.
+  function addBox(kind, at) {
     const id = nextLogicId(scene.logic)
     const bottoms = shown.map(box => box.y + nodes.get(box.id).node.offsetHeight)
-    const names = shown.map(box => box.name)
-    const { start } = boxKinds[kind]
-    let name = start
-    for (let number = 2; names.includes(name); number++) name = `${start} ${number}`
-    edit(logic => { logic.push({ id, kind, name, x: 0, y: onLogicGrid(Math.max(-row, ...bottoms) + row), blocks: [] }) })
-    fit()
+    const name = newBoxName(boxKinds[kind].start)
+    edit(logic => { logic.push({ id, kind, name, ...at || { x: 0, y: onLogicGrid(Math.max(-row, ...bottoms) + row) }, blocks: [] }) })
+    if (!at) fit()
   }
 
   function removePicked() {
     const id = picked
+    const line = pickedLine
+    picked = pickedLine = null
+    if (line) edit(logic => connectBlocks(boxIn(logic, line), null, findIn(logic, line)))
     if (!id) return
-    picked = null
     edit(logic => {
       const box = boxIn(logic, id)
       if (box.id === id) return logic.splice(logic.indexOf(box), 1)
@@ -510,10 +525,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     root.focus({ preventScroll: true })
   }
 
-  // A block comes with everything after it, and the copies go under the others.
+  // A box comes with its blocks, and a block with everything after it. The copies go under the others.
   function duplicatePicked() {
     const box = picked && boxIn(scene.logic, picked)
-    if (!box || box.id === picked) return
+    if (!box) return
+    if (box.id === picked) return duplicateBox(box)
     const first = findIn(box.blocks.length ? [box] : [], picked)
     const chain = [first]
     for (const block of chain) chain.push(...followersOf(block, box))
@@ -527,6 +543,41 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       boxIn(logic, first.id).blocks.push(...copies)
     })
   }
+
+  function duplicateBox(box) {
+    const start = nextLogicId(scene.logic)
+    const copyOf = id => start + 1 + box.blocks.findIndex(block => block.id === id)
+    const bottom = Math.max(...shown.map(other => other.y + nodes.get(other.id).node.offsetHeight))
+    picked = start
+    edit(logic => {
+      const blocks = structuredClone(box.blocks).map(block => ({ ...block, id: copyOf(block.id), next: block.next.map(copyOf) }))
+      logic.push({ ...box, id: start, name: newBoxName(box.name.replace(/ \d+$/, '')), y: onLogicGrid(bottom + row), blocks })
+    })
+  }
+  function newBoxName(start) {
+    const names = scene.logic.map(box => box.name)
+    let name = start
+    for (let number = 2; names.includes(name); number++) name = `${start} ${number}`
+    return name
+  }
+
+  giveMenu(root, event => {
+    if (dragging || event.target.closest('.logic-new')) return null
+    if (root.contains(document.activeElement)) document.activeElement.blur() // Finishes what was being typed.
+    root.focus({ preventScroll: true })
+    const point = pointIn(event)
+    const line = Number(event.target.closest('[data-to]')?.dataset.to) || null
+    const id = !line && Number(event.target.closest('[data-id]')?.dataset.id) || null
+    pick(id, line)
+    const edits = [['Duplicate', duplicatePicked], ['Delete', removePicked]]
+    if (line) return [['Delete', removePicked]]
+    if (!id) return ['New box', ...boxChoices({ x: onLogicGrid(point.x), y: onLogicGrid(point.y) })]
+    const { item, box, node } = nodes.get(id)
+    if (item !== box) return edits
+    const [x, y] = inBody(point, box)
+    const at = y < 0 ? null : { x: onLogicGrid(x), y: onLogicGrid(y - row / 2) }
+    return [['Rename', () => node.querySelector('header input').select()], ...edits, 'New block', ...blockChoices(kind => addBlock(id, kind, at))]
+  })
 
   // The pointer
 
@@ -544,11 +595,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     pressedOn = id
     if (port) return pullLine(event, id, port.classList.contains('in'))
     if (id) return moveItem(event, id)
+    const line = event.button ? null : Number(target.closest('[data-to]')?.dataset.to) || null
     const start = { x: view.x - event.clientX, y: view.y - event.clientY }
     drag(event, at => {
       view.x = start.x + at.clientX
       view.y = start.y + at.clientY
-    }, moved => { if (!moved) pick(null) })
+    }, moved => { if (!moved) pick(null, line) })
   }
 
   // Calls move while the pointer moves, and end once. Escape and a lost pointer end it as not done.
@@ -655,12 +707,16 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   root.ondblclick = event => { if (!pressedOn && event.target === root) fit() }
 
   root.onkeydown = event => {
-    if (event.target.matches('input')) return
+    if (event.target.matches('input')) {
+      // Enter finishes the field, so the keys are the block's again.
+      if (event.key === 'Enter' && !find('#choices').matches(':popover-open')) root.focus({ preventScroll: true })
+      return
+    }
     const combined = event.ctrlKey || event.metaKey
     const key = event.key.toLowerCase()
     if (isDelete(event)) removePicked()
     else if (combined && !event.shiftKey && !event.altKey && key === 'd') duplicatePicked()
-    else if (key === 'escape' && picked) pick(null)
+    else if (key === 'escape' && (picked || pickedLine)) pick(null)
     else if (!combined && !event.altKey && key === 'f') fit()
     else return
     event.preventDefault()
@@ -669,7 +725,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   // Leaving the space for another part of the workspace folds the open block.
   root.addEventListener('focusout', () => setTimeout(() => {
     const now = document.activeElement
-    if (picked && !dragging && now !== document.body && !root.contains(now) && !find('#choices').contains(now)) pick(null)
+    if ((picked || pickedLine) && !dragging && now !== document.body && !root.contains(now) && !find('#choices').contains(now)) pick(null)
   }))
 
   new ResizeObserver(() => {

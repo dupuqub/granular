@@ -62,7 +62,8 @@
 #tree button { padding: 2px 12px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 16px; }
 #tree #models { color: var(--muted); }
 #choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 75vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
-#choices button { width: 100%; padding: 8px 12px; font-size: 12px; }
+#choices button { width: 100%; padding: 5px 12px; font-size: 12px; }
+#choices div:first-child { border-top: 0; }
 #choices div { display: block; padding: 8px 12px 3px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 #choices button:is(:hover, :focus-visible, .on) { background: #19322c; color: var(--mint); outline: 0; }
 @media(pointer: coarse) {
@@ -304,6 +305,10 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-space { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 /* Lines around boxes and blocks are outlines, which take no room, so every size and place stays on the grid. */
 .logic-body > svg { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--muted); stroke-width: 1.5; pointer-events: none; }
+.logic-body g { stroke: transparent; stroke-width: 12; }
+.logic-body g path { pointer-events: stroke; cursor: pointer; }
+.logic-body g path:hover { stroke: #86efbf33; }
+.logic-body g path.picked:is(*, :hover) { stroke: var(--mint); stroke-width: 2; }
 .logic-new { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; justify-content: center; border: 1px solid var(--line); background: var(--bg); color: var(--mint); font-size: 15px; }
 .logic-box { position: absolute; width: max-content; outline: 1px solid var(--line); outline-offset: -1px; background: #14181eee; }
 .logic-box.picked { outline-color: var(--mint); }

@@ -650,35 +650,6 @@ function makeActor(asset) {
   find('#inspector input').select()
 }
 
-// A short list under what was clicked. Without focus, the field it belongs to keeps the keyboard. Returns the buttons.
-function showChoices(anchor, list, { focus = true, closed } = {}) {
-  const choices = find('#choices')
-  choices.replaceChildren(...list.map(choice => {
-    if (typeof choice === 'string') return element('div', choice)
-    const [name, work] = choice
-    const button = element('button', name)
-    button.onclick = () => {
-      choices.hidePopover()
-      work()
-    }
-    return button
-  }))
-  choices.onmousedown = event => { if (!focus) event.preventDefault() }
-  choices.ontoggle = event => { if (event.newState === 'closed') closed?.() }
-  if (!choices.matches(':popover-open')) choices.showPopover()
-  // Above when there is more room there, and never taller than the room.
-  const { left, bottom, top = bottom } = anchor.getBoundingClientRect()
-  choices.style.maxHeight = ''
-  const [above, below] = [top - 8, innerHeight - bottom - 8]
-  const up = choices.offsetHeight > below && above > below
-  choices.style.maxHeight = Math.min(up ? above : below, innerHeight * .75) + 'px'
-  choices.style.left = Math.max(4, Math.min(left, innerWidth - choices.offsetWidth - 4)) + 'px'
-  choices.style.top = (up ? top - 4 - choices.offsetHeight : bottom + 4) + 'px'
-  choices.scrollTop = 0
-  if (focus) choices.querySelector('button').focus()
-  return [...choices.querySelectorAll('button')]
-}
-
 function setModel(main, asset) {
   giveModel(main, asset)
   matchTree()
