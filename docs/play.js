@@ -22,10 +22,14 @@ function startGame(scene, shown) {
     const found = readFrom(value, me, actors)?.values[value.value]
     return typeof found === 'number' ? found * value.times : found
   }
+  // The Actors a path means among those picked, if they have that value.
+  function meant(path, picked) {
+    return meantBy(path, picked[path.main] || actors).filter(({ values }) => Object.hasOwn(values, path.value))
+  }
   // Every Actor a target means changes from its own value. All of them are worked out first, so none reads what another just became.
-  function change(target, work) {
+  function change(target, picked, work) {
     const key = target.value
-    const changes = meantBy(target, actors).filter(({ values }) => Object.hasOwn(values, key)).map(actor => {
+    const changes = meant(target, picked).map(actor => {
       const now = actor.values[key]
       const result = work(now, actor)
       if (typeof result !== 'number') return [actor, result]
@@ -49,7 +53,7 @@ function startGame(scene, shown) {
       count += 1
       const keys = new Set([...heldKeys, ...tappedKeys])
       tappedKeys.clear()
-      for (const id of runLogicStep(boxesOf(scene), { keys, change, read })) ran.add(id)
+      for (const id of runLogicStep(boxesOf(scene), { keys, change, read, meant })) ran.add(id)
     }
     if (!count) return
     due = Math.max(due, now)

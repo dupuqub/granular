@@ -10,8 +10,15 @@ function nameOf(item) {
 function fullName(item) {
   return item.main ? `${nameOf(item)} ${item.placedId}` : item.name
 }
+// Everyone an Actor gets values from, the nearest last. Only its main Actor for now, and a list because there may be more.
+const sourcesOf = item => [mainOf(item)].filter(Boolean)
+const sourceOf = (item, key) => sourcesOf(item).findLast(source => Object.hasOwn(source.values, key))
 function valuesOf(item) {
-  return { ...mainOf(item)?.values, ...item.values }
+  return Object.assign({}, ...sourcesOf(item).map(source => source.values), item.values)
+}
+// The variables an Actor has, and who each one belongs to.
+function variablesOf(item) {
+  return Object.keys(valuesOf(item)).filter(isVariable).map(name => ({ name, from: sourceOf(item, name) || item }))
 }
 function referencesTo(main) {
   return projectItems.flatMap(item => item.actors || []).filter(actor => actor.main === main.id)
@@ -22,12 +29,12 @@ function setValue(item, key, value) {
   else item.values[key] = value
 }
 function matchesSource(item, key, value) {
-  const source = mainOf(item)?.values
-  return !!source && Object.hasOwn(source, key) && source[key] === value
+  const source = sourceOf(item, key)?.values
+  return !!source && source[key] === value
 }
 function differsFromSource(item, key) {
-  const source = mainOf(item)?.values
-  return !!source && Object.hasOwn(source, key) && Object.hasOwn(item.values, key) && item.values[key] !== source[key]
+  const source = sourceOf(item, key)?.values
+  return !!source && Object.hasOwn(item.values, key) && item.values[key] !== source[key]
 }
 // After a main object's value changes, references that already had the new value follow it from now on.
 function followWhereEqual(main, key) {

@@ -100,7 +100,7 @@ function showFields(item) {
   // What a placed Actor's value would be without its own, for the dot and the value itself.
   function sourceValue(key) {
     const value = main.values[key]
-    return typeof value === 'boolean' ? value ? 'yes' : 'no' : typeof value === 'string' && !value ? 'empty' : value
+    return value === '' ? 'empty' : value
   }
   function explainDot(dot, name, key) {
     dot.title = `${name} is different from ${main.name} (${sourceValue(key)}). Click to put it back.`
@@ -179,7 +179,7 @@ function showFields(item) {
     return cell
   }
 
-  // Yes or no, or a text. Each click or finished text is a change.
+  // A boolean or a string. Each click or finished text is a change.
   function plainCell(key) {
     const cell = element('div', '')
     cell.className = 'cell'
@@ -192,7 +192,7 @@ function showFields(item) {
       const value = shownValues(item)[key]
       if (isText) control.value = value
       else {
-        control.textContent = value ? 'yes' : 'no'
+        control.textContent = value
         control.setAttribute('aria-pressed', value)
       }
       dot.hidden = !main || !differsFromSource(item, key)
@@ -223,15 +223,14 @@ function showFields(item) {
   // so adding, naming and deleting from a placed one is for all of them.
   function addVariables() {
     const source = main || item
-    const names = Object.keys(source.values).filter(isVariable)
-    const caption = element('div', 'Variables')
+    const variables = variablesOf(item)
+    const names = variables.map(({ name }) => name)
+    const caption = element('div', main ? 'Instance' : 'Actor')
     caption.className = 'caption'
-    const every = main ? ` every ${main.name}` : ''
-    if (main) caption.append(element('span', `of${every}`))
     target.append(caption)
-    const change = (from, to) => {
-      renameValue(source, from, to)
-      if (to) project.logic = renameInLogic(project.logic, source.id, from, to)
+    const change = (owner, from, to) => {
+      renameValue(owner, from, to)
+      if (to) project.logic = renameInLogic(project.logic, owner.id, from, to)
       recordStep(item)
       showFields(item)
       showChange(source)
@@ -242,9 +241,9 @@ function showFields(item) {
       input.select()
     }
     const add = element('button', '+')
-    add.title = `New variable${main ? ` in${every}` : ''}`
+    add.title = `Add to every ${source.name}`
     add.setAttribute('aria-label', add.title)
-    const kinds = { Number: 'number', 'Yes or no': 'boolean', Text: 'string' }
+    const kinds = { Number: 'number', Boolean: 'boolean', String: 'string' }
     add.onclick = () => showChoices(add, Object.entries(kinds).map(([title, type]) => [title, () => {
       let name = 'variable'
       for (let number = 2; names.includes(name); number++) name = `variable${number}`
@@ -254,9 +253,9 @@ function showFields(item) {
       showChange(source)
       startNaming(name)
     }]))
-    caption.prepend(add) // First, so a long name is shortened beside it.
-    for (const name of names) {
-      const row = addRow(name, typeof source.values[name] === 'number' ? numberCell(name, name) : plainCell(name))
+    caption.append(add)
+    for (const { name, from } of variables) {
+      const row = addRow(name, typeof from.values[name] === 'number' ? numberCell(name, name) : plainCell(name))
       const input = document.createElement('input')
       input.type = 'text'
       input.value = name
@@ -267,7 +266,7 @@ function showFields(item) {
         const typed = input.value.trim()
         if (now === name && typed !== name && canBeVariable(typed) && !names.includes(typed)) {
           now = typed
-          change(name, typed)
+          change(from, name, typed)
         } else input.value = now
       }
       input.onchange = finish
@@ -285,11 +284,11 @@ function showFields(item) {
       label.classList.add('named')
       const remove = element('button', '×')
       remove.className = 'remove'
-      remove.title = `Delete ${name}${main ? ` from${every}` : ''}`
+      remove.title = `Remove from every ${from.name}`
       remove.setAttribute('aria-label', remove.title)
-      remove.onclick = () => change(name, null)
+      remove.onclick = () => change(from, name, null)
       row.append(remove)
-      giveMenu(row, () => [['Rename', () => startNaming(name)], ['Delete', () => change(name, null)]])
+      giveMenu(row, () => [['Rename', () => startNaming(name)], ['Delete', () => change(from, name, null)]])
     }
   }
 

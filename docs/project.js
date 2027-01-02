@@ -46,7 +46,7 @@ const valueNames = { position: axisNames, rotation: axisNames, scale: axisNames,
 // What a light adds: one number each.
 const lightNumbers = ['strength', 'angle']
 
-// Anything else an Actor has is a variable its author made: a number, yes or no, or a text. Its name is its key.
+// Anything else an Actor has is a variable its author made: a number, a boolean or a string. Its name is its key.
 const isVariable = key => !key.includes('.') && key !== 'color' && !lightNumbers.includes(key)
 function canBeVariable(name) {
   return /^\p{L}[\p{L}\p{N}_]*$/u.test(name) && isVariable(name) && !Object.hasOwn(valueNames, name)
@@ -128,7 +128,7 @@ async function loadProject(read, log) {
       if (!item.variables || typeof item.variables !== 'object' || Array.isArray(item.variables)) throw new Error(`${path} needs names and values inside variables.`)
       for (const [name, value] of Object.entries(item.variables)) {
         if (!canBeVariable(name)) throw new Error(`${path} has a variable named "${name}". A name has letters, digits and _, and starts with a letter.`)
-        if (!Object.hasOwn(freshValues, typeof value) || value !== value) throw new Error(`${path} needs a number, a text, true or false for ${name}.`)
+        if (!Object.hasOwn(freshValues, typeof value) || value !== value) throw new Error(`${path} needs a number, a string, true or false for ${name}.`)
         values[name] = value
       }
     }

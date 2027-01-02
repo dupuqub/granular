@@ -4,48 +4,80 @@
 //
 // step   { x, y, boxes }: IDs of boxes
 // box    { id, name, x, y, blocks }
-// block  { id, kind, x, y, next, and its own values }. next lists the blocks its lines lead to.
-// amount, value: what a block reads. A number, true or false, a text, or a target with times, which multiplies a number.
+// block  { id, kind, x, y, next, and its own values }. next lists the blocks its lines lead to. If has two exits: next is for
+//        true, and nextFalse for false.
+// amount, value: what a block reads. A number, a boolean, a string, or a target with times, which multiplies a number.
 // target { main, value } or { actor, value }: every Actor made from a main one, or one placed Actor by its ID, and the name of
-//        one of its numbers, such as position.x
+//        one of its numbers, such as position.x. A block changes it, or asks about it.
+// picked { main: Actors }: what an If before a block left of each main Actor. One that isn't in it means all of them.
 
 const usualRate = 60 // Steps per second.
 const mostRate = 240
 const newStep = () => ({ x: 0, y: 0, boxes: [] })
 const boxesOf = scene => scene.step.boxes.map(id => project.logic.find(box => box.id === id))
 
-// Run answers whether the blocks after this one run too.
+// How If compares. A boolean needs no comparison: its question is whether it is true.
+const tests = {
+  is: { name: 'is', run: (a, b) => a === b },
+  not: { name: 'is not', run: (a, b) => a !== b },
+  less: { name: '<', run: (a, b) => a < b },
+  more: { name: '>', run: (a, b) => a > b },
+  most: { name: '≤', run: (a, b) => a <= b },
+  least: { name: '≥', run: (a, b) => a >= b }
+}
+const testsFor = type => type === 'number' ? Object.keys(tests) : ['is', 'not']
+
+// Run gets what is picked so far, and returns it for each exit whose blocks run too: { next, nextFalse }. Nothing when the block
+// didn't do its work.
 const blockKinds = {
   held: {
     name: 'While held', start: { key: null },
-    run: ({ key }, world) => world.keys.has(key)
+    run: ({ key }, world, picked) => world.keys.has(key) && { next: picked }
   },
   add: {
     name: 'Add', start: { amount: 0, target: null },
-    run({ amount, target }, world) {
-      if (target) world.change(target, (now, actor) => typeof now === 'number' ? now + world.read(amount, actor) : now)
-      return true
+    run({ amount, target }, world, picked) {
+      if (target) world.change(target, picked, (now, actor) => typeof now === 'number' ? now + world.read(amount, actor) : now)
+      return { next: picked }
     }
   },
   set: {
     name: 'Set', start: { target: null, value: 0 },
-    run({ target, value }, world) {
-      if (target) world.change(target, (now, actor) => world.read(value, actor))
-      return true
+    run({ target, value }, world, picked) {
+      if (target) world.change(target, picked, (now, actor) => world.read(value, actor))
+      return { next: picked }
+    }
+  },
+  // Asks every Actor the path means, all before anything after it runs. Each exit goes on with the ones that answered that way.
+  if: {
+    name: 'If', start: { target: null, test: 'is', value: 0, nextFalse: [] },
+    run({ target, test, value }, world, picked) {
+      const answers = { true: [], false: [] }
+      for (const actor of target ? world.meant(target, picked) : []) {
+        const [one, other] = [actor.values[target.value], world.read(value, actor)]
+        if (typeof one === typeof other) answers[tests[test].run(one, other)].push(actor)
+      }
+      const left = actors => actors.length ? target.main ? { ...picked, [target.main]: actors } : picked : null
+      const [next, nextFalse] = [left(answers.true), left(answers.false)]
+      return (next || nextFalse) && { next, nextFalse }
     }
   }
 }
 
 // What runs first is what the author sees: from top to bottom, then from left to right. Lines are followed to their end
-// before the next block beside them starts. A block that no line leads to is a start.
+// before the next block beside them starts, and everything after true comes before anything after false. A block that no line
+// leads to is a start.
 const byPlace = (a, b) => a.y - b.y || a.x - b.x
 
+const exitsOf = block => 'nextFalse' in blockKinds[block.kind].start ? ['next', 'nextFalse'] : ['next']
+const linesOf = block => exitsOf(block).flatMap(exit => block[exit])
+
 function startsOf(box) {
-  const led = new Set(box.blocks.flatMap(block => block.next))
+  const led = new Set(box.blocks.flatMap(linesOf))
   return box.blocks.filter(block => !led.has(block.id)).sort(byPlace)
 }
-function followersOf(block, box) {
-  return box.blocks.filter(other => block.next.includes(other.id)).sort(byPlace)
+function followersOf(block, box, exits = exitsOf(block)) {
+  return exits.flatMap(exit => box.blocks.filter(other => block[exit].includes(other.id)).sort(byPlace))
 }
 
 // A box's blocks in the order it reaches them, when every key is held.
@@ -63,12 +95,13 @@ function logicOrder(box) {
 function runLogicStep(boxes, world) {
   const ran = new Set()
   for (const box of boxes) {
-    const run = block => {
-      if (!blockKinds[block.kind].run(block, world)) return
+    const run = (block, picked) => {
+      const left = blockKinds[block.kind].run(block, world, picked)
+      if (!left) return
       ran.add(block.id)
-      followersOf(block, box).forEach(run)
+      for (const exit of exitsOf(block)) if (left[exit]) for (const next of followersOf(block, box, [exit])) run(next, left[exit])
     }
-    startsOf(box).forEach(run)
+    for (const block of startsOf(box)) run(block, {})
   }
   return ran
 }
@@ -79,9 +112,9 @@ function canConnect(box, from, to) {
   return !reaches(to)
 }
 // Only one line leads to a block, so a new one takes the place of the old one.
-function connectBlocks(box, from, to) {
-  for (const block of box.blocks) block.next = block.next.filter(id => id !== to.id)
-  from?.next.push(to.id)
+function connectBlocks(box, from, to, exit = 'next') {
+  for (const block of box.blocks) for (const exit of exitsOf(block)) block[exit] = block[exit].filter(id => id !== to.id)
+  from?.[exit].push(to.id)
 }
 
 // Places are on a grid, in pixels, unless the author asked for a free one. Every size on screen follows it too.
@@ -98,21 +131,23 @@ function reachable(actor, type) {
   return Object.keys(values).filter(key => key !== 'color' && (!type || typeof values[key] === type))
 }
 
+// Whether a name in a path means this Actor: the main one it was made from.
+const isOf = (actor, id) => actor.main === id
 // The Actors a path means, among some.
 function meantBy({ main, actor: placedId }, actors) {
-  return actors.filter(actor => main ? actor.main === main : actor.placedId === placedId)
+  return actors.filter(actor => main ? isOf(actor, main) : actor.placedId === placedId)
 }
 // Whose value a block reads while it changes an Actor. A path to the same kind of thing means that Actor's own.
 // Any other has to mean exactly one, because nothing says which of several it would be.
 function readFrom(path, me, actors) {
-  if (path.main && path.main === me?.main) return me
+  if (path.main && me && isOf(me, path.main)) return me
   const meant = meantBy(path, actors)
   return meant.length === 1 ? meant[0] : null
 }
 const mainIdOf = path => path && (path.main || everyPlaced().find(actor => actor.placedId === path.actor)?.main)
 function typeOfPath(path) {
   const main = projectItems.find(item => item.id && item.id === mainIdOf(path))
-  const value = main && valuesOf(everyPlaced().find(actor => actor.main === main.id) || main)[path.value]
+  const value = main && valuesOf(everyPlaced().find(actor => isOf(actor, main.id)) || main)[path.value]
   return value === undefined ? null : typeof value
 }
 
@@ -164,11 +199,11 @@ function pathSteps(scene, wanted, { type, reader } = {}) {
     steps.push({ kind, options, chosen })
     return chosen
   }
-  const mains = [...new Set(scene.actors.map(mainOf))].filter(main => reachable(scene.actors.find(actor => actor.main === main.id), type).length)
+  const mains = [...new Set(scene.actors.map(mainOf))].filter(main => reachable(scene.actors.find(actor => isOf(actor, main.id)), type).length)
   const name = step('name', mains.map(thingName))
   const main = mains.find(main => thingName(main) === name)
   if (!main) return { steps }
-  const placed = scene.actors.filter(actor => actor.main === main.id)
+  const placed = scene.actors.filter(actor => isOf(actor, main.id))
   const ids = placed.map(actor => String(actor.placedId))
   const every = reader === undefined ? [everyOne] : reader === main.id ? [ownOne] : []
   const id = ids.length > 1 || ids.includes(wanted.id) ? step('id', [...every, ...ids]) : everyOne
@@ -248,7 +283,8 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
       if (!Object.hasOwn(blockKinds, block.kind)) fail(`has a block of kind "${block.kind}", which Granular doesn't know.`)
       const { start } = blockKinds[block.kind]
       checkKeys(block, ['id', 'kind', 'x', 'y', 'next', ...Object.keys(start)], `A block in ${path}`)
-      if (!Array.isArray(block.next)) fail('needs an array for next in each block.')
+      if (exitsOf(block).some(exit => !Array.isArray(block[exit]))) fail('needs an array for next in each block, and for nextFalse in each If.')
+      if ('test' in start && !Object.hasOwn(tests, block.test)) fail(`has the test "${block.test}", which Granular doesn't know.`)
       if ('key' in start && block.key !== null && (typeof block.key !== 'string' || !/^\w+$/.test(block.key))) fail('needs the name of a key, such as KeyD.')
       if ('amount' in start && !isPath(block.amount) && !Number.isFinite(block.amount)) fail('needs a number or a path for each amount.')
       if ('value' in start && !isPath(block.value) && (!Object.hasOwn(freshValues, typeof block.value) || block.value !== block.value)) fail('needs something for each value.')
@@ -265,7 +301,7 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
         if (!known) fail(`has the target value "${target.value}", which Granular doesn't know.`)
       }
     }
-    const led = box.blocks.flatMap(block => block.next)
+    const led = box.blocks.flatMap(linesOf)
     if (led.some(id => !box.blocks.some(block => block.id === id))) fail('has a line to a block that is not in the same box.')
     if (new Set(led).size !== led.length) fail('has two lines to the same block.')
     // With one line to each block, whatever no start reaches goes in a circle.

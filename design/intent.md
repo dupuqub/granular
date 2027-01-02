@@ -132,11 +132,15 @@ Proposed:
 ### Values and paths
 
 - **Decided, built for Actors:** one path names a value, such as Hero.position.x. It is typed or chosen from a list.
-- **Decided, built for Actors:** the author adds variables to a main Actor, such as Hero.health, and every placed one has its own, as instance variables in Construct. Each is a number, a yes or no, or a text.
+- **Decided, built for Actors:** the author adds variables to a main Actor, such as Hero.health, and every placed one has its own, as instance variables in Construct. Each is a number, a boolean or a string. The owner wants the real words, never yes and no. Vision's headings are Instance and Actor.
 - **Decided, not built:** the Game and each scene can hold values too, such as Game.coins or Village.goblinsLeft. Game isn't an Actor, because it has no place or size. Who holds a value also says how long it lives, which the word "global" doesn't.
 - **Decided, built:** Set gives a value and Add changes a number. Both take what is typed, or read a path, and a number can multiply what they read. There is no formula language.
 - **Why both ways:** the owner's own way is that one box turns keys into variables, such as Hero.going, and another moves by them. Movement then doesn't know if it was a key, a gamepad or an enemy's own mind. A key that adds straight to a position uses the same blocks with one box fewer, and stays as easy. Granular has no word for either.
 - **Proposed, built:** when a block changes several Actors and reads a path to the same thing, each uses its own value. A path to another thing has to mean exactly one Actor. With several it is red and does nothing, because choosing one in silence would be a hidden order. All the results are worked out before any is written.
+- **Decided, built:** If has one question and two exits, true and false, like any other exit. Either can stay empty. It has a path, a comparison and a value, and a boolean needs only its path.
+- **Decided, built:** with a path that means several Actors, If asks each one, and what comes after an exit touches only those that answered that way. A path with an ID always means that one.
+- **Proposed, built:** every Actor is asked before anything after the If runs, and everything after true comes before anything after false. So what true does never changes who is false, and the numbers on the blocks are true. An If whose path reaches nothing, or whose value is unclear, leaves through neither exit. Pick can narrow the Actors the same way.
+- **Planned, not built:** families and inheritance. A Goblin could be an Enemy and a Minion at once, get variables from both, and a path could start with a family. `sourcesOf` in references.js is the one place that says who an Actor gets values from, as a list, and `isOf` in logic.js says whether a name in a path means an Actor. Still to decide: what happens when two families bring the same variable name, and how picked Goblins count when a path after them says Enemies.
 - **Proposed:** This, as in This.position.x, means whoever uses the box, so one Movement serves the hero and a goblin.
 
 ### Later, all proposed
