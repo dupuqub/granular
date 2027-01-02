@@ -252,10 +252,12 @@ async function loadProject(read, log) {
 
   // An Actor's model is an asset even when project.json doesn't list it.
   for (const file of project.models || []) await readModel(file)
-  const assets = [...new Set([...project.models || [], ...shapes.keys()])].map(file => {
-    return createAsset(file, shapes.get(file), models.get(file))
-  })
-  items.unshift(...assets)
+  const files = [...new Set([...project.models || [], ...shapes.keys()])]
+  // Before v0.0.76 primitives were assets too. One that no Actor used becomes an Actor, so nothing is lost.
+  for (const file of files) {
+    if (primitives[file] && !items.some(item => item.id && item.file === file)) items.push(newMain({ file, shape: shapes.get(file) }, items))
+  }
+  items.unshift(...files.filter(file => !primitives[file]).map(file => createAsset(file, shapes.get(file), models.get(file))))
   return { name: project.name, firstScene, nextId, items, shapes: [...shapes.values()] }
 }
 
@@ -263,8 +265,6 @@ async function loadProject(read, log) {
 // The number tells two files apart when one takes the place of another with the same name.
 let assetsMade = 0
 function createAsset(file, shape, bytes) {
-  // There is only one of each primitive, and nothing to save but its name.
-  if (primitives[file]) return { group: 'Assets', name: primitives[file].name, file, shape: primitiveShape(file), number: '', values: {} }
   return { group: 'Assets', name: file.replace(/^models\//, ''), file, shape, bytes, number: assetsMade++, values: {} }
 }
 
@@ -273,12 +273,32 @@ function createMain(id, name, file, shape = emptyShape, values) {
   return { id, fileName: id, group: 'Actors', name, file, shape, values: { ...startingValues(file), ...values } }
 }
 
+// A main Actor with a name and a file name that are free.
+function newMain(asset, items = projectItems) {
+  const word = asset ? asset.file.split('/').pop().replace(/\.glb$/i, '') : 'actor'
+  const id = freeFileName(word.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'actor', item => item.id, items)
+  return createMain(id, unusedName(word[0].toUpperCase() + word.slice(1), 'Actors', items), asset?.file, asset?.shape)
+}
+
+function freeFileName(word, sameKind, items = projectItems) {
+  const taken = new Set(items.filter(sameKind).map(item => item.fileName.toLowerCase()))
+  let name = word
+  for (let number = 2; taken.has(name.toLowerCase()); number++) name = `${word}-${number}`
+  return name
+}
+
+function unusedName(word, group, items = projectItems) {
+  let name = word
+  for (let number = 2; items.some(item => item.group === group && item.name === name); number++) name = `${word} ${number}`
+  return name
+}
+
 // The first scene can be deleted. The next one takes its place, unless there is none.
 function firstSceneOf({ firstScene, items }) {
   return items.includes(firstScene) ? firstScene : items.find(item => item.actors)
 }
 
-// Assets are the project's models: files that Granular shows and never changes, and primitives that it makes.
+// Assets are the project's models: files that Granular shows and never changes.
 function isAsset(item) {
   return item.group === 'Assets'
 }

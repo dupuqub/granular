@@ -60,8 +60,9 @@
 #tree button { padding: 8px 12px 8px 14px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
 #tree #models { color: var(--muted); }
 #tree #models ~ button { padding-left: 30px; }
-#choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 50vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
+#choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 75vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
 #choices button { width: 100%; padding: 8px 12px; font-size: 12px; }
+#choices div { display: block; padding: 8px 12px 3px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 #choices button:is(:hover, :focus-visible) { background: #19322c; color: var(--mint); outline: 0; }
 @media(pointer: coarse) {
   #lists button { padding: 12px 0; }

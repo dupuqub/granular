@@ -1,4 +1,4 @@
-// The shapes Granular makes itself. Each one is an asset like a .glb file, but an Actor sizes it in meters instead of scaling it.
+// The shapes Granular makes itself. An Actor uses one in place of a .glb file, and sizes it in meters instead of scaling it.
 // Starting sizes are in meters, and the order is the one Vision shows. Along x, y and z, resize says which size a square changes.
 const primitives = {
   plane: { name: 'Plane', sizes: { width: 1, height: 1 }, resize: ['width', 'height', null] },

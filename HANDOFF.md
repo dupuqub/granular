@@ -103,8 +103,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Project's three lists**
 
 1. Assets, Actors and Scenes are tabs in Project, with the look of Stage's tabs and level with them, and one list shows at a time. The project's name is in the header row above. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
-2. + in Assets offers Import file, for .glb files from the computer, and six primitives: plane, box, sphere, cylinder, cone and capsule. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
-3. + in Actors asks for a light, a model, or None. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
+2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
+3. + in Actors lists None, then Primitives, Lights and, when the project has some, Models. The new Actor's name is selected in Vision, so typing replaces it. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
 4. + in Scenes makes an empty scene and opens it.
 5. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
 
@@ -123,8 +123,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Primitives, for building without a 3D file**
 
-1. Choose + in Assets, then Box. It appears in Models, gray and one meter wide. A project holds each primitive once, and a new project has none.
-2. Make an Actor from it, or drag it into a scene. Vision shows its sizes in meters where other Actors have Scale: width and height for a plane, and depth too for a box. A sphere has a radius. A cylinder, a cone and a capsule have a radius and a height.
+1. Choose + in Actors, then Plane, and type a name such as Floor. Shapes aren't files, so Assets doesn't list them. Many Actors can use the same shape.
+2. Drag it into a scene. It starts gray and one meter wide. Vision shows its sizes in meters where other Actors have Scale: width and height for a plane, and depth too for a box. A sphere has a radius. A cylinder, a cone and a capsule have a radius and a height.
 3. Each placed Actor can have its own sizes, with the same dots as any other value. The squares in Stage change them.
 4. Make a capsule longer. Its ends stay round. Its height includes them, so it is never less than twice the radius.
 5. A plane stands upright facing the front. A floor is a plane with Rotation x at -90.
@@ -157,7 +157,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - A main object's id is its file name. Its `file` is a path inside the project folder.
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
 - A placed Actor has an `id`, and a `name` only when it is its own. `locked` and `hidden` are true or left out. `nextId` in project.json is the one the next Actor gets. Both may be left out.
-- A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file` and in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`. Versions before v0.0.65 refuse these projects.
+- A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file`. Versions v0.0.65 to v0.0.75 also listed it in `models`. Opening such a project turns a shape that no Actor uses into an Actor. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`. Versions before v0.0.65 refuse these projects.
 - A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`. Versions before v0.0.71 refuse these projects.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.

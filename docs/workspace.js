@@ -243,7 +243,7 @@ function showFields(item) {
   }
   const source = main || item
   const primitive = primitives[source.file]
-  for (const name of Object.keys(!isAsset(item) && primitive?.sizes || {})) {
+  for (const name of Object.keys(primitive?.sizes || {})) {
     const title = name[0].toUpperCase() + name.slice(1)
     addRow(title, numberCell(`size.${name}`, title))
   }
@@ -267,8 +267,8 @@ function showFields(item) {
     const button = element('button', fileName)
     button.className = 'fact'
     button.title = light ? 'Choose a light' : 'Choose a model'
-    const choices = light ? lightChoices : modelChoices
-    button.onclick = () => showChoices(button, choices(asset => setModel(item, asset)))
+    const change = asset => setModel(item, asset)
+    button.onclick = () => showChoices(button, light ? lightChoices(change) : [['None', () => change()], ...shapeChoices(change), ...modelChoices(change)])
     addRow(rowName, button)
   } else addFact(rowName, fileName)
   if (!isAsset(item)) return
@@ -483,13 +483,11 @@ function showRemove() {
 find('#remove').onclick = () => removeItem(selected)
 find('#add').onclick = () => {
   if (shownList === 'Assets') {
-    const shapes = Object.entries(primitives).map(([kind, { name }]) => [name, () => addPrimitive(kind)])
-    showChoices(find('#add'), [['Import file', () => find('#import').click()], ...shapes])
+    find('#import').click()
   }
   if (shownList === 'Actors') {
-    const make = asset => addItem(newMain(asset))
-    const [none, ...models] = modelChoices(make)
-    showChoices(find('#add'), [none, ...lightChoices(make), ...models])
+    const kinds = [shapeChoices, lightChoices, modelChoices].flatMap(choices => choices(makeActor))
+    showChoices(find('#add'), [['None', () => makeActor()], ...kinds])
   }
   if (shownList === 'Scenes') {
     const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [] }
@@ -510,29 +508,33 @@ function addItem(...items) {
   checkSaved()
 }
 
-// Every model, or none.
-function modelChoices(done) {
-  return [null, ...projectItems.filter(isAsset)].map(asset => [asset?.name || 'None', () => done(asset)])
+// What a new Actor can start from. The words between them are headings.
+function shapeChoices(done) {
+  return ['Primitives', ...Object.entries(primitives).map(([kind, { name }]) => [name, () => done({ file: kind, shape: primitiveShape(kind) })])]
 }
 
-// An Actor can be a light instead of having a model. Lights belong to no file, so Assets doesn't list them.
 function lightChoices(done) {
-  return Object.entries(lights).map(([kind, { name }]) => [name, () => done({ file: kind, shape: lightShape })])
+  return ['Lights', ...Object.entries(lights).map(([kind, { name }]) => [name, () => done({ file: kind, shape: lightShape })])]
 }
 
-// A project holds each primitive once. Choosing it again shows the one that is there.
-function addPrimitive(kind) {
-  const known = projectItems.find(item => isAsset(item) && item.file === kind)
-  const asset = known || createAsset(kind)
-  if (known) inspect(known)
-  else addItem(asset)
-  openItem(asset)
+function modelChoices(done) {
+  const models = projectItems.filter(isAsset)
+  return models.length ? ['Models', ...models.map(asset => [asset.name, () => done(asset)])] : []
+}
+
+// A new main Actor, with its name ready to type over.
+function makeActor(asset) {
+  addItem(newMain(asset))
+  if (narrow.matches) showZone('vision')
+  find('#inspector input').select()
 }
 
 // A short list under what was clicked.
 function showChoices(anchor, list) {
   const choices = find('#choices')
-  choices.replaceChildren(...list.map(([name, work]) => {
+  choices.replaceChildren(...list.map(choice => {
+    if (typeof choice === 'string') return element('div', choice)
+    const [name, work] = choice
     const button = element('button', name)
     button.onclick = () => {
       choices.hidePopover()
@@ -544,7 +546,8 @@ function showChoices(anchor, list) {
   const { left, bottom } = anchor.getBoundingClientRect()
   choices.style.left = Math.max(4, Math.min(left, innerWidth - choices.offsetWidth - 4)) + 'px'
   choices.style.top = Math.max(4, Math.min(bottom + 4, innerHeight - choices.offsetHeight - 4)) + 'px'
-  choices.firstChild.focus()
+  choices.scrollTop = 0
+  choices.querySelector('button').focus()
 }
 
 function setModel(main, asset) {
@@ -653,25 +656,6 @@ function mainFor(asset) {
   const existing = projectItems.find(item => item.id && item.file === asset.file)
   if (existing) return existing
   return newMain(asset)
-}
-
-function newMain(asset) {
-  const word = asset ? asset.file.split('/').pop().replace(/\.glb$/i, '') : 'actor'
-  const id = freeFileName(word.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'actor', item => item.id)
-  return createMain(id, unusedName(word[0].toUpperCase() + word.slice(1), 'Actors'), asset?.file, asset?.shape)
-}
-
-function freeFileName(word, sameKind) {
-  const taken = new Set(projectItems.filter(sameKind).map(item => item.fileName.toLowerCase()))
-  let name = word
-  for (let number = 2; taken.has(name.toLowerCase()); number++) name = `${word}-${number}`
-  return name
-}
-
-function unusedName(word, group) {
-  let name = word
-  for (let number = 2; projectItems.some(item => item.group === group && item.name === name); number++) name = `${word} ${number}`
-  return name
 }
 
 // The copy goes beside the Actor, touching it, so pressing again builds a row.
