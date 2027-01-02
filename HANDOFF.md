@@ -6,9 +6,9 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.86, on 2 January 2027.
+As of v0.0.87, on 2 January 2027.
 
-**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with a scene's logic as boxes: one kind of box, Run always, and two kinds of block, While held and Add.
+**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold two kinds of block, While held and Add. Each scene's Step lists the boxes it runs, in order.
 
 **Doesn't exist yet:** values of the Game or of a Scene, boxes that load, wait or run once, boxes that are reused, pausing and going step by step, a game's own camera, and collision.
 
@@ -39,7 +39,7 @@ As of v0.0.86, on 2 January 2027.
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
 | [logic.js](docs/logic.js) | Game logic as plain data: the kinds of box and block, the order they run in, one step, and the checks when opening. Knows nothing about the page |
 | [play.js](docs/play.js) | Play: a game's own Actors, its 60 steps a second, and its keys |
-| [logic-view.js](docs/logic-view.js) | A scene's logic in Stage: boxes, blocks, lines and their fields |
+| [logic-view.js](docs/logic-view.js) | Logic in Stage: the scene's Step, and the project's boxes, blocks, lines and their fields |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
 | [history.js](docs/history.js) | Undo and redo. Anything that changes the project's data calls `recordStep` when the change is finished |
 | [assets.js](docs/assets.js) | Models in Stage: every model in a box, and the open one alone |
@@ -202,25 +202,27 @@ When a newer version is online, the one in the header breathes and says, for exa
 **Logic and Play**
 
 1. Open a scene with a Floor, a light and a capsule named Hero. Choose Logic, the second button beside Stage. A free, flat space opens under the picture. The line between them moves.
-2. + in the corner, then Run always, makes a box named Loop. What is inside runs on every step.
+2. Step is there already. Everything in its list runs in every step, in that order, and then the picture is drawn. + on Step, or in the corner, makes a box and adds it. Type its name. Drag the lines to change the order, and click one to go to its box. The number on Step is how many steps there are in a second.
 3. + on the box, then While held, and press a key. Pull a line from the block's right side and let go on empty space: choose Add, type 0.05, and choose Hero, then position, then x. Each choice opens the next short list. Click one part of a finished path to change only that part. Typing narrows the list, and a dot or Enter takes the marked option.
    When there are several Heroes, All or one of their IDs comes after the name, and pointing at an ID outlines that one. Hero.position.x is every Hero, later ones too, and Hero 3.position.x is only that one.
 4. Press Play and hold the key. Hero moves 0.05 m each step, and the blocks that run light up. Stop puts the scene back exactly as it was. Going to another tab stops it too.
 5. Click a block to open it, and anywhere else to fold it to one line. Click a box's name to change it. Click a line to select it. Delete removes what is selected, and a block takes its lines along. Ctrl D copies a block with everything after it, or a whole box. The right button offers the same on a block, a box, a line or empty space. It also works on what Project lists, on tabs and on Actors in Stage. Boxes and blocks land on a grid of 12 pixels when dragged, and Ctrl lets go of it while it is held. Similar blocks have equal widths, which grow in steps of 72 pixels, and a circle is filled while a line meets it.
-6. Drag blocks and boxes by themselves. The small number on a block is its place in the step: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
+6. Drag blocks and boxes by themselves. The small number on a block is its place in the box: from top to bottom, then left to right, and each line is followed to its end first. Drag a block above another and the numbers change.
 7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
 8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.
-9. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
+9. The boxes belong to the project, so another scene's Step can have the same ones. Changing a box changes it everywhere. One that this scene's Step doesn't have is faded and doesn't run. Right click a line of the Step to take it out.
+10. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
 
 ## Project folder
 
 A saved project has these files. The format is a first proposal.
 
 ```
-project.json         name, format version (4), first scene (selected after loading), and the lists of scenes, main Actors and models
+project.json         name, format version (5), first scene (selected after loading), and the lists of scenes, main Actors and models
 models/tree.glb      an asset: a shape and its materials, made in any 3D tool
 actors/tree.json     a main Actor: its name, its model, and its initial rotation and scale, or sizes
-scenes/forest.json   placed references: ID, which main object, position, and only what differs from it. Then the scene's logic
+scenes/forest.json   placed references: ID, which main object, position, and only what differs from it. Then the scene's Step
+logic.json           the boxes, which every scene can use
 ```
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
@@ -230,7 +232,8 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 - A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.
 - Rotation is in degrees.
-- A scene's `logic` is a list of boxes, left out when there are none. A box has an `id`, a `kind` (`always`), a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the `value` to change, such as `position.x`, and whose: `main`, for every Actor made from that main one, or `actor`, the ID of one placed Actor. Before format 4 there was only `actor`, and opening turns the only one of its kind into `main`. The order comes from the places, as the author sees them, never from the order of a list. Places are multiples of 12 unless the author held Ctrl. Opening format 2, which had no grid, rounds them.
+- A scene's `step` has its place in `x` and `y`, and in `boxes` the IDs of the boxes it runs, in order. `stepsPerSecond` in project.json is a whole number from 1 to 240.
+- logic.json has a list of `boxes`. A box has an `id`, a `name`, its place in `x` and `y`, and its `blocks`. A block has an `id`, a `kind`, its place inside the box, and in `next` the blocks its lines lead to. `held` has a `key`, by its place on the keyboard, such as `KeyD`. `add` has an `amount` and a `target`: the `value` to change, such as `position.x`, and whose: `main`, for every Actor made from that main one, or `actor`, the ID of one placed Actor. Inside a box the order comes from the places, as the author sees them, never from the order of the list. Places are multiples of 12 unless the author held Ctrl. Until format 5 each scene had its own boxes, and opening such a project gives them to the project: `moveLogic` does that and can go away once nobody has one.
 - A project without IDs, or with shapes listed in `models`, was made before v0.0.76. It is refused with a message, and stays in the browser until the author deletes it.
 - project.json lists the files because a web server can't list a folder. The list also holds their order.
 - `loadProject` reads and checks every file before anything on screen changes. It only needs a function that returns a file's bytes, so opening a folder from the author's computer can reuse it. That is not built. `webFolder`, which reads a project from a web address, waits for the lobby's first example, so nothing uses it today.

@@ -1,6 +1,6 @@
 // Runs a scene's logic in steps. A game never changes the project: it has Actors of its own, and Stop throws them away.
-// There are 60 steps a second, and at most one for each picture. When the computer is late the game slows down, and never skips.
-const stepTime = 1000 / 60
+// The project says how many steps there are in a second. When the computer is late the game slows down, and never skips.
+// A picture shows one step, or as many as it takes when the project asks for more than 60.
 let playing = null // { scene, actors, step, ran }
 
 // Keys by where they are on the keyboard, such as KeyD. One that was pressed and let go between two steps still counts for one.
@@ -34,12 +34,21 @@ function startGame(scene, shown) {
   function frame(now) {
     if (playing !== game) return
     requestAnimationFrame(frame) // Before the picture asks for its own, so each picture shows the step just made.
-    if (now < due - 2) return // Pictures are never exactly on time.
-    due = Math.max(due + stepTime, now)
-    const keys = new Set([...heldKeys, ...tappedKeys])
-    tappedKeys.clear()
-    game.ran = runLogicStep(scene.logic, { keys, change })
-    game.step += 1
+    const { stepsPerSecond } = project
+    const most = Math.ceil(stepsPerSecond / 60)
+    const ran = new Set()
+    let count = 0
+    while (count < most && now >= due - 2) { // Pictures are never exactly on time.
+      due += 1000 / stepsPerSecond
+      count += 1
+      const keys = new Set([...heldKeys, ...tappedKeys])
+      tappedKeys.clear()
+      for (const id of runLogicStep(boxesOf(scene), { keys, change })) ran.add(id)
+    }
+    if (!count) return
+    due = Math.max(due, now)
+    game.ran = ran
+    game.step += count
     shown()
   }
   requestAnimationFrame(frame)

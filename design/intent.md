@@ -76,8 +76,9 @@ Don't bring these back unless the owner asks.
 
 Decided, and built.
 
-- A game runs 60 fixed steps a second, with at most one step for each picture. When the computer is late the game slows down. It never skips a step or makes a bigger one.
-- Every amount is for one step: add 0.05 to Hero.position.x. Interfaces never say "per second".
+- A game runs fixed steps, 60 a second unless the project says another number. When the computer is late the game slows down. It never skips a step or makes a bigger one.
+- Every amount is for one step: add 0.05 to Hero.position.x. So changing the number changes how fast everything goes, and nothing is converted. It is a choice to make early and leave.
+- Each scene has one Step: an ordered list of the boxes it runs. Nothing that repeats can be outside it, so there is one place to see what happens when. Drawing comes after its last line and never changes the game.
 
 Why: pictures per second belong to the screen, and change with the computer and the moment. If movement follows time, a hiccup of 0.3 seconds moves the player 0.9 m at once, perhaps past a wall that was never touched, and the moment that would explain it never existed. A step belongs to the game. It has the same size and the same order on every computer, so
 
@@ -103,18 +104,17 @@ Why: general pieces can be reused, a few of them go a long way, and nothing hide
 | A flat, free space where boxes go anywhere, and hold blocks | Decided, built |
 | Lines connect them and say what comes next | Decided, built between blocks of one box. Lines between boxes aren't |
 | Every box has a name the author chooses | Decided, built |
-| A box that runs always. A loop is only a name for it, such as Lobby loop or Game loop | Decided, built |
+| A box has no kind. It runs because a Step lists it, and one that no Step lists doesn't run and looks faded | Decided, built. It took the place of a box named Run always, which said nothing about order |
 | A box that runs once, such as one named Startup | Decided, not built |
 | Boxes that load files, and a box that waits for all of them. Any number of files and boxes can lead to one, and there can be many. A load that isn't connected to it doesn't hold the game back | Decided, not built |
-| Each scene has its own boxes | Decided, built |
-| Boxes are reused, as assets are | Decided, not built |
+| The project has the boxes, and the Steps of several scenes can list the same one | Decided, built |
 | A connector accepts only one kind of thing, such as an Actor or a number, as in Blender | Decided, not built |
 
-Load, Wait for all, Run once and Run always may be all the kinds a game needs. This is how a start could look:
+Load, Wait for all and Run once may be all that a game needs besides the Step. This is how a start could look:
 
 ```
 Load hero   ──┐
-Load level  ──┴─ Wait for all ── Run once "Startup" ── Run always "Game loop"
+Load level  ──┴─ Wait for all ── Run once "Startup" ── Step
 
 Load music  ── Run once "Play music"
 ```
@@ -125,9 +125,9 @@ Proposed:
 
 - Boxes side by side work at the same time, and boxes joined by a line work in order, so nothing needs a switch between async and sync.
 - Anything that takes time is a box with a line for when it is done, and it never freezes the game. The same box can start in the middle of a game, such as loading a cave as the hero gets near.
-- A reused box is a reference, like a placed Actor: change the main one and every use changes.
 - A value or an Actor can also be dropped straight into a connector. Otherwise every number needs a line, and a big game becomes unreadable. Most lines then show only what happens next.
-- Built: a block folds to one line when it isn't being edited, logic opens under the picture, and where blocks stand gives the order of what no line connects, from top to bottom. The number on each block shows that order. Boxes and blocks snap to a grid, with Ctrl to place them freely. Lines meet the middle of a circle's edge, and a circle with a line is filled: both were the owner's wish. Widths grow in steps and can't be dragged, so similar blocks stay equal. A path is chosen in the owner's order: the thing, which one, the group, then the last part. Without an ID it means every one of that thing in the scene, which the owner agreed to.
+- Built: a block folds to one line when it isn't being edited, logic opens under the picture, and where blocks stand gives the order of what no line connects, from top to bottom. The number on each block shows that order. Boxes and blocks snap to a grid, with Ctrl to place them freely. Lines meet the middle of a circle's edge, and a circle with a line is filled: both were the owner's wish. Widths grow in steps and can't be dragged, so similar blocks stay equal. A path is chosen in the owner's order: the thing, which one, the group, then the last part. Without an ID it means every one of that thing in the scene, later ones too, which the owner agreed to. The right button opens Granular's own menu everywhere but in text fields, as the owner asked.
+- A block that finds Actors by what they are like, such as the nearest Goblin, will be named Pick. The name is agreed and the block isn't built.
 
 ### Values and paths
 

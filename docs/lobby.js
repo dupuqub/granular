@@ -10,7 +10,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.86">
+    <img alt="" src="${example.image}?v=0.0.87">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -191,7 +191,7 @@ async function newProject() {
   if (await ask(dialog) !== 'create') return
   leaveProject()
   startLog().say('project created')
-  showProject({ name: field.value.trim(), nextId: 1, items: [], shapes: [] })
+  showProject({ name: field.value.trim(), nextId: 1, stepsPerSecond: usualRate, logic: [], items: [], shapes: [] })
   project.keptText = null
   showSaved()
   activate(null)

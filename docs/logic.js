@@ -1,14 +1,17 @@
 // Game logic as plain data: boxes that hold blocks, and lines between blocks. Knows nothing about drawing or the page.
-// A scene's logic is a list of boxes. Nobody changes that list in place: an edit replaces it, so undo can keep the old one.
+// The project has the boxes, and each scene has one Step: the list of boxes that it runs, in order. Scenes can share a box.
+// Nobody changes either in place: an edit replaces it, so undo can keep the old one.
 //
-// box    { id, kind, name, x, y, blocks }
+// step   { x, y, boxes }: IDs of boxes
+// box    { id, name, x, y, blocks }
 // block  { id, kind, x, y, next, and its own values }. next lists the blocks its lines lead to.
 // target { main, value } or { actor, value }: every Actor made from a main one, or one placed Actor by its ID, and the name of
 //        one of its numbers, such as position.x
 
-const boxKinds = {
-  always: { name: 'Run always', start: 'Loop' }
-}
+const usualRate = 60 // Steps per second.
+const mostRate = 240
+const newStep = () => ({ x: 0, y: 0, boxes: [] })
+const boxesOf = scene => scene.step.boxes.map(id => project.logic.find(box => box.id === id))
 
 // Run answers whether the blocks after this one run too.
 const blockKinds = {
@@ -37,23 +40,21 @@ function followersOf(block, box) {
   return box.blocks.filter(other => block.next.includes(other.id)).sort(byPlace)
 }
 
-// Every block in the order a step reaches it, when every key is held.
-function logicOrder(logic) {
+// A box's blocks in the order it reaches them, when every key is held.
+function logicOrder(box) {
   const order = []
-  for (const box of [...logic].sort(byPlace)) {
-    const visit = block => {
-      order.push(block.id)
-      followersOf(block, box).forEach(visit)
-    }
-    startsOf(box).forEach(visit)
+  const visit = block => {
+    order.push(block.id)
+    followersOf(block, box).forEach(visit)
   }
+  startsOf(box).forEach(visit)
   return order
 }
 
 // One step of the game. World has the keys that are held, and changes values. Returns the IDs of the blocks that ran.
-function runLogicStep(logic, world) {
+function runLogicStep(boxes, world) {
   const ran = new Set()
-  for (const box of [...logic].sort(byPlace)) {
+  for (const box of boxes) {
     const run = block => {
       if (!blockKinds[block.kind].run(block, world)) return
       ran.add(block.id)
@@ -93,18 +94,20 @@ function thingName(main) {
   return shared ? `${main.name} (${main.id})` : main.name
 }
 
+const everyPlaced = () => projectItems.flatMap(item => item.actors || [])
+
 // How a target reads. Hero.position.x is every Hero in the scene, and Hero 3.position.x only that one.
-function pathOf({ main: id, actor: placedId, value }, scene) {
+function pathOf({ main: id, actor: placedId, value }) {
   if (id) {
     const main = projectItems.find(item => item.id === id)
     return `${main ? thingName(main) : '?'}.${value}`
   }
-  const actor = scene.actors.find(other => other.placedId === placedId)
+  const actor = everyPlaced().find(other => other.placedId === placedId)
   return `${actor ? fullName(actor) : '?'}.${value}`
 }
 function logicPaths(scene) {
   const all = scene.actors.flatMap(actor => numbersOf(actor).flatMap(value => [{ main: actor.main, value }, { actor: actor.placedId, value }]))
-  return all.map(target => ({ path: pathOf(target, scene), target }))
+  return all.map(target => ({ path: pathOf(target), target }))
 }
 
 // A path is chosen one part at a time: the thing, all of them or one of them when there are several, a group of numbers such as
@@ -144,46 +147,74 @@ function pathSteps(scene, wanted) {
   const value = part ? `${group}.${part}` : group
   return { steps, actor, target: actor ? { actor: actor.placedId, value } : { main: main.id, value } }
 }
-function partsOf({ main: id, actor: placedId, value }, scene) {
-  const actor = scene.actors.find(other => other.placedId === placedId)
+function partsOf({ main: id, actor: placedId, value }) {
+  const actor = everyPlaced().find(other => other.placedId === placedId)
   const main = actor ? mainOf(actor) : projectItems.find(item => item.id && item.id === id)
   const [group, part] = value.split('.')
   return { name: main ? thingName(main) : '?', id: actor ? String(placedId) : everyOne, group, part }
 }
 
-// Checks what a scene's file says. An Actor that is gone is not an error: its ID is never used again, and the block shows it.
+// Until format 5 each scene had boxes of its own, which ran from top to bottom. Gives them to the project, with new IDs.
+function moveLogic(boxes, old, actors, format) {
+  const start = nextLogicId(boxes) - 1
+  for (const box of old) {
+    delete box.kind
+    for (const item of [box, ...box.blocks]) {
+      item.id += start
+      if (format === 2) Object.assign(item, { x: onLogicGrid(item.x), y: onLogicGrid(item.y) })
+    }
+    box.x += 20 * logicCell // Beside the Step.
+    for (const block of box.blocks) {
+      block.next = block.next.map(id => id + start)
+      // Until format 4 a path without an ID meant the only one there was, and now it means all of them.
+      const actor = format < 4 && actors.find(actor => actor.placedId === block.target?.actor)
+      if (actor && !actor.name && actors.filter(other => other.main === actor.main).length === 1) block.target = { main: actor.main, value: block.target.value }
+    }
+  }
+  boxes.push(...old)
+  return { ...newStep(), boxes: old.sort(byPlace).map(box => box.id) }
+}
+function checkStep(step, path, boxes, { checkKeys }) {
+  const fail = text => { throw new Error(`${path} ${text}`) }
+  if (!step || !Number.isFinite(step.x) || !Number.isFinite(step.y) || !Array.isArray(step.boxes)) fail('needs a step with x, y and a list of boxes.')
+  checkKeys(step, ['x', 'y', 'boxes'], `The step in ${path}`)
+  if (step.boxes.some(id => !boxes.some(box => box.id === id))) fail('has a box in its step that is not in logic.json.')
+  if (new Set(step.boxes).size !== step.boxes.length) fail('has the same box twice in its step.')
+  return step
+}
+
+// Checks what logic.json says. An Actor that is gone is not an error: its ID is never used again, and the block shows it.
 function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
   const fail = text => { throw new Error(`${path} ${text}`) }
-  if (!Array.isArray(logic)) fail('needs an array of boxes for logic.')
+  if (!Array.isArray(logic)) fail('needs an array of boxes.')
   const ids = new Set()
   function checkPlace(item, where) {
-    if (!item || typeof item !== 'object') fail(`has something in logic that is not a box or a block.`)
+    if (!item || typeof item !== 'object') fail(`has something that is not a box or a block.`)
     checkId(item.id, `id of ${where}`)
-    if (ids.has(item.id)) fail(`has the id ${item.id} twice in logic.`)
+    if (ids.has(item.id)) fail(`has the id ${item.id} twice.`)
     ids.add(item.id)
     if (!Number.isFinite(item.x) || !Number.isFinite(item.y)) fail(`needs x and y for ${where}.`)
   }
   return logic.map(box => {
-    checkPlace(box, `a box in the logic of ${path}`)
-    checkName(box, `A box in the logic of ${path}`)
-    if (!Object.hasOwn(boxKinds, box.kind)) fail(`has a box of kind "${box.kind}", which Granular doesn't know.`)
-    checkKeys(box, ['id', 'kind', 'name', 'x', 'y', 'blocks'], `A box in the logic of ${path}`)
+    checkPlace(box, `a box in ${path}`)
+    checkName(box, `A box in ${path}`)
+    checkKeys(box, ['id', 'name', 'x', 'y', 'blocks'], `A box in ${path}`)
     if (!Array.isArray(box.blocks)) fail('needs an array of blocks in each box.')
     for (const block of box.blocks) {
-      checkPlace(block, `a block in the logic of ${path}`)
+      checkPlace(block, `a block in ${path}`)
       if (!Object.hasOwn(blockKinds, block.kind)) fail(`has a block of kind "${block.kind}", which Granular doesn't know.`)
       const { start } = blockKinds[block.kind]
-      checkKeys(block, ['id', 'kind', 'x', 'y', 'next', ...Object.keys(start)], `A block in the logic of ${path}`)
+      checkKeys(block, ['id', 'kind', 'x', 'y', 'next', ...Object.keys(start)], `A block in ${path}`)
       if (!Array.isArray(block.next)) fail('needs an array for next in each block.')
-      if ('key' in start && block.key !== null && (typeof block.key !== 'string' || !/^\w+$/.test(block.key))) fail('needs the name of a key, such as KeyD, in logic.')
-      if ('amount' in start && !Number.isFinite(block.amount)) fail('needs a number for each amount in logic.')
+      if ('key' in start && block.key !== null && (typeof block.key !== 'string' || !/^\w+$/.test(block.key))) fail('needs the name of a key, such as KeyD.')
+      if ('amount' in start && !Number.isFinite(block.amount)) fail('needs a number for each amount.')
       if ('target' in start && block.target !== null) {
         const { target } = block
-        if (!target || typeof target !== 'object') fail('needs an object for each target in logic.')
-        checkKeys(target, ['main', 'actor', 'value'], `A target in the logic of ${path}`)
-        if (Object.hasOwn(target, 'main') === Object.hasOwn(target, 'actor')) fail('needs either main or actor in each target in logic.')
-        if (Object.hasOwn(target, 'actor')) checkId(target.actor, `actor of a target in the logic of ${path}`)
-        else if (!target.main || typeof target.main !== 'string') fail('needs the name of a main Actor\'s file in main, in logic.')
+        if (!target || typeof target !== 'object') fail('needs an object for each target.')
+        checkKeys(target, ['main', 'actor', 'value'], `A target in ${path}`)
+        if (Object.hasOwn(target, 'main') === Object.hasOwn(target, 'actor')) fail('needs either main or actor in each target.')
+        if (Object.hasOwn(target, 'actor')) checkId(target.actor, `actor of a target in ${path}`)
+        else if (!target.main || typeof target.main !== 'string') fail('needs the name of a main Actor\'s file in main.')
         const [group, name, more] = String(target.value).split('.')
         const known = !more && (name === undefined ? lightNumbers.includes(group) : Object.hasOwn(valueNames, group) && valueNames[group].includes(name))
         if (!known) fail(`has the target value "${target.value}", which Granular doesn't know.`)
@@ -193,7 +224,7 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
     if (led.some(id => !box.blocks.some(block => block.id === id))) fail('has a line to a block that is not in the same box.')
     if (new Set(led).size !== led.length) fail('has two lines to the same block.')
     // With one line to each block, whatever no start reaches goes in a circle.
-    if (logicOrder([box]).length !== box.blocks.length) fail('has lines that go in a circle.')
+    if (logicOrder(box).length !== box.blocks.length) fail('has lines that go in a circle.')
     return box
   })
 }

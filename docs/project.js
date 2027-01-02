@@ -153,12 +153,14 @@ async function loadProject(read, log) {
 
   const project = await readFile('project.json', project => {
     // Before v0.0.76 placed Actors had no IDs, or shapes were listed as models.
-    if (![2, 3, 4].includes(project?.format) || !project.nextId || project.models?.some?.(file => Object.hasOwn(primitives, file))) {
+    if (![2, 3, 4, 5].includes(project?.format) || !project.nextId || project.models?.some?.(file => Object.hasOwn(primitives, file))) {
       throw new Error('This project was made with an older version of Granular, and this one can\'t open it.')
     }
     checkName(project, 'project.json')
-    checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors', 'models', 'nextId'], 'project.json')
+    checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors', 'models', 'nextId', 'stepsPerSecond'], 'project.json')
     checkId(project.nextId, 'nextId in project.json')
+    const rate = project.stepsPerSecond ??= usualRate
+    if (!Number.isInteger(rate) || rate < 1 || rate > mostRate) throw new Error(`stepsPerSecond in project.json must be a whole number from 1 to ${mostRate}.`)
     checkList(project.scenes, 'scenes')
     checkList(project.actors, 'actors')
     if (project.models !== undefined) checkModels(project.models)
@@ -169,7 +171,16 @@ async function loadProject(read, log) {
   })
   const scenePath = id => `scenes/${id}.json`
   const actorPath = id => `actors/${id}.json`
-  log.expect([...project.scenes.map(scenePath), ...project.actors.map(actorPath)])
+  const logicPath = project.format < 5 ? [] : ['logic.json']
+  log.expect([...logicPath, ...project.scenes.map(scenePath), ...project.actors.map(actorPath)])
+
+  const logic = []
+  for (const path of logicPath) {
+    logic.push(...await readFile(path, file => {
+      checkKeys(file, ['boxes'], path)
+      return checkLogic(file.boxes, path, { checkKeys, checkName, checkId })
+    }))
+  }
 
   const items = []
   const usedIds = new Set()
@@ -177,7 +188,7 @@ async function loadProject(read, log) {
     const path = scenePath(id)
     items.push(await readFile(path, scene => {
       checkName(scene, path)
-      checkKeys(scene, ['name', 'actors', 'logic'], path)
+      checkKeys(scene, ['name', 'actors', project.format < 5 ? 'logic' : 'step'], path)
       if (!Array.isArray(scene.actors)) throw new Error(`${path} needs an array of actors.`)
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
@@ -196,19 +207,12 @@ async function loadProject(read, log) {
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
         return { placedId, name, main, locked: locked || undefined, hidden: hidden || undefined, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
       })
-      const logic = checkLogic(scene.logic ?? [], path, { checkKeys, checkName, checkId })
-      // Format 2 had no grid for logic.
-      if (project.format === 2) for (const item of logic.flatMap(box => [box, ...box.blocks])) Object.assign(item, { x: onLogicGrid(item.x), y: onLogicGrid(item.y) })
-      // Until format 4 a path without an ID meant the only one there was, and now it means all of them.
-      if (project.format < 4) for (const { target } of logic.flatMap(box => box.blocks)) {
-        const actor = actors.find(actor => actor.placedId === target?.actor)
-        if (!actor || actor.name || actors.some(other => other !== actor && other.main === actor.main)) continue
-        delete target.actor
-        target.main = actor.main
-      }
-      return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors, logic }
+      const step = project.format < 5 ? moveLogic(logic, scene.logic ?? [], actors, project.format) : checkStep(scene.step, path, logic, { checkKeys })
+      return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors, step }
     }))
   }
+
+  if (project.format < 5) checkLogic(logic, 'The logic of the scenes', { checkKeys, checkName, checkId })
 
   const firstScene = items[project.scenes.indexOf(project.firstScene)]
   const shapes = new Map() // Main objects that name the same file share one shape.
@@ -257,7 +261,7 @@ async function loadProject(read, log) {
   for (const file of project.models || []) await readModel(file)
   const files = [...new Set([...project.models || [], ...shapes.keys()])]
   items.unshift(...files.filter(file => !primitives[file]).map(file => createAsset(file, shapes.get(file), models.get(file))))
-  return { name: project.name, firstScene, nextId: project.nextId, items, shapes: [...shapes.values()] }
+  return { name: project.name, firstScene, nextId: project.nextId, stepsPerSecond: project.stepsPerSecond, logic, items, shapes: [...shapes.values()] }
 }
 
 // A model. Its bytes are the file as it came, for saving.
@@ -314,7 +318,7 @@ async function checkOpens(files) {
 
 // The opposite of loadProject: every file but the models, as text, by its path in the project folder.
 function projectTexts(project) {
-  const { name, items, nextId } = project
+  const { name, items, nextId, logic, stepsPerSecond } = project
   function writeValues(item) {
     const { color, strength, angle } = item.values
     const written = { color, strength, angle }
@@ -329,16 +333,17 @@ function projectTexts(project) {
   const mains = items.filter(item => item.id)
   const files = {
     'project.json': {
-      format: 4, name, firstScene: firstSceneOf(project)?.fileName,
+      format: 5, name, firstScene: firstSceneOf(project)?.fileName,
       scenes: scenes.map(scene => scene.fileName),
       actors: mains.map(main => main.fileName),
       models: items.filter(isAsset).map(asset => asset.file),
-      nextId
-    }
+      nextId, stepsPerSecond
+    },
+    'logic.json': { boxes: logic }
   }
   for (const scene of scenes) {
     const actors = scene.actors.map(actor => ({ id: actor.placedId, name: actor.name, main: actor.main, locked: actor.locked, hidden: actor.hidden, ...writeValues(actor) }))
-    files[`scenes/${scene.fileName}.json`] = { name: scene.name, actors, logic: scene.logic.length ? scene.logic : undefined }
+    files[`scenes/${scene.fileName}.json`] = { name: scene.name, actors, step: scene.step }
   }
   for (const main of mains) {
     files[`actors/${main.fileName}.json`] = { name: main.name, file: main.file, ...writeValues(main) }

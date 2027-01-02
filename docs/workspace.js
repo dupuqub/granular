@@ -354,7 +354,7 @@ function showInStage(item) {
   }
 }
 
-// Under a scene's picture, its logic. One button opens and closes it for every scene.
+// Under a scene's picture, its Step and the project's logic. One button opens and closes it for every scene.
 let logicOpen = false
 let logicShare = 50 // Percent of the height.
 function showLogic(scene) {
@@ -634,7 +634,7 @@ find('#add').onclick = () => {
     showChoices(find('#add'), [['None', () => makeActor()], ...kinds])
   }
   if (shownList === 'Scenes') {
-    const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [], logic: [] }
+    const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [], step: newStep() }
     addItem(scene)
     openItem(scene)
   }

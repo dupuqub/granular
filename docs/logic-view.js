@@ -1,4 +1,4 @@
-// A scene's logic in Stage: a flat, free space with boxes, blocks and lines. Changes the scene's logic and nothing else.
+// Logic in Stage: a flat, free space with the scene's Step and the project's boxes, blocks and lines. Changes those and nothing else.
 function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   const root = element('div', '')
   root.className = 'logic'
@@ -14,7 +14,9 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   const reach = 3.5 // From a circle's center to where a line meets its edge.
   const toStep = (size, step) => Math.ceil(size / step) * step
   const measuring = document.createElement('canvas').getContext('2d')
-  let shown = null // The logic on screen. During a drag it is a copy.
+  let shown = null // The boxes on screen. During a drag they are a copy, and so is the Step.
+  let step = null
+  let stepParts = null // { node, list, rows by box ID }
   let known = '' // What the screen was made from, besides the logic.
   let nodes = new Map() // By ID: { item, box, node, body, lines, grips } or { item, box, node, number, label, ports }
   let picked = null
@@ -25,17 +27,22 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   let fitted = false
   let pressedOn = null
 
-  const names = () => JSON.stringify(scene.actors.map(actor => [actor.placedId, actor.main, nameOf(actor), (mainOf(actor) || actor).file]).concat(projectItems.filter(item => item.id).map(main => [main.id, main.name])))
+  const names = () => JSON.stringify([project.stepsPerSecond].concat(scene.actors.map(actor => [actor.placedId, actor.main, nameOf(actor), (mainOf(actor) || actor).file]).concat(projectItems.filter(item => item.id).map(main => [main.id, main.name]))))
 
-  // An edit works on a copy, which then takes the place of the scene's logic.
+  // An edit works on a copy of the boxes and one of the Step, which then take their places.
   function edit(work, redraw = true) {
-    const next = structuredClone(scene.logic)
-    work(next)
-    if (JSON.stringify(next) === JSON.stringify(scene.logic)) return
-    scene.logic = next
+    const next = structuredClone(project.logic)
+    const nextStep = structuredClone(scene.step)
+    work(next, nextStep)
+    const same = (one, other) => JSON.stringify(one) === JSON.stringify(other)
+    const [sameLogic, sameStep] = [same(next, project.logic), same(nextStep, scene.step)]
+    if (sameLogic && sameStep) return
+    if (!sameLogic) project.logic = next
+    if (!sameStep) scene.step = nextStep
     if (!redraw) {
-      shown = next
-      for (const box of next) {
+      shown = project.logic
+      step = scene.step
+      for (const box of shown) {
         for (const item of [box, ...box.blocks]) Object.assign(nodes.get(item.id), { item, box })
         for (const block of box.blocks) nodes.get(block.id).label()
       }
@@ -60,20 +67,65 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
 
   function build() {
     stopWaiting()
-    shown = scene.logic
+    shown = project.logic
+    step = scene.step
     known = names()
     if (picked && !findIn(shown, picked)) picked = null
     if (pickedLine && !shown.some(box => box.blocks.some(block => block.next.includes(pickedLine)))) pickedLine = null
     nodes = new Map()
-    space.replaceChildren(...shown.map(boxNode))
+    space.replaceChildren(stepNode(), ...shown.map(boxNode))
     measure()
     place()
+  }
+
+  // What runs in each step, in order. Every line stands for a box, wherever that is.
+  function stepNode() {
+    const node = element('section', '')
+    node.className = 'logic-box logic-step'
+    const head = element('header', '')
+    const rate = document.createElement('input')
+    Object.assign(rate, { type: 'number', min: 1, max: mostRate, value: project.stepsPerSecond, title: 'Steps per second' })
+    rate.setAttribute('aria-label', rate.title)
+    rate.onchange = () => {
+      if (rate.value && rate.validity.valid && Number(rate.value) !== project.stepsPerSecond) {
+        project.stepsPerSecond = Number(rate.value)
+        known = names()
+        changed(scene)
+      }
+      rate.value = project.stepsPerSecond
+    }
+    const add = element('button', '+')
+    add.title = 'Add a box'
+    add.setAttribute('aria-label', add.title)
+    add.onclick = () => {
+      const choices = stepChoices()
+      if (choices.length > 1) showChoices(add, choices)
+      else addBox()
+    }
+    head.append(element('strong', 'Step'), rate, element('span', 'per second'), add)
+    const list = element('div', '')
+    const rows = new Map(step.boxes.map(id => {
+      const row = element('div', '')
+      row.className = 'logic-row'
+      row.dataset.box = id
+      row.append(element('i', ''), shown.find(box => box.id === id).name)
+      const point = on => nodes.get(id).node.classList.toggle('pointed', on)
+      row.onpointerenter = () => point(true)
+      row.onpointerleave = () => point(false)
+      return [id, row]
+    }))
+    const last = element('div', 'draw')
+    last.className = 'logic-row last'
+    node.append(head, list, last)
+    stepParts = { node, list, rows }
+    return node
   }
 
   function boxNode(box) {
     const node = element('section', '')
     node.className = 'logic-box'
     node.classList.toggle('picked', picked === box.id)
+    node.classList.toggle('idle', !step.boxes.includes(box.id))
     const head = element('header', '')
     if (picked === box.id) {
       const input = document.createElement('input')
@@ -83,10 +135,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
         const name = input.value.trim()
         if (name) edit(logic => { findIn(logic, box.id).name = name }, false)
         input.value = nodes.get(box.id).item.name
+        const row = stepParts.rows.get(box.id)
+        if (row) row.lastChild.data = input.value
       }
       head.append(input)
     } else head.append(element('strong', box.name))
-    head.append(element('span', boxKinds[box.kind].name))
     const add = element('button', '+')
     add.title = 'New block'
     add.setAttribute('aria-label', 'New block')
@@ -128,7 +181,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       const { key, amount, target } = nodes.get(block.id).item
       const gone = target && !scene.actors.some(actor => target.main ? actor.main === target.main : actor.placedId === target.actor)
       if (block.kind === 'held') said.replaceChildren(chip(keyLabel(key)))
-      if (block.kind === 'add') said.replaceChildren(chip(amount), 'to', chip(target ? pathOf(target, scene) : '…', gone ? 'gone' : ''))
+      if (block.kind === 'add') said.replaceChildren(chip(amount), 'to', chip(target ? pathOf(target) : '…', gone ? 'gone' : ''))
     }
     nodes.set(block.id, { item: block, box, node, number, label, ports: [before, after] })
     label()
@@ -242,7 +295,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
 
     function startOver() {
       const target = current()
-      wanted = target ? partsOf(target, scene) : {}
+      wanted = target ? partsOf(target) : {}
       goTo(Infinity)
     }
 
@@ -390,6 +443,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   }
 
   function measure() {
+    stepParts.node.style.width = ''
+    stepParts.node.style.width = `${Math.max(3 * widthStep, toStep(stepParts.node.offsetWidth, widthStep))}px`
     for (const { item, box, node } of nodes.values()) {
       if (item === box) continue
       node.style.width = ''
@@ -404,7 +459,10 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     const dots = logicCell * (view.zoom < .6 ? 4 : 1) * view.zoom
     root.style.backgroundSize = `${dots}px ${dots}px`
     root.style.backgroundPosition = `${view.x - dots / 2}px ${view.y - dots / 2}px`
-    const order = logicOrder(shown)
+    stepParts.node.style.transform = `translate(${step.x}px, ${step.y}px)`
+    const rows = step.boxes.map(id => stepParts.rows.get(id))
+    if (rows.some((row, i) => row !== stepParts.list.children[i])) stepParts.list.replaceChildren(...rows)
+    rows.forEach((row, i) => { row.firstChild.textContent = i + 1 })
     const curve = ([x1, y1], [x2, y2]) => {
       const bend = Math.max(16, Math.abs(x2 - x1) / 2)
       return `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`
@@ -412,6 +470,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     for (const box of shown) {
       const { node, body, lines, grips } = nodes.get(box.id)
       node.style.transform = `translate(${box.x}px, ${box.y}px)`
+      const order = logicOrder(box)
       let [width, height] = [3 * widthStep, 2 * row]
       for (const block of box.blocks) {
         const { node, number } = nodes.get(block.id)
@@ -459,12 +518,25 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       const { node } = nodes.get(box.id)
       return [box.x, box.y, box.x + node.offsetWidth, box.y + node.offsetHeight]
     })
-    if (!sizes.length || !root.clientWidth) return
+    sizes.push([step.x, step.y, step.x + stepParts.node.offsetWidth, step.y + stepParts.node.offsetHeight])
+    if (!root.clientWidth) return
     const [left, top] = [0, 1].map(i => Math.min(...sizes.map(size => size[i])))
     const [right, bottom] = [2, 3].map(i => Math.max(...sizes.map(size => size[i])))
-    view.zoom = Math.max(.25, Math.min(1, (root.clientWidth - 32) / (right - left), (root.clientHeight - 32) / (bottom - top)))
+    view.zoom = Math.max(.25, Math.min(1, (root.clientWidth - 56) / (right - left), (root.clientHeight - 32) / (bottom - top)))
     view.x = 16 - left * view.zoom
     view.y = 16 - top * view.zoom
+    place()
+  }
+
+  // Moves the space only when the box isn't all in sight.
+  function bringBox(id) {
+    const { item, node } = nodes.get(id)
+    const sides = [['x', node.offsetWidth, root.clientWidth], ['y', node.offsetHeight, root.clientHeight]]
+    for (const [axis, size, room] of sides) {
+      const start = view[axis] + item[axis] * view.zoom
+      if (start >= 0 && start + size * view.zoom <= room) continue
+      view[axis] = Math.max(16, (room - size * view.zoom) / 2) - item[axis] * view.zoom
+    }
     place()
   }
 
@@ -478,7 +550,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   function addBlock(boxId, kind, at, from) {
     const box = nodes.get(boxId).item
     const bottom = Math.max(0, ...box.blocks.map(block => block.y + row)) // The one that is open folds now.
-    const id = nextLogicId(scene.logic)
+    const id = nextLogicId(project.logic)
     const { x, y } = at || { x: edge, y: bottom + edge }
     picked = id
     pickedLine = null
@@ -496,18 +568,41 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   }
 
   root.querySelector('.logic-new').onclick = event => {
-    showChoices(event.currentTarget, boxChoices())
+    addBox()
   }
-  const boxChoices = at => Object.entries(boxKinds).map(([kind, { name }]) => [name, () => addBox(kind, at)])
+  // A new box, or one that this Step doesn't have yet.
+  function stepChoices() {
+    const others = project.logic.filter(box => !scene.step.boxes.includes(box.id))
+    return [['New box', () => addBox()], ...others.length ? ['Boxes'] : [], ...others.map(({ id, name }) => [name, () => addToStep(id)])]
+  }
+  function addToStep(id) {
+    edit((logic, step) => step.boxes.push(id))
+  }
+  function removeFromStep(id) {
+    edit((logic, step) => { step.boxes = step.boxes.filter(other => other !== id) })
+  }
   const blockChoices = done => Object.entries(blockKinds).map(([kind, { name }]) => [name, () => done(kind)])
 
   // Under the others, or where the pointer was.
-  function addBox(kind, at) {
-    const id = nextLogicId(scene.logic)
+  function addBox(at) {
+    const id = nextLogicId(project.logic)
     const bottoms = shown.map(box => box.y + nodes.get(box.id).node.offsetHeight)
-    const name = newBoxName(boxKinds[kind].start)
-    edit(logic => { logic.push({ id, kind, name, ...at || { x: 0, y: onLogicGrid(Math.max(-row, ...bottoms) + row) }, blocks: [] }) })
-    if (!at) fit()
+    const name = newBoxName('Box')
+    const x = onLogicGrid(step.x + stepParts.node.offsetWidth + row)
+    picked = id
+    pickedLine = null
+    tellPicked()
+    edit((logic, step) => {
+      logic.push({ id, name, ...at || { x, y: onLogicGrid(bottoms.length ? Math.max(...bottoms) + row : step.y) }, blocks: [] })
+      step.boxes.push(id)
+    })
+    bringBox(id)
+    renameBox(id)
+  }
+  function renameBox(id) {
+    const input = nodes.get(id).node.querySelector('header input')
+    input.focus({ preventScroll: true })
+    input.select()
   }
 
   function removePicked() {
@@ -516,9 +611,14 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     picked = pickedLine = null
     if (line) edit(logic => connectBlocks(boxIn(logic, line), null, findIn(logic, line)))
     if (!id) return
-    edit(logic => {
+    edit((logic, step) => {
       const box = boxIn(logic, id)
-      if (box.id === id) return logic.splice(logic.indexOf(box), 1)
+      if (box.id === id) {
+        const without = boxes => boxes.filter(other => other !== id)
+        for (const other of projectItems) if (other.step?.boxes.includes(id)) other.step = { ...other.step, boxes: without(other.step.boxes) }
+        step.boxes = without(step.boxes)
+        return logic.splice(logic.indexOf(box), 1)
+      }
       connectBlocks(box, null, findIn(logic, id))
       box.blocks = box.blocks.filter(block => block.id !== id)
     })
@@ -527,7 +627,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
 
   // A box comes with its blocks, and a block with everything after it. The copies go under the others.
   function duplicatePicked() {
-    const box = picked && boxIn(scene.logic, picked)
+    const box = picked && boxIn(project.logic, picked)
     if (!box) return
     if (box.id === picked) return duplicateBox(box)
     const first = findIn(box.blocks.length ? [box] : [], picked)
@@ -535,7 +635,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     for (const block of chain) chain.push(...followersOf(block, box))
     const top = Math.min(...chain.map(block => block.y))
     const bottom = Math.max(...box.blocks.map(block => block.y + row))
-    const start = nextLogicId(scene.logic)
+    const start = nextLogicId(project.logic)
     const copyOf = id => start + chain.findIndex(block => block.id === id)
     picked = start
     edit(logic => {
@@ -545,17 +645,18 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   }
 
   function duplicateBox(box) {
-    const start = nextLogicId(scene.logic)
+    const start = nextLogicId(project.logic)
     const copyOf = id => start + 1 + box.blocks.findIndex(block => block.id === id)
     const bottom = Math.max(...shown.map(other => other.y + nodes.get(other.id).node.offsetHeight))
     picked = start
-    edit(logic => {
+    edit((logic, step) => {
       const blocks = structuredClone(box.blocks).map(block => ({ ...block, id: copyOf(block.id), next: block.next.map(copyOf) }))
       logic.push({ ...box, id: start, name: newBoxName(box.name.replace(/ \d+$/, '')), y: onLogicGrid(bottom + row), blocks })
+      if (step.boxes.includes(box.id)) step.boxes.splice(step.boxes.indexOf(box.id) + 1, 0, start)
     })
   }
   function newBoxName(start) {
-    const names = scene.logic.map(box => box.name)
+    const names = project.logic.map(box => box.name)
     let name = start
     for (let number = 2; names.includes(name); number++) name = `${start} ${number}`
     return name
@@ -566,17 +667,21 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     if (root.contains(document.activeElement)) document.activeElement.blur() // Finishes what was being typed.
     root.focus({ preventScroll: true })
     const point = pointIn(event)
+    const listed = Number(event.target.closest('.logic-row')?.dataset.box)
+    if (listed) return [['Go to', () => goTo(listed)], ['Remove from Step', () => removeFromStep(listed)]]
+    if (event.target.closest('.logic-step')) return stepChoices()
     const line = Number(event.target.closest('[data-to]')?.dataset.to) || null
     const id = !line && Number(event.target.closest('[data-id]')?.dataset.id) || null
     pick(id, line)
     const edits = [['Duplicate', duplicatePicked], ['Delete', removePicked]]
     if (line) return [['Delete', removePicked]]
-    if (!id) return ['New box', ...boxChoices({ x: onLogicGrid(point.x), y: onLogicGrid(point.y) })]
-    const { item, box, node } = nodes.get(id)
+    if (!id) return [['New box', () => addBox({ x: onLogicGrid(point.x), y: onLogicGrid(point.y) })]]
+    const { item, box } = nodes.get(id)
     if (item !== box) return edits
     const [x, y] = inBody(point, box)
     const at = y < 0 ? null : { x: onLogicGrid(x), y: onLogicGrid(y - row / 2) }
-    return [['Rename', () => node.querySelector('header input').select()], ...edits, 'New block', ...blockChoices(kind => addBlock(id, kind, at))]
+    const use = step.boxes.includes(id) ? ['Remove from Step', () => removeFromStep(id)] : ['Add to Step', () => addToStep(id)]
+    return [['Rename', () => renameBox(id)], ...edits, use, 'New block', ...blockChoices(kind => addBlock(id, kind, at))]
   })
 
   // The pointer
@@ -588,6 +693,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     event.preventDefault()
     if (root.contains(document.activeElement)) document.activeElement.blur()
     root.focus({ preventScroll: true })
+    if (!event.button && target.closest('.logic-step')) {
+      pressedOn = true
+      const id = Number(target.closest('.logic-row')?.dataset.box)
+      return id ? moveRow(event, id) : moveStep(event)
+    }
     const port = event.button ? null : target.closest('.logic-port')
     const block = event.button ? null : target.closest('.logic-block')
     const head = event.button ? null : target.closest('.logic-box > header')
@@ -636,7 +746,43 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
   // The screen shows a copy while something is dragged. Without an edit, build goes back to the scene's own.
   function showCopy() {
     shown = structuredClone(shown)
+    step = structuredClone(step)
     for (const box of shown) for (const item of [box, ...box.blocks]) Object.assign(nodes.get(item.id), { item, box })
+  }
+
+  function moveStep(event) {
+    showCopy()
+    const start = { x: step.x, y: step.y }
+    drag(event, at => {
+      step.x = snapped(start.x + (at.clientX - event.clientX) / view.zoom, at)
+      step.y = snapped(start.y + (at.clientY - event.clientY) / view.zoom, at)
+    }, (moved, done) => {
+      const { x, y } = step
+      if (moved && done) edit((logic, step) => Object.assign(step, { x, y }))
+      build()
+      if (!moved) pick(null)
+    })
+  }
+
+  // A line of the Step goes where it is dragged, and a click goes to its box.
+  function moveRow(event, id) {
+    showCopy()
+    const line = stepParts.rows.get(id)
+    drag(event, at => {
+      line.classList.add('dragged')
+      const index = Math.floor((pointIn(at).y - step.y - row) / row)
+      step.boxes.splice(step.boxes.indexOf(id), 1)
+      step.boxes.splice(Math.max(0, Math.min(step.boxes.length, index)), 0, id)
+    }, (moved, done) => {
+      const { boxes } = step
+      if (moved && done && String(boxes) !== String(scene.step.boxes)) edit((logic, step) => { step.boxes = boxes })
+      build()
+      if (!moved && done) goTo(id)
+    })
+  }
+  function goTo(id) {
+    pick(id)
+    bringBox(id)
   }
 
   function moveItem(event, id) {
@@ -738,7 +884,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
 
   // Called often, so it only builds again when something it shows is different.
   function refresh(ran) {
-    if (!dragging && (shown !== scene.logic || known !== names())) build()
+    if (!dragging && (shown !== project.logic || step !== scene.step || known !== names())) build()
     for (const [id, { node }] of nodes) node.classList.toggle('ran', !!ran?.has(id))
   }
 
