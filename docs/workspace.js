@@ -97,6 +97,16 @@ function showFields(item) {
   const cellsShown = []
 
   // The dot takes the place of the letter, so it takes no room from the number.
+  // What a placed Actor's value would be without its own, for the dot and the value itself.
+  function sourceValue(key) {
+    const value = main.values[key]
+    return typeof value === 'boolean' ? value ? 'yes' : 'no' : typeof value === 'string' && !value ? 'empty' : value
+  }
+  function explainDot(dot, name, key) {
+    dot.title = `${name} is different from ${main.name} (${sourceValue(key)}). Click to put it back.`
+    dot.setAttribute('aria-label', dot.title)
+  }
+
   function numberCell(key, name, mark = '') {
     const cell = element('div', '')
     cell.className = 'cell'
@@ -116,13 +126,12 @@ function showFields(item) {
       showDifference()
     }
     function showDifference() {
-      input.title = `${name}: ${input.value}`
       const differs = !!main && differsFromSource(item, key)
+      input.title = `${name}: ${input.value}${differs ? ` (${main.name}: ${sourceValue(key)})` : ''}`
       dot.hidden = !differs
       letter.hidden = differs
       if (!differs) return
-      dot.title = `${name} is different from ${main.name} (${main.values[key]}). Click to put it back.`
-      dot.setAttribute('aria-label', dot.title)
+      explainDot(dot, name, key)
     }
     function changed() {
       show()
@@ -187,9 +196,8 @@ function showFields(item) {
         control.setAttribute('aria-pressed', value)
       }
       dot.hidden = !main || !differsFromSource(item, key)
-      if (dot.hidden) return
-      dot.title = `${key} is different from ${main.name}. Click to put it back.`
-      dot.setAttribute('aria-label', dot.title)
+      control.title = `${key}: ${isText ? value : control.textContent}${dot.hidden ? '' : ` (${main.name}: ${sourceValue(key)})`}`
+      if (!dot.hidden) explainDot(dot, key, key)
     }
     function finish(work) {
       work()
@@ -211,45 +219,44 @@ function showFields(item) {
     return cell
   }
 
-  // What the author adds to a main Actor. Everything made from it has the same ones, each with its own value.
+  // What the author adds to a main Actor. Everything made from it has the same ones, each with its own value,
+  // so adding, naming and deleting from a placed one is for all of them.
   function addVariables() {
     const source = main || item
     const names = Object.keys(source.values).filter(isVariable)
-    if (main && !names.length) return
     const caption = element('div', 'Variables')
     caption.className = 'caption'
+    const every = main ? ` every ${main.name}` : ''
+    if (main) caption.append(element('span', `of${every}`))
     target.append(caption)
     const change = (from, to) => {
-      renameValue(item, from, to)
-      if (to) project.logic = renameInLogic(project.logic, item.id, from, to)
+      renameValue(source, from, to)
+      if (to) project.logic = renameInLogic(project.logic, source.id, from, to)
       recordStep(item)
       showFields(item)
-      showChange(item)
+      showChange(source)
     }
     function startNaming(name) {
       const input = target.querySelector(`[data-variable="${name}"]`)
       input.focus()
       input.select()
     }
-    if (!main) {
-      const add = element('button', '+')
-      add.title = 'New variable'
-      add.setAttribute('aria-label', add.title)
-      const kinds = { Number: 'number', 'Yes or no': 'boolean', Text: 'string' }
-      add.onclick = () => showChoices(add, Object.entries(kinds).map(([title, type]) => [title, () => {
-        let name = 'variable'
-        for (let number = 2; names.includes(name); number++) name = `variable${number}`
-        item.values[name] = freshValues[type]
-        recordStep(item)
-        showFields(item)
-        showChange(item)
-        startNaming(name)
-      }]))
-      caption.append(add)
-    }
+    const add = element('button', '+')
+    add.title = `New variable${main ? ` in${every}` : ''}`
+    add.setAttribute('aria-label', add.title)
+    const kinds = { Number: 'number', 'Yes or no': 'boolean', Text: 'string' }
+    add.onclick = () => showChoices(add, Object.entries(kinds).map(([title, type]) => [title, () => {
+      let name = 'variable'
+      for (let number = 2; names.includes(name); number++) name = `variable${number}`
+      source.values[name] = freshValues[type]
+      recordStep(item)
+      showFields(item)
+      showChange(source)
+      startNaming(name)
+    }]))
+    caption.prepend(add) // First, so a long name is shortened beside it.
     for (const name of names) {
       const row = addRow(name, typeof source.values[name] === 'number' ? numberCell(name, name) : plainCell(name))
-      if (main) continue
       const input = document.createElement('input')
       input.type = 'text'
       input.value = name
@@ -278,7 +285,7 @@ function showFields(item) {
       label.classList.add('named')
       const remove = element('button', '×')
       remove.className = 'remove'
-      remove.title = `Delete ${name}`
+      remove.title = `Delete ${name}${main ? ` from${every}` : ''}`
       remove.setAttribute('aria-label', remove.title)
       remove.onclick = () => change(name, null)
       row.append(remove)
@@ -304,8 +311,7 @@ function showFields(item) {
       swatch.setAttribute('aria-label', swatch.title)
       dot.hidden = !main || !differsFromSource(item, 'color')
       if (dot.hidden) return
-      dot.title = `Color is different from ${main.name} (${main.values.color}). Click to put it back.`
-      dot.setAttribute('aria-label', dot.title)
+      explainDot(dot, 'Color', 'color')
     }
     function change(color) {
       setValue(item, 'color', color)

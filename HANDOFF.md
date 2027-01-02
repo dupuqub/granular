@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.89, on 2 January 2027.
+As of v0.0.90, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold three kinds of block: While held, Add and Set. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
 
@@ -212,7 +212,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 7. Drop a line on a block to connect them. One line leads to a block, so a new one replaces it. Pull a line off a block's left side to take it away.
 8. Drag empty space to move around, turn the wheel to zoom, and press F or double-click to see it all.
 9. The boxes belong to the project, so another scene's Step can have the same ones. Changing a box changes it everywhere. One that this scene's Step doesn't have is faded and doesn't run. Right click a line of the Step to take it out.
-10. Select the main Hero in Actors. + beside Variables adds a number, a yes or no, or a text. Type its name, Enter, and its starting value. Every placed Hero has its own, with the usual dot when it differs. The right button or × deletes it, and a new name is followed everywhere.
+10. Select the main Hero in Actors. + beside Variables adds a number, a yes or no, or a text. Type its name, Enter, and its starting value. Every placed Hero has its own, with the usual dot when it differs. Pointing at the dot or the value shows the main one's. All of this works from a placed Hero too, and there the heading says that the variables are of every Hero. The right button on the name or × deletes it, and a new name is followed everywhere.
 11. The arrow beside Amount in Add reads a value instead of a typed number, and Times multiplies it, as in Add Hero.going × 0.05 to Hero.position.x. Set gives a value: a number, yes or no, a text, or another value. A block that changes several Heroes and reads Hero.going uses each one's own.
 12. In an open block, choosing a path goes on to the next field, and Tab and Shift+Tab go through its fields. Blocks and boxes beside or under an open one move over on screen while it is open. Their saved places don't change.
 13. During Play, Vision shows the selected Actor's values as they change. Stop puts them back.

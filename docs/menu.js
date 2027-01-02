@@ -41,7 +41,8 @@ function showChoices(anchor, list, { focus = true, closed } = {}) {
 // Text fields keep the browser's own menu, and so does a finger that stays still, which carries things.
 function giveMenu(root, listFor) {
   root.addEventListener('contextmenu', event => {
-    if (event.pointerType === 'touch' || event.target.closest('input, textarea')) return
+    // A text field keeps the browser's menu, for pasting. A name in Vision has its row's.
+    if (event.pointerType === 'touch' || event.target.closest('input:not(.row-name input), textarea')) return
     event.preventDefault()
     event.stopPropagation()
     const list = listFor(event)
