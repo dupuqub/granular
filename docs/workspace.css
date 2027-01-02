@@ -412,6 +412,7 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-block.folding .logic-field, .logic-field[hidden] { display: none; }
 .logic-field .logic-read { flex: 0 0 22px; justify-content: center; padding: 0; color: var(--muted); }
 .logic-read svg { width: 12px; height: 12px; }
+.logic-field button:focus-visible { outline: 1px solid var(--mint); outline-offset: -1px; }
 .logic-field .waiting { color: var(--mint); }
 @media(pointer: coarse) {
   .logic-port { width: 32px; height: 32px; top: -4px; }
