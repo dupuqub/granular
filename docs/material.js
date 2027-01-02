@@ -179,13 +179,18 @@ const materialFragment = `#version 300 es
   }
 
   #ifdef WORLD_LIGHTS
-  float layerVisibility(int layer, vec3 offset) {
+  float layerVisibility(int layer, vec3 surface) {
     mat4 projection = shadowMatrix[layer];
     vec4 clip = projection * vec4(world, 1.0);
     if (clip.w <= 0.0) return 1.0;
 
+    // The samples below reach almost two texels away. Lift the point off its surface by as much as the surface
+    // can rise over that distance, or it shadows itself. The more it runs along the light's view, the more it rises.
     // Perspective texels grow in world units with distance from the light.
-    clip += projection * vec4(offset * (shadowStep[layer] * clip.w), 0.0);
+    vec3 across = normalize(vec3(projection[0][0], projection[1][0], projection[2][0]));
+    vec3 above = normalize(vec3(projection[0][1], projection[1][1], projection[2][1]));
+    float rise = 2.0 * (abs(dot(surface, across)) + abs(dot(surface, above)));
+    clip += projection * vec4(surface * (rise * shadowStep[layer] * clip.w), 0.0);
     if (clip.w <= 0.0) return 1.0;
     vec3 p = clip.xyz / clip.w * .5 + .5;
     if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
@@ -203,10 +208,8 @@ const materialFragment = `#version 300 es
 
   float shadowVisibility(int layer, bool pointLight, vec3 l, vec3 n) {
     vec3 surface = unitOr(facing, n);
-    float cosine = dot(surface, l);
-    if (cosine < 0.0) surface = -surface;
-    vec3 offset = surface * (.85 * sqrt(max(0.0, 1.0 - cosine * cosine)));
-    if (!pointLight) return layerVisibility(layer, offset);
+    if (dot(surface, l) < 0.0) surface = -surface;
+    if (!pointLight) return layerVisibility(layer, surface);
 
     // Blend only in the narrow overlap between faces, including at cube corners.
     vec3 ray = -l;
@@ -214,9 +217,9 @@ const materialFragment = `#version 300 es
     float largest = max(size.x, max(size.y, size.z));
     vec3 weights = smoothstep(vec3(1.0 - 4.0 * shadowPixel), vec3(1.0), size / largest);
     float sum = 0.0;
-    if (weights.x > 0.0) sum += weights.x * layerVisibility(layer + (ray.x > 0.0 ? 0 : 1), offset);
-    if (weights.y > 0.0) sum += weights.y * layerVisibility(layer + (ray.y > 0.0 ? 2 : 3), offset);
-    if (weights.z > 0.0) sum += weights.z * layerVisibility(layer + (ray.z > 0.0 ? 4 : 5), offset);
+    if (weights.x > 0.0) sum += weights.x * layerVisibility(layer + (ray.x > 0.0 ? 0 : 1), surface);
+    if (weights.y > 0.0) sum += weights.y * layerVisibility(layer + (ray.y > 0.0 ? 2 : 3), surface);
+    if (weights.z > 0.0) sum += weights.z * layerVisibility(layer + (ray.z > 0.0 ? 4 : 5), surface);
     return sum / (weights.x + weights.y + weights.z);
   }
 
