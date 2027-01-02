@@ -7,7 +7,7 @@ const measuring = document.createElement('canvas').getContext('2d')
 // current()   what is kept now: a path, or nothing
 // keep(path)  keeps another
 // grew()      after the text, and so the field's width, may have changed
-// done()      after choosing the last part
+// done(whole) after Enter or the last choice. Whole says that a path was chosen, and not something typed
 // pointed(actor)  an option means this Actor, or none
 // alive()     whether this is still the field on screen
 // limits()    what pathSteps needs to know
@@ -128,7 +128,7 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
   function take(option, onward = false) {
     if (steps[at].kind === 'name' && literals?.options().includes(option)) {
       keep(literals.read(option))
-      return done()
+      return done(false)
     }
     wanted[steps[at].kind] = option
     const { steps: now, target } = stepsOf(wanted)
@@ -137,7 +137,7 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
     if (onward && at + 1 < now.length) open(at + 1)
     else if (target) {
       keep(target)
-      done()
+      done(true)
     } else open(now.length - 1)
   }
 
@@ -193,7 +193,9 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
       wanted[steps[at].kind] = null
       open(at - 1)
     } else if (event.key === 'Enter') {
-      if (!finish() && showing && options[marked]) take(options[marked])
+      event.stopPropagation()
+      if (finish()) done(isPath(current()))
+      else if (showing && options[marked]) take(options[marked])
     } else if (event.key === 'Escape') settle()
     else return
     event.preventDefault()
@@ -234,6 +236,13 @@ function createPathField(scene, { current, keep: keepValue, grew, done, pointed,
   function openList() {
     startOver()
     open(0)
+  }
+
+  // Ready to type over, with the list when there is nothing to type.
+  input.enter = () => {
+    input.focus({ preventScroll: true })
+    input.select()
+    if (literals?.options().length && !isPath(current())) openList()
   }
 
   startOver()
