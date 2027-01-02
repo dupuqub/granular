@@ -152,13 +152,13 @@ async function loadProject(read, log) {
   }
 
   const project = await readFile('project.json', project => {
-    if (project?.format === 1) {
-      throw new Error('This project uses format 1, from before Granular v0.0.25. This version opens format 2, where each main object names a .glb file.')
+    // Before v0.0.76 placed Actors had no IDs, or shapes were listed as models.
+    if (project?.format !== 2 || !project.nextId || project.models?.some?.(file => Object.hasOwn(primitives, file))) {
+      throw new Error('This project was made with an older version of Granular, and this one can\'t open it.')
     }
-    if (project?.format !== 2) throw new Error('The format in project.json must be 2.')
     checkName(project, 'project.json')
     checkKeys(project, ['format', 'name', 'firstScene', 'scenes', 'actors', 'models', 'nextId'], 'project.json')
-    if (project.nextId !== undefined) checkId(project.nextId, 'nextId in project.json')
+    checkId(project.nextId, 'nextId in project.json')
     checkList(project.scenes, 'scenes')
     checkList(project.actors, 'actors')
     if (project.models !== undefined) checkModels(project.models)
@@ -187,11 +187,10 @@ async function loadProject(read, log) {
         for (const key of ['locked', 'hidden']) {
           if (![undefined, true, false].includes(actor[key])) throw new Error(`${where} needs true or false for ${key}.`)
         }
-        if (placedId !== undefined) {
-          checkId(placedId, `id of ${where}`)
-          if (usedIds.has(placedId)) throw new Error(`${where} has the id ${placedId}, which another Actor already has.`)
-          usedIds.add(placedId)
-        }
+        checkId(placedId, `id of ${where}`)
+        if (usedIds.has(placedId)) throw new Error(`${where} has the id ${placedId}, which another Actor already has.`)
+        if (placedId >= project.nextId) throw new Error(`${where} has the id ${placedId}, which nextId in project.json would give again.`)
+        usedIds.add(placedId)
         if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
         if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
@@ -241,25 +240,15 @@ async function loadProject(read, log) {
       }
     }
   }
-  // Projects from before v0.0.67 have no IDs, and numbered every name instead. A name that isn't like that was typed, so it stays.
-  let nextId = Math.max(project.nextId || 1, ...[...usedIds].map(id => id + 1))
   for (const placed of items.flatMap(item => item.actors || [])) {
-    const main = items.find(item => item.id === placed.main)
-    const base = placed.name?.replace(/ \d+$/, '').toLowerCase()
-    const numbered = !placed.placedId && base !== placed.name?.toLowerCase() && [main.name.toLowerCase(), main.id.toLowerCase()].includes(base)
-    if (numbered || placed.name === main.name) placed.name = undefined
-    placed.placedId ||= nextId++
+    if (placed.name === items.find(item => item.id === placed.main).name) placed.name = undefined
   }
 
   // An Actor's model is an asset even when project.json doesn't list it.
   for (const file of project.models || []) await readModel(file)
   const files = [...new Set([...project.models || [], ...shapes.keys()])]
-  // Before v0.0.76 primitives were assets too. One that no Actor used becomes an Actor, so nothing is lost.
-  for (const file of files) {
-    if (primitives[file] && !items.some(item => item.id && item.file === file)) items.push(newMain({ file, shape: shapes.get(file) }, items))
-  }
   items.unshift(...files.filter(file => !primitives[file]).map(file => createAsset(file, shapes.get(file), models.get(file))))
-  return { name: project.name, firstScene, nextId, items, shapes: [...shapes.values()] }
+  return { name: project.name, firstScene, nextId: project.nextId, items, shapes: [...shapes.values()] }
 }
 
 // A model. Its bytes are the file as it came, for saving.

@@ -21,7 +21,6 @@
 .project-head h2 { font: inherit; letter-spacing: inherit; }
 #project-name { min-width: 0; color: var(--mint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #unsaved-dot { flex: none; align-self: center; width: 6px; height: 6px; margin-left: -2px; border-radius: 50%; background: var(--ink); }
-#unsaved-dot[hidden] { display: none; }
 .segments { display: flex; border: 1px solid var(--line); }
 .segments button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
 .segments > * + * { border-left: 1px solid var(--line); }

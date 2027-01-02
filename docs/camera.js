@@ -47,10 +47,6 @@ function cameraProjection(view, aspect) {
   return { right, up, near, matrix, eye, zoom, shrink, look }
 }
 
-function cameraMatrix(view, aspect) {
-  return cameraProjection(view, aspect).matrix
-}
-
 // Screen positions and distances are in CSS pixels, whatever the canvas resolution.
 function createCamera(view, width, height) {
   const { right, up, near, matrix, eye, zoom, shrink, look } = cameraProjection(view, width / height)

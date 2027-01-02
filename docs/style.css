@@ -22,7 +22,6 @@
 [hidden], .symbols { display: none !important; }
 body, h1, h2, p { margin: 0; }
 body { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; height: 100dvh; }
-main { overflow: auto; padding: 0 6%; }
 .intro, .shelf { max-width: 1110px; margin: auto; }
 button, a, .brand, nav, .actions, .bar, .sections, .views {
   display: flex;
@@ -216,7 +215,6 @@ dt { font-weight: 600; margin-top: 18px; }
 #open-project fieldset button:enabled:hover { border-color: var(--mint); }
 
 @media(max-width: 1000px) {
-  main { padding: 0 4%; }
   .intro { display: block; }
   .actions { margin-top: 20px; }
   #cards { gap: 12px; }
