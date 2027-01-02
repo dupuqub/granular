@@ -101,7 +101,7 @@ function drawingOrder(placements, camera) {
   return ordered
 }
 
-function worldLighting(lighting, camera, placements) {
+function worldLighting(lighting, placements) {
   function radiance(source) {
     const strength = source?.strength
     if (!Number.isFinite(strength) || strength <= 0) return [0, 0, 0]
@@ -109,23 +109,6 @@ function worldLighting(lighting, camera, placements) {
       const linear = value < .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4
       return linear * strength
     })
-  }
-
-  function attenuation(light, point) {
-    if (light.kind === 'sun') return 1
-    const delta = point.map((value, i) => value - light.position[i])
-    const distance = Math.hypot(...delta)
-    let amount = 1 / Math.max(.0001, distance * distance)
-    if (light.range) amount *= Math.max(0, 1 - (distance / light.range) ** 4)
-    if (light.kind === 'spot' && distance > 0) {
-      const cosine = dot3(delta, light.direction) / distance
-      if (cosine < light.outer) return 0
-      if (light.inner > light.outer) {
-        const t = Math.min(1, (cosine - light.outer) / (light.inner - light.outer))
-        amount *= t * t * (3 - 2 * t)
-      }
-    }
-    return amount
   }
 
   // Reject lights that cannot reach even the bounding boxes of the lit surfaces.
@@ -168,8 +151,7 @@ function worldLighting(lighting, camera, placements) {
     const { kind } = source
     if (kind !== 'sun' && kind !== 'point' && kind !== 'spot') continue
     const color = radiance(source)
-    const brightness = Math.max(...color)
-    if (!(brightness > 0)) continue
+    if (!(Math.max(...color) > 0)) continue
 
     let direction = [0, 0, 0]
     if (kind !== 'point') {
@@ -184,7 +166,7 @@ function worldLighting(lighting, camera, placements) {
       range: source.range > 0 && Number.isFinite(source.range) ? source.range : 0,
       outer: 0, inner: 0,
       shadows: !!source.shadows,
-      layer: -1
+      shadow: -1
     }
 
     if (kind === 'spot') {
@@ -197,14 +179,13 @@ function worldLighting(lighting, camera, placements) {
     }
 
     if (!receivers.some(placement => reaches(light, placement))) continue
-    light.importance = brightness * attenuation(light, camera.look)
     lights.push(light)
   }
 
-  // Above 16 lights the strongest at the middle of the view win. Shadows use the same order.
-  lights.sort((a, b) => b.importance - a.importance)
-  lights.length = Math.min(lights.length, 16)
-  return { ambient, lights, receivers }
+  // Above the limit the strongest win. The camera has no say, or lights would come and go as it moves.
+  const strongest = lights.slice().sort((a, b) => Math.max(...b.color) - Math.max(...a.color))
+  const chosen = new Set(strongest.slice(0, materialLightLimit))
+  return { ambient, lights: lights.filter(light => chosen.has(light)), receivers }
 }
 
 function createRenderer(canvas) {
@@ -398,7 +379,7 @@ function createRenderer(canvas) {
     if (options.lighting) {
       world ||= createMaterialDrawing(gl, true)
       drawShadows ||= createShadowDrawing(gl, partBuffers)
-      const lighting = worldLighting(options.lighting, camera, placements)
+      const lighting = worldLighting(options.lighting, placements)
       const shadows = drawShadows(placements, camera, lighting)
       drawing = world
       drawing.begin(camera, matrix, lighting, shadows)

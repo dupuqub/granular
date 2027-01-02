@@ -255,47 +255,70 @@ function localShadowLayers(light, placements, size) {
       shadowRow(forward, depth, shift - depth * start),
       shadowRow(forward, 1, -start)
     )
-    return { matrix, step: 2 * slope / size }
+    return { matrix, step: 2 * slope / size, face: [1 / slope, depth, shift, 2 * slope / size] }
   })
+}
+
+// What a shadow map shows of the casters. When it is the same as before, the map is too.
+function casterMarks(casters) {
+  const marks = []
+  for (const { shape, matrix } of casters) {
+    marks.push(shape.images, ...matrix)
+    for (const part of shape.parts) {
+      const { seeThrough, alphaCutoff, opacity, baseColorTexture } = shape.materials[part.material]
+      marks.push(part, seeThrough, alphaCutoff, opacity, baseColorTexture)
+    }
+  }
+  return marks
+}
+
+function sameMarks(a, b) {
+  return !!a && a.length === b.length && a.every((value, i) => value === b[i])
 }
 
 function createShadowDrawing(gl, partBuffers) {
   const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS)
-  const size = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE), viewport[0], viewport[1])
-  const limit = Math.min(8, gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS))
+  const limit = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), viewport[0], viewport[1])
   const store = materialTextureStore(gl)
   const target = gl.TEXTURE_2D_ARRAY
-  const matrices = new Float32Array(8 * 16)
-  const steps = new Float32Array(8)
   const identity = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1])
-  let texture = null
-  let capacity = 0
+
+  // Every light has room here. A point needs six maps, so its maps are smaller.
+  const flat = createMaps(Math.min(2048, limit), materialShadowUnit)
+  const cube = createMaps(Math.min(1024, limit), materialShadowUnit + 1)
+  const matrices = new Float32Array(materialLightLimit * 16)
+  const steps = new Float32Array(materialLightLimit)
+  const faces = new Float32Array(materialLightLimit * 4)
+  let marks = null
   let framebuffer = null
   let drawing = null
 
-  function allocate(count) {
-    if (texture && count <= capacity) return
-    gl.activeTexture(gl.TEXTURE0 + materialShadowUnit)
-    if (!texture) {
-      texture = gl.createTexture()
-      gl.bindTexture(target, texture)
-      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-      gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(target, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
-      gl.texParameteri(target, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL)
-      gl.texParameteri(target, gl.TEXTURE_BASE_LEVEL, 0)
-      gl.texParameteri(target, gl.TEXTURE_MAX_LEVEL, 0)
-    } else {
-      gl.bindTexture(target, texture)
-    }
+  function createMaps(size, unit) {
+    const texture = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(target, texture)
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(target, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
+    gl.texParameteri(target, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL)
+    gl.texParameteri(target, gl.TEXTURE_BASE_LEVEL, 0)
+    gl.texParameteri(target, gl.TEXTURE_MAX_LEVEL, 0)
+    gl.activeTexture(gl.TEXTURE0)
+    return { size, unit, texture, capacity: -1, drawn: [] } // drawn has the matrix each map was last drawn with.
+  }
 
+  function allocate(maps, count) {
+    if (count <= maps.capacity) return
+    gl.activeTexture(gl.TEXTURE0 + maps.unit)
+    gl.bindTexture(target, maps.texture)
     // The comparison sampler needs a complete array even when no light casts a shadow.
-    const side = count ? size : 1
+    const side = count ? maps.size : 1
     gl.texImage3D(target, 0, gl.DEPTH_COMPONENT24, side, side, Math.max(1, count), 0,
       gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
-    capacity = count
+    maps.capacity = count
+    maps.drawn = []
     gl.activeTexture(gl.TEXTURE0)
   }
 
@@ -331,7 +354,10 @@ function createShadowDrawing(gl, partBuffers) {
     }
   }
 
-  function render(layers, casters) {
+  // A map is drawn again only when its light or a caster changed, so moving the camera costs little.
+  function render(maps, layers, casters) {
+    const stale = layers.map((layer, i) => i).filter(i => !sameMarks(maps.drawn[i], layers[i].matrix))
+    if (!stale.length) return
     if (!drawing) {
       drawing = createMaterialProgram(gl, materialVertex, shadowFragment, [
         'camera', 'model', 'baseMap', 'uvMatrix', 'secondSet', 'opacity', 'cutoff'
@@ -344,7 +370,7 @@ function createShadowDrawing(gl, partBuffers) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
     gl.drawBuffers([gl.NONE])
     gl.readBuffer(gl.NONE)
-    gl.viewport(0, 0, size, size)
+    gl.viewport(0, 0, maps.size, maps.size)
     gl.colorMask(false, false, false, false)
     gl.depthMask(true)
     gl.depthFunc(gl.LESS)
@@ -356,16 +382,14 @@ function createShadowDrawing(gl, partBuffers) {
     gl.bindTexture(gl.TEXTURE_2D, store.white)
 
     try {
-      for (let i = 0; i < layers.length; i++) {
-        const layer = layers[i]
-        matrices.set(layer.matrix, i * 16)
-        steps[i] = layer.step
-        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, texture, 0, i)
-        if (i === 0 && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      for (const i of stale) {
+        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, maps.texture, 0, i)
+        if (i === stale[0] && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
           throw new Error('Incomplete shadow framebuffer')
         }
         gl.clear(gl.DEPTH_BUFFER_BIT)
-        drawCasters(casters, layer)
+        drawCasters(casters, layers[i])
+        maps.drawn[i] = layers[i].matrix
       }
     } finally {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -382,36 +406,45 @@ function createShadowDrawing(gl, partBuffers) {
   }
 
   return function drawShadows(placements, camera, { lights, receivers }) {
-    const layers = []
-    if (lights.some(light => light.shadows)) {
-      const casters = placements.filter(({ shape }) =>
-        shape.parts.some(part => !shape.materials[part.material].seeThrough))
-      let visible = null
+    const casters = placements.filter(({ shape }) =>
+      shape.parts.some(part => !shape.materials[part.material].seeThrough))
+    const flats = []
+    const cubes = []
+    let visible = null
 
-      if (casters.length) {
-        for (const light of lights) {
-          if (!light.shadows) continue
-          const count = light.kind === 'point' ? 6 : 1
-          if (layers.length + count > limit) continue
-
-          if (light.kind === 'sun') {
-            visible ||= visibleShadowPoints(receivers, camera)
-            if (!visible.length) continue
-            light.layer = layers.length
-            layers.push(sunShadowLayer(light, visible, casters, size))
-          } else {
-            light.layer = layers.length
-            layers.push(...localShadowLayers(light, placements, size))
-          }
-          if (layers.length === limit) break
-        }
+    for (const light of casters.length ? lights : []) {
+      if (!light.shadows) continue
+      if (light.kind === 'point') {
+        const layers = localShadowLayers(light, placements, cube.size)
+        light.shadow = cubes.length / 6
+        faces.set(layers[0].face, light.shadow * 4)
+        cubes.push(...layers)
+        continue
       }
 
-      allocate(layers.length)
-      if (layers.length) render(layers, casters)
-    } else {
-      allocate(0)
+      if (light.kind === 'sun') visible ||= visibleShadowPoints(receivers, camera)
+      if (light.kind === 'sun' && !visible.length) continue
+      const layer = light.kind === 'sun'
+        ? sunShadowLayer(light, visible, casters, flat.size)
+        : localShadowLayers(light, placements, flat.size)[0]
+      light.shadow = flats.length
+      matrices.set(layer.matrix, light.shadow * 16)
+      steps[light.shadow] = layer.step
+      flats.push(layer)
     }
-    return { texture, matrices, steps, pixel: 1 / size }
+
+    allocate(flat, flats.length)
+    allocate(cube, cubes.length)
+    if (flats.length || cubes.length) {
+      const now = casterMarks(casters)
+      if (!sameMarks(marks, now)) {
+        flat.drawn = []
+        cube.drawn = []
+      }
+      marks = now
+      render(flat, flats, casters)
+      render(cube, cubes, casters)
+    }
+    return { flat, cube, matrices, steps, faces }
   }
 }
