@@ -320,8 +320,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   function handleAt(point, touch) {
     if (!frame.outlined || frame.outlined.actor !== outlined?.actor || outlined.actor.locked) return null
-    const aim = showsSigns() && aimHandle(frame.outlined, frame.camera)
-    if (aim && Math.hypot(aim.point.x - point.x, aim.point.y - point.y) <= (touch ? 20 : 11)) return aim
+    const lever = showsSigns() && leverHandle(frame.outlined, frame.camera)
+    if (lever && Math.hypot(lever.point.x - point.x, lever.point.y - point.y) <= (touch ? 24 : 15)) return lever
     const arrow = pickArrow(frame.parts, point, touch)
     if (arrow) return arrow
 
@@ -401,24 +401,24 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
       start: point,
       last: point,
       moved: false,
-      handle: handle && (handle.slide || handle.aim ? handle : grabArrow(frame.camera, frame.outlined, handle, point)),
+      handle: handle && (handle.slide || handle.lever ? handle : grabArrow(frame.camera, frame.outlined, handle, point)),
       actor: handle ? frame.outlined.actor : freeUnder(frame.camera, point).placement?.actor,
       camera: frame.camera,
       placement: frame.outlined
     }
 
     if (handle) drag.original = { ...drag.actor.values }
+    if (handle?.lever) drag.swing = leverSwing(drag.placement, drag.camera, handle)
     showHover(handle)
   }
 
   function moveHandle(across, down, step) {
     const { camera, placement, handle, actor, start } = drag
+    const values = valuesOf(actor)
     const next = {}
-    if (handle.aim) {
-      // Toward what is under the pointer. Over nothing, toward the pointer itself.
-      const point = { x: start.x + across, y: start.y + down }
-      const { placement: target, forward } = solidUnder(camera, point)
-      Object.assign(next, aimRotation(placement, camera.pointAt(point, target ? forward : handle.forward)))
+    if (handle.lever) {
+      const pixels = Math.hypot(start.x + across - drag.last.x, start.y + down - drag.last.y)
+      Object.assign(next, pullLever(placement, drag.swing(across, down), pixels, values['rotation.y']))
     } else if (handle.slide) {
       const position = slidePosition(camera, placement, handle, { x: start.x + across, y: start.y + down }, step)
       if (!position) return
@@ -429,7 +429,6 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
       next[handle.property] = arrowValue(camera, placement, handle, across, down, step)
     }
 
-    const values = valuesOf(actor)
     const keys = Object.keys(next).filter(key => values[key] !== next[key])
     if (!keys.length) return
     for (const key of keys) setValue(actor, key, next[key])
@@ -445,7 +444,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     }
     const across = point.x - drag.start.x
     const down = point.y - drag.start.y
-    if (!drag.moved && Math.hypot(across, down) < 4) return
+    if (!drag.moved && Math.hypot(across, down) < (drag.handle?.lever ? 1 : 4)) return
     drag.moved = true
     glide = null
 
@@ -503,6 +502,11 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     moveDrag(point, event)
     const { pan, moved, handle, actor } = drag
     releaseDrag()
+    if (moved && handle?.lever) {
+      // Finer than a degree only on the way, so the turn is smooth and the numbers stay short.
+      const values = valuesOf(actor)
+      for (const axis of axisNames) setValue(actor, `rotation.${axis}`, Math.round(values[`rotation.${axis}`]) + 0)
+    }
     if (moved && handle) finished?.(actor)
     if (pan || moved) return
     if (!inGame && (!handle || handle.slide)) select(actor || scene)

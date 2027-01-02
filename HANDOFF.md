@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.97, on 2 January 2027.
+As of v0.0.98, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold four kinds of block: While held, Add, Set and If. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
 
@@ -49,7 +49,8 @@ As of v0.0.97, on 2 January 2027.
 | [math.js](docs/math.js) | The small calculations in a block's value: reading, working out and saying them. What is typed never runs as code |
 | [apart.js](docs/apart.js) | Keeps rectangles from covering each other. Knows nothing of blocks |
 | [cameras.js](docs/cameras.js) | The camera an Actor can be: what it sees as a plain view, its sign in Stage, and the small picture of what it sees |
-| [lights.js](docs/lights.js) | The lights an Actor can be, their signs and aiming in Stage, and what they give the renderer |
+| [lights.js](docs/lights.js) | The lights an Actor can be, their signs in Stage, and what they give the renderer |
+| [lever.js](docs/lever.js) | The lever that turns a selected camera, sun or spot: how it looks, and how a drag swings it |
 | [shadows.js](docs/shadows.js) | Shadow maps for the lights given to render.js |
 | [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials, lights and a camera. Knows nothing about projects or contact |
 | [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
@@ -203,7 +204,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 1. Choose + in Actors, then Sun, Bulb or Spot. Drag it into a scene that has a floor. It already shines on its way, and stays 1.5 meters away from what is under the pointer. Until a scene has a light, it shows plain colors.
 2. Its sign in Stage keeps its size on screen and has the light's color. Click it to select it. It moves with the arrows like any Actor.
-3. Drag the ring at the end of a sun's or a spot's line to aim it at what is under the pointer. Rotation in Vision follows, in whole degrees. Escape takes it back.
+3. A selected sun or spot has a lever, a stick with a ring at its end. Drag the ring and the light swings around its own place, whatever is under the pointer. Keep pulling past the farthest it reaches, and it swings on to the other side. Rotation in Vision follows, and lands on whole degrees when you let go. Escape takes it back.
 4. Vision has Color, Strength, and Angle for a spot, with the same dots as any other value. Light changes the kind, in the main Actor.
 
 **Logic and Play**
@@ -226,7 +227,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 15. With several Goblins, If Goblin.health < 1 asks each one. The blocks after true change only those that answered true, and the ones after false only the others.
 16. A list opens on what is chosen now, and a field is only followed by the next one when that still has to be chosen. In If, typing a comparison such as >= chooses it, and a number after it goes to the value. Clicking a value selects all of it. What can't be kept stays in red while the block is open, and Escape brings the old value back.
 17. The small button beside + moves logic to a tab of its own, named after the scene, and back under it. Open logic is also in the right button's menu of a scene and of its tab. Play works there, and a game goes on between a scene's two tabs.
-18. In Actors, + offers Camera. Drag it into the scene: it stays above what it lands on and looks at the middle of everything. Selected, it shows the edges of what it sees, and a small picture in the corner. Drag the ring at its end to aim it at something. In Vision, Flat changes between perspective, with FOV, and a flat picture, with its Height in meters.
+18. In Actors, + offers Camera. Drag it into the scene: it stays above what it lands on and looks at the middle of everything. Selected, it shows the edges of what it sees, and a small picture in the corner. Its lever works as a light's does, and the picture follows. The camera stays level, so pulled over the top it turns around instead of ending upside down. Moving the camera keeps its direction. In Vision, Flat changes between perspective, with FOV, and a flat picture, with its Height in meters.
 19. Editor and Game, beside 2D and 3D, choose between your view and what the camera sees, while editing and while playing. Turning, moving or zooming in Game goes on in Editor from there, and the camera stays. Play starts in Game, where the mouse and the keys belong to the game and nothing moves the view, and Stop goes back to what you saw before. With several cameras, the first one placed is the game's.
 20. To follow Hero, make a box named Camera and drag it to the end of Step, with Set Camera.position.x to Hero.position.x, then the same for z, then Add 6 to Camera.position.z. At the start of Step it would always be one step late.
 21. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.

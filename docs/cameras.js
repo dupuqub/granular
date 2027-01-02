@@ -1,4 +1,4 @@
-// Cameras that an Actor can be: what they start with, what they see as a plain view, and how Stage shows and aims them.
+// Cameras that an Actor can be: what they start with, what they see as a plain view, and how Stage shows them.
 // An unturned camera looks along -z, like the flat view. Rotation x tilts it, y turns it around and z rolls it.
 // A flat one sees everything at its true size, whatever the distance, and its height says how much fits.
 const cameras = {
@@ -55,7 +55,7 @@ function firstAim(scene, main, position) {
     const values = corners.map(corner => corner[axis])
     return (values.reduce((a, b) => Math.min(a, b)) + values.reduce((a, b) => Math.max(a, b))) / 2
   })
-  return aimRotation({ position, lens: true }, middle) || {}
+  return rotationToward({ lens: true }, middle.map((value, i) => value - position[i]))
 }
 
 // Draws each camera, and faintly the edges of what it sees in a picture of this shape. Only the editor does.
@@ -97,20 +97,8 @@ function drawCameras(context, camera, placements, outlined, hot) {
     context.stroke()
     context.globalAlpha = 1
 
-    const handle = chosen && aimHandle(placement, camera)
-    if (handle) {
-      context.beginPath()
-      context.moveTo(x, y)
-      context.lineTo(handle.point.x, handle.point.y)
-      context.lineWidth = 1.5
-      context.stroke()
-      context.beginPath()
-      context.arc(handle.point.x, handle.point.y, hot === 'aim' ? 8 : 6, 0, 2 * Math.PI)
-      context.fillStyle = dark
-      context.fill()
-      context.lineWidth = hot === 'aim' ? 3 : 2
-      context.stroke()
-    }
+    const handle = chosen && leverHandle(placement, camera)
+    if (handle) drawLever(context, handle, hot === 'lever')
 
     context.beginPath()
     context.roundRect(x - 10, y - 6, 14, 12, 2)

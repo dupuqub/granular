@@ -1,4 +1,4 @@
-// Lights that an Actor can be: what they start with, what they give the renderer, and how Stage shows and aims them.
+// Lights that an Actor can be: what they start with, what they give the renderer, and how Stage shows them.
 // An unturned light shines straight down. Rotation x tilts it and y turns it around, like a lamp on a stand.
 const lights = {
   sun: { name: 'Sun', values: { 'rotation.x': 40, 'rotation.y': -30, 'rotation.z': 0, color: '#ffffff', strength: 1 } },
@@ -33,33 +33,6 @@ function lightingFrom(placements) {
       }
     })
   }
-}
-
-// The rotation that makes a light shine from its position toward a point, or a camera look there.
-function aimRotation({ position, lens }, target) {
-  const across = target.map((value, i) => value - position[i])
-  const length = Math.hypot(...across)
-  if (length < 1e-6) return null
-  const [x, y, z] = across.map(value => value / length)
-  const degrees = angle => Math.round(angle * 180 / Math.PI) + 0
-  const level = Math.hypot(x, z)
-  return {
-    'rotation.x': degrees(Math.atan2(level, -y)) - (lens ? 90 : 0),
-    'rotation.y': level > 1e-6 ? degrees(Math.atan2(-x, -z)) : 0,
-    'rotation.z': 0
-  }
-}
-
-// The ring at the end of a selected light's or camera's line. Dragging it aims them. A bulb shines everywhere, so it has none.
-function aimHandle(placement, camera) {
-  if (!hasSign(placement) || placement.light?.kind === 'bulb') return null
-  const origin = camera.project(placement.position)
-  if (origin.w <= .01) return null
-  const length = 120 * origin.w / camera.scale
-  const spot = alongAxis(placement.position, signDirection(placement), length)
-  const point = camera.project(spot)
-  if (point.w <= .01) return null
-  return { aim: true, property: 'aim', cursor: 'crosshair', origin, point, length, forward: camera.forwardOf(spot) }
 }
 
 // Lights and cameras have a sign, and nothing to touch.
@@ -118,18 +91,10 @@ function drawLights(context, camera, placements, outlined, hot) {
     const { x, y, w } = camera.project(placement.position)
     if (w <= .01) continue
     const chosen = placement === outlined
-    const handle = chosen && aimHandle(placement, camera)
+    const handle = chosen && leverHandle(placement, camera)
     if (handle) {
       if (kind === 'spot') drawCone(placement, handle)
-      context.beginPath()
-      context.moveTo(x, y)
-      context.lineTo(handle.point.x, handle.point.y)
-      stroke(mint, 1.5)
-      context.beginPath()
-      context.arc(handle.point.x, handle.point.y, hot === 'aim' ? 8 : 6, 0, 2 * Math.PI)
-      context.fillStyle = dark
-      context.fill()
-      stroke(mint, hot === 'aim' ? 3 : 2)
+      drawLever(context, handle, hot === 'lever')
     }
 
     context.beginPath()
