@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.77, on 1 January 2027.
+As of v0.0.78, on 1 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo.
 
@@ -14,7 +14,7 @@ As of v0.0.77, on 1 January 2027.
 
 **Being discussed, so don't build it yet:** [game logic](design/intent.md#being-worked-out).
 
-**Known faults:** the [review of v0.0.77](design/review.md) lists what was found and tested, most important first. Four of them can save a project that won't open again. Read it before you change saving, importing or Stage, and before you start Play.
+**Known faults:** the [review of v0.0.77](design/review.md) lists what was found and tested, most important first. The ones about saving are fixed. Read it before you change saving, importing or Stage, and before you start Play.
 
 **To start:** pull `main`, read the three files named above, run the page as the [README](README.md#preview) says, and find the code in [Where to work](#where-to-work).
 
@@ -76,8 +76,8 @@ The scripts are deferred classic scripts. They share one global scope. storage.j
 2. Change a value. Save lights up again, and a dot shows beside the project's name until it is saved. Put the value back and both go away.
 3. Reload. Recent projects and Open project show it with the time it was saved. Opening it continues from there, and saving replaces it.
 4. Change a value. F5 and Ctrl R do nothing while a project is open. The browser's reload button, closing the tab or going back bring the browser's own question, only when something isn't saved.
-5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened.
-6. In Recent projects, × deletes a project from this browser. It asks first, because it can't be undone. A project can't be renamed yet.
+5. With unsaved changes, open a project. Granular asks: Save, Don't save or Cancel. If the save fails, nothing is opened. If something changed while it was saving, it asks again.
+6. In Recent projects, × deletes a project from this browser. It asks first, because it can't be undone, and asks again if another tab saved the project meanwhile. A project can't be renamed yet.
 7. Browsers used before v0.0.58 may still have saved copies called Planes. Granular never removes them by itself.
 
 **New version**
@@ -227,7 +227,8 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 
 - storage.js keeps each saved project in IndexedDB as the same files its folder would have. A save writes all of them or none. The browser's private folder (OPFS) can't promise that.
 - The copies belong to this browser and this site address. Clearing the site's data deletes them, and a browser short of space may too.
-- The same copy open in two browser tabs: the last one saved wins.
+- Before anything is replaced, `checkOpens` opens the new files as `loadProject` would. If they wouldn't open, the log says why and the last good copy stays.
+- The same project open in two browser tabs: the first save stays. The other tab's save becomes a project of its own, such as Tree 2, and its log comes to the front to say so. `saveFiles` compares the time of the last save inside the same transaction. A tab still running a version before v0.0.78 doesn't check.
 
 ## The loading log
 

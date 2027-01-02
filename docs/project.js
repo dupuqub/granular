@@ -275,7 +275,7 @@ function createMain(id, name, file, shape = emptyShape, values) {
 
 // A main Actor with a name and a file name that are free.
 function newMain(asset, items = projectItems) {
-  const word = asset ? asset.file.split('/').pop().replace(/\.glb$/i, '') : 'actor'
+  const word = asset ? asset.file.split('/').pop().replace(/\.glb$/i, '').trim() || 'actor' : 'actor'
   const id = freeFileName(word.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'actor', item => item.id, items)
   return createMain(id, unusedName(word[0].toUpperCase() + word.slice(1), 'Actors', items), asset?.file, asset?.shape)
 }
@@ -301,6 +301,16 @@ function firstSceneOf({ firstScene, items }) {
 // Assets are the project's models: files that Granular shows and never changes.
 function isAsset(item) {
   return item.group === 'Assets'
+}
+
+// Opens a project's files the way loadProject does, without showing anything, and fails with the reason if they wouldn't open.
+async function checkOpens(files) {
+  const quiet = { expect() {}, run: (name, work) => work(() => {}) }
+  try {
+    await loadProject(folderOf(files), quiet)
+  } catch (error) {
+    throw new Error(`The project would not open again. ${error.message}`)
+  }
 }
 
 // The opposite of loadProject: every file but the models, as text, by its path in the project folder.

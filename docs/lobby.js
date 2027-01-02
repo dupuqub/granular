@@ -10,7 +10,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.72">
+    <img alt="" src="${example.image}?v=0.0.78">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))
@@ -65,7 +65,12 @@ async function deleteProject({ id, name, saved }) {
   }
   while (await sure() === 'delete') {
     try {
-      await deleteFiles(id)
+      const newer = await deleteFiles(id, saved)
+      if (newer) {
+        saved = newer
+        dialog.querySelector('p').textContent = `Another tab saved it again: ${savedTime(saved)}. This can't be undone.`
+        continue
+      }
       keptViews.forget(id)
       keptFolds.forget(id)
     } catch (error) {
@@ -164,7 +169,8 @@ function ask(dialog) {
 async function canLeaveProject() {
   if (!hasUnsaved()) return true
   const answer = await ask(find('#unsaved'))
-  return answer === 'discard' || answer === 'save' && await saveProject()
+  // Something may have changed while it was saving, and then it asks again.
+  return answer === 'discard' || answer === 'save' && await saveProject() && await canLeaveProject()
 }
 
 // It has nothing in it, and is unsaved until its first save.
@@ -204,6 +210,7 @@ async function openProject(read, savedId = null) {
     await log.run(prepare, arrived => prepareShapes(project.shapes, arrived))
     if (log.stopped) return
     project.savedId = savedId
+    project.savedAt = read.savedAt
     showProject(project)
     log.say('project loaded')
   } catch (error) {

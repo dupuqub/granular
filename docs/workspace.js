@@ -574,7 +574,7 @@ async function importModels(files) {
     try {
       if (!/\.glb$/i.test(file.name)) throw new Error(`${file.name} is not a .glb file.`)
       const bytes = await file.arrayBuffer()
-      const word = file.name.replace(/\.glb$/i, '').replace(/[\\/:]/g, '-')
+      const word = file.name.replace(/\.glb$/i, '').replace(/[\\/:]/g, '-').trim() || 'model'
       const known = [...projectItems.filter(isAsset), ...added]
       const same = known.find(asset => asset.bytes && asset.name.toLowerCase().startsWith(word.toLowerCase()) && sameBytes(asset.bytes, bytes))
       if (same) {
@@ -583,19 +583,26 @@ async function importModels(files) {
       }
       const shape = readGlb(bytes, file.name)
       await prepareShapes([shape], () => {})
-      let path = `models/${word}.glb`
-      for (let number = 2; known.some(asset => asset.file.toLowerCase() === path.toLowerCase()); number++) path = `models/${word}-${number}.glb`
-      added.push(createAsset(path, shape, bytes))
+      added.push({ word, name: `${word}.glb`, shape, bytes })
     } catch (error) {
       problems.push(error.message)
     }
   }
   if (project !== target || loading) return
+  // Only now, because another import may have taken a name meanwhile.
+  const taken = new Set(projectItems.filter(isAsset).map(asset => asset.file.toLowerCase()))
+  const models = added.map(({ word, shape, bytes }) => {
+    let path = `models/${word}.glb`
+    for (let number = 2; taken.has(path.toLowerCase()); number++) path = `models/${word}-${number}.glb`
+    taken.add(path.toLowerCase())
+    return createAsset(path, shape, bytes)
+  })
+  if (!projectItems.includes(chosen)) chosen = null
   showList('Assets')
-  if (added.length) addItem(...added)
+  if (models.length) addItem(...models)
   else if (chosen) inspect(chosen)
-  if (added.length > 1) openModels()
-  else if (added.length || chosen) openItem(added[0] || chosen)
+  if (models.length > 1) openModels()
+  else if (models.length || chosen) openItem(models[0] || chosen)
   if (!problems.length) return
   const { view, log } = pieces.get(logItem)
   for (const problem of problems) log.say(problem, true)
@@ -803,6 +810,7 @@ function undoOrRedo(direction) {
   if (!project || pieces.get(active)?.view?.isDragging?.()) return
   // Leaving the field finishes what was being changed in it, which makes that a step too.
   if (document.activeElement.matches('#inspector input')) document.activeElement.blur()
+  find('#choices').hidePopover() // It may offer a model that this takes away.
   recordStep(selected)
   const moved = moveInHistory(direction)
   if (!moved) return
@@ -918,7 +926,7 @@ function showProject(loaded) {
   loadSceneViews(project)
   loadFolds(project)
   project.keptText = everyText()
-  find('#project-name').textContent = find('#project-name').title = project.name
+  showProjectName()
   for (const title of ['Assets', 'Actors', 'Scenes']) {
     const group = document.createElement('div')
     group.dataset.title = title
@@ -943,6 +951,11 @@ function showProject(loaded) {
   startHistory()
   inspect(firstSceneOf(project) || null)
   showSaved()
+}
+
+function showProjectName() {
+  find('#project-name').textContent = find('#project-name').title = project.name
+  showIdle()
 }
 
 // Back to how Granular starts, unless the question about unsaved changes is cancelled.
@@ -988,8 +1001,8 @@ function showIdle() {
 // Save can be used while the project differs from its saved copy. One that was never saved here has none.
 const saveButton = find('#save-project')
 // The next ID alone is nothing to save: until the project is, no file has the ones it skipped.
-const everyText = () => [...Object.values(projectTexts({ ...project, nextId: undefined })), ...projectItems.filter(isAsset).map(asset => asset.number)].join('')
-let saving = false
+const everyText = (of = project) => [...Object.values(projectTexts({ ...of, nextId: undefined })), ...of.items.filter(isAsset).map(asset => asset.number)].join('')
+let saving = null // The save that is going on.
 
 // A name counts from when its field is left.
 function finishField() {
@@ -1015,7 +1028,7 @@ let checking = null
 
 function showSaved() {
   const unsaved = hasUnsaved()
-  saveButton.disabled = !project || saving || !!project.savedId && !unsaved
+  saveButton.disabled = !project || !!saving || !!project.savedId && !unsaved
   find('#menu-close-project').disabled = !project
   find('#unsaved-dot').hidden = !unsaved
 }
@@ -1027,42 +1040,70 @@ function checkSaved() {
   showIdle()
 }
 
-// Answers whether the project is safely kept.
+// Answers whether the project is safely kept. A save asked for during another one waits for it.
 async function saveProject() {
   closeMenus()
-  if (!project || saving || loading) return false
-  finishField()
   const saved = project
-  const text = everyText()
-  if (saved.savedId && saved.keptText === text) return true
-  saving = true
-  let kept = false
+  while (saving) await saving
+  if (!project || project !== saved || loading) return false
+  finishField()
+  if (saved.savedId && saved.keptText === everyText()) return true
+  const work = keepProject(saved)
+  saving = work
   showSaved()
+  const kept = await work
+  saving = null
+  showSaved()
+  listRecent()
+  return kept
+}
+
+// The files are opened before they replace the last good copy, so what is kept always opens.
+// When another tab saved the same project since, that one stays and this one becomes a project of its own.
+async function keepProject(saved) {
   const { view, log } = pieces.get(logItem)
+  const encoder = new TextEncoder()
+  let separate = false
   try {
-    const encoder = new TextEncoder()
-    const texts = Object.entries(projectTexts(saved)).map(([path, words]) => [path, encoder.encode(words)])
-    const id = saved.savedId || Date.now().toString(36) + Math.random().toString(36).slice(2)
-    const models = saved.items.filter(item => isAsset(item) && item.bytes).map(asset => [asset.file, asset.bytes])
-    await saveFiles(id, saved.name, Object.fromEntries([...models, ...texts]))
-    saved.savedId = id
+    while (true) {
+      const text = everyText(saved)
+      const texts = Object.entries(projectTexts(saved)).map(([path, words]) => [path, encoder.encode(words)])
+      const models = saved.items.filter(item => isAsset(item) && item.bytes).map(asset => [asset.file, asset.bytes])
+      const files = Object.fromEntries([...models, ...texts])
+      await checkOpens(files)
+      const id = saved.savedId || Date.now().toString(36) + Math.random().toString(36).slice(2)
+      const savedAt = await saveFiles(id, saved.name, files, saved.savedAt)
+      if (savedAt) {
+        Object.assign(saved, { savedId: id, savedAt, keptText: text })
+        break
+      }
+      const names = (await savedProjects()).map(other => other.name)
+      const { name } = saved
+      for (let number = 2; names.includes(saved.name); number++) saved.name = `${name} ${number}`
+      Object.assign(saved, { savedId: null, savedAt: null, keptText: null })
+      separate = true
+    }
     if (saved === project) {
       writeSceneViews()
       writeFolds()
     }
-    saved.keptText = text
-    kept = true
+    if (separate) log.say(`another tab saved this project too, so this one is now ${saved.name}`)
     log.say('project saved')
+    if (separate) showLog(saved)
+    return true
   } catch (error) {
     log.say(error.message, true)
     log.say('project not saved', true)
-    if (!loading) openItem(logItem)
+    showLog(saved)
+    return false
+  } finally {
+    if (saved === project) showProjectName()
+  }
+
+  function showLog(about) {
+    if (!loading && about === project) openItem(logItem)
     view.follow()
   }
-  saving = false
-  showSaved()
-  listRecent()
-  return kept
 }
 saveButton.onclick = saveProject
 

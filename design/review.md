@@ -1,19 +1,19 @@
 # Review of v0.0.77
 
-Made on 1 January 2027. An outside AI model read all the code and reported 39 findings. Each one listed here was then checked. **Tested** means it was reproduced in the real page, in headless Chrome. **Read** means it was confirmed in the code only. Nothing is fixed yet. When you fix one, mark it with the version.
+Made on 1 January 2027. An outside AI model read all the code and reported 39 findings. Each one listed here was then checked. **Tested** means it was reproduced in the real page, in headless Chrome. **Read** means it was confirmed in the code only. The numbers stay the same, and a fixed one says the version. Mark yours when you fix one.
 
 The base is solid. Saving writes everything or nothing, a project that fails to load never replaces the open one, and undo, redo, save and reopen gave back the same project in the tests. The renderer knows nothing about projects.
 
 ## Fix first: work can be lost
 
-**One safeguard covers the first four.** Each saves without complaint a project that then refuses to open. Before a save replaces the last good copy, check the new files with the same checks that opening uses, and refuse with the reason. Then fix each cause.
+**All six are fixed in v0.0.78.** The first four saved without complaint a project that then refused to open. Now every save is opened first, with the same checks as opening a project, and a bad one never replaces the last good copy. The causes of 1 to 3 are fixed too. The text below describes v0.0.77.
 
-1. **Two imports at once can take the same file name.** Tested. Import `tree.glb`, and while it is being prepared import a different `tree.glb`. Both become `models/tree.glb`, only one is saved, and opening says it is listed twice. `importModels` in workspace.js picks the name before it waits. Pick it when the model is added.
-2. **Undo while the + list is open.** Tested. Import a model, choose + in Actors, press Ctrl Z, then choose that model. The Actor uses a file the project no longer has. Close the list on undo, and check that the model still exists.
-3. **A model named only with a space.** Tested. An Actor made from ` .glb` has a blank name, which opening refuses. A file named just `.glb` makes `newMain` in project.js fail. Give both a fallback name.
-4. **Absurdly large numbers.** Tested. A capsule radius of 1e308 makes its height infinite, which is saved as nothing. Very unlikely by hand.
-5. **Changes made while "Save" is closing the project.** Tested, with saving slowed down. Close project, answer Save, and change something before the save ends. The project closes and that change is gone. Opening another project and moving to a new version do the same. `canLeaveProject` in lobby.js must ask `hasUnsaved` again after saving.
-6. **The same project in two browser tabs.** Tested. The last save wins and the other tab's work disappears, with no warning. Deleting from an old list also deletes a newer save. Keep a revision number with each saved project and compare it inside the same transaction.
+1. Fixed. **Two imports at once can take the same file name.** Tested. Import `tree.glb`, and while it is being prepared import a different `tree.glb`. Both become `models/tree.glb`, only one is saved, and opening says it is listed twice. `importModels` in workspace.js picks the name before it waits. Pick it when the model is added.
+2. Fixed. **Undo while the + list is open.** Tested. Import a model, choose + in Actors, press Ctrl Z, then choose that model. The Actor uses a file the project no longer has. Close the list on undo, and check that the model still exists.
+3. Fixed. **A model named only with a space.** Tested. An Actor made from ` .glb` has a blank name, which opening refuses. A file named just `.glb` makes `newMain` in project.js fail. Give both a fallback name.
+4. Refused when saving, with the reason. **Absurdly large numbers.** Tested. A capsule radius of 1e308 makes its height infinite, which is saved as nothing. Very unlikely by hand.
+5. Fixed: it asks again. **Changes made while "Save" is closing the project.** Tested, with saving slowed down. Close project, answer Save, and change something before the save ends. The project closes and that change is gone. Opening another project and moving to a new version do the same. `canLeaveProject` in lobby.js must ask `hasUnsaved` again after saving.
+6. Fixed: the later save becomes a project of its own, such as Tree 2, and deleting asks again about a newer save. **The same project in two browser tabs.** Tested. The last save wins and the other tab's work disappears, with no warning. Deleting from an old list also deletes a newer save. Keep a revision number with each saved project and compare it inside the same transaction.
 
 ## Fix next: wrong or confusing behavior
 
@@ -46,7 +46,7 @@ The base is solid. Saving writes everything or nothing, a project that fails to 
 - In style.css the padding and overflow of `main` are always replaced by workspace.css. `#unsaved-dot[hidden]` repeats a general rule.
 - Dragging a tab (tabs.js) and carrying an Actor (workspace.js) each have their own copy of the same pointer handling.
 - After closing a project, folds and scene views stay in memory until another opens, and a loaded project keeps `shapes` that were only needed to prepare it.
-- The picture address in lobby.js still says v0.0.72. Nothing uses it while there are no examples.
+- The picture address in lobby.js said v0.0.72. It follows the version again since v0.0.78.
 
 `checkAllPairs` and `webFolder` also have no use today, on purpose: one waits for collision and the other for the lobby's first example.
 
