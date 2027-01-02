@@ -106,7 +106,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset. A different file with a taken name gets a number.
 3. + in Actors lists None, then Primitives, Lights and, when the project has some, Models. The new Actor's name is selected in Vision, so typing replaces it. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. Its File in Vision changes the model.
 4. + in Scenes makes an empty scene and opens it.
-5. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
+5. The arrow beside a heading folds what is under it: Models in Assets, Primitives, Lights and Models in Actors, and each scene's Actors. Left and Right do it with the keyboard. Actors that start from nothing are at the top, without a heading. Selecting something folded away, such as in Stage, unfolds it. This browser remembers what is folded in saved projects, and it is never an unsaved change.
+6. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
 
 **Models, for what a 3D file holds**
 
@@ -243,6 +244,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
 | [primitives.js](docs/primitives.js) | The shapes Granular makes itself, their sizes, and the same plain data that glb.js gives |
 | [color-picker.js](docs/color-picker.js) | The three bars, used colors and hex field. Knows nothing about Actors |
+| [remembered.js](docs/remembered.js) | What this browser remembers about each saved project |
+| [folds.js](docs/folds.js) | The heading with an arrow that folds a list |
 | [scene-views.js](docs/scene-views.js) | Each scene's last view, kept in this browser |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |

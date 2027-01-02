@@ -288,7 +288,8 @@ function showFields(item) {
 }
 
 function showName(item) {
-  const { button, tab, marks } = pieces.get(item)
+  const { button, tab, marks, fold } = pieces.get(item)
+  fold?.arrow.setAttribute('aria-label', `Actors in ${item.name}`)
   button.textContent = nameOf(item)
   if (item.main) button.append(' ', element('span', item.placedId))
   for (const [key, mark] of Object.entries(marks || {})) {
@@ -370,6 +371,7 @@ function actorFinished(actor) {
 }
 
 function inspect(item) {
+  if (item !== selected) reveal(item)
   selected = item
   for (const [entry, piece] of pieces) {
     piece.button?.setAttribute('aria-pressed', entry === selected)
@@ -439,7 +441,9 @@ async function removeItem(item) {
     if (await ask(dialog) !== 'delete' || project !== from) return
   }
   const wasFocused = pieces.get(item).button === document.activeElement
-  const siblings = projectItems.filter(other => other.group === item.group)
+  // In the order Project shows them.
+  const place = other => other.id ? actorKinds.indexOf(kindOf(other)) : 0
+  const siblings = projectItems.filter(other => other.group === item.group).sort((a, b) => place(a) - place(b))
   const index = siblings.indexOf(item)
   const next = siblings[index + 1] || siblings[index - 1] || null
   for (const user of users) {
@@ -552,6 +556,8 @@ function showChoices(anchor, list) {
 
 function setModel(main, asset) {
   giveModel(main, asset)
+  matchTree()
+  reveal(main)
   recordStep(main)
   inspect(main)
   checkSaved()
@@ -627,19 +633,41 @@ function matchTree() {
   for (const [item, { button }] of [...pieces]) {
     if (button && !listed.has(item)) forgetItem(item)
   }
-  for (const group of find('#tree').children) {
-    let last = group.firstChild
-    for (const item of listed) {
-      if (listOf(item) !== group.dataset.title) continue
-      if (!pieces.has(item)) addToTree(item, group, !!item.main)
-      const { row } = pieces.get(item)
-      if (last.nextSibling !== row) last.after(row)
-      last = row
-    }
+  for (const item of listed) if (!pieces.has(item)) addToTree(item)
+  const rowsOf = items => items.map(item => pieces.get(item).row)
+  const scenes = projectItems.filter(item => item.actors)
+  const mains = projectItems.filter(item => item.id)
+  const models = projectItems.filter(isAsset)
+  matchRows(folds.get('Assets/Models').body, rowsOf(models))
+  matchRows(find('#plain-actors'), rowsOf(mains.filter(main => !kindOf(main))))
+  for (const kind of actorKinds) matchRows(folds.get(`Actors/${kind}`).body, rowsOf(mains.filter(main => kindOf(main) === kind)))
+  matchRows(find('[data-title=Scenes]'), rowsOf(scenes))
+  for (const scene of scenes) matchRows(folds.get(scene).body, rowsOf(scene.actors))
+
+  // A heading with nothing under it says nothing, but an empty scene is still a scene.
+  for (const [key, { root, body, arrow }] of folds) (key.actors ? arrow : root).classList.toggle('empty', !body.firstChild)
+  if (!models.length && opened.includes(assets)) closeTab(assets)
+}
+
+// Puts a list's rows in order, moving only the ones that are out of place. The focused one stays focused.
+function matchRows(body, rows) {
+  for (const [index, row] of rows.entries()) {
+    if (body.children[index] !== row) body.insertBefore(row, body.children[index] || null)
   }
-  const hasModels = projectItems.some(isAsset)
-  find('#models').hidden = !hasModels
-  if (!hasModels && opened.includes(assets)) closeTab(assets)
+}
+
+// Project groups main Actors by what they start from. One that starts from nothing comes first, without a heading.
+const actorKinds = ['Primitives', 'Lights', 'Models']
+function kindOf({ file }) {
+  return !file ? '' : primitives[file] ? 'Primitives' : lights[file] ? 'Lights' : 'Models'
+}
+
+// Unfolds what an item is under.
+function reveal(item) {
+  if (!item || item.actors) return
+  const scene = item.main && projectItems.find(other => other.actors?.includes(item))
+  const key = scene || (isAsset(item) ? 'Assets/Models' : kindOf(item) && `Actors/${kindOf(item)}`)
+  if (key) setFolded(key, false)
 }
 
 function addActor(scene, actor, index = scene.actors.length) {
@@ -781,17 +809,18 @@ function undoOrRedo(direction) {
   const { item } = moved
   selected = item
   matchTree()
+  reveal(item)
   for (const entry of pieces.keys()) if (pieces.get(entry).button) showName(entry)
   inspect(item)
   checkSaved()
 }
 
 
-function addToTree(item, group, nested) {
+function addToTree(item) {
   const button = element('button', '')
   const piece = { button, row: button }
   pieces.set(item, piece)
-  if (nested) {
+  if (item.main) {
     piece.marks = Object.fromEntries(Object.keys(actorMarks).map(key => {
       const mark = element('button', '')
       mark.className = 'mark'
@@ -800,10 +829,14 @@ function addToTree(item, group, nested) {
       return [key, mark]
     }))
     piece.row = element('div', '')
+    piece.row.className = 'tree-row'
     piece.row.append(button, ...Object.values(piece.marks))
   }
+  if (item.actors) {
+    piece.fold = createFold(item, button)
+    piece.row = piece.fold.root
+  } else button.classList.add('nested')
   showName(item)
-  button.classList.toggle('nested', nested)
   // On narrow screens Vision takes Project's place, so a double click can't happen. A scene opens at once there,
   // and anything else when it is already selected.
   button.onclick = () => {
@@ -822,7 +855,6 @@ function addToTree(item, group, nested) {
     if (isDelete(event) && selected === item) removeItem(item)
   }
   button.onpointerdown = event => startCarrying(item, event)
-  group.append(piece.row)
 }
 
 // While a project loads, only the log and its tab react.
@@ -884,18 +916,26 @@ function showProject(loaded) {
   project = loaded
   projectItems = project.items
   loadSceneViews(project)
+  loadFolds(project)
   project.keptText = everyText()
   find('#project-name').textContent = find('#project-name').title = project.name
   for (const title of ['Assets', 'Actors', 'Scenes']) {
     const group = document.createElement('div')
     group.dataset.title = title
-    const heading = element(title === 'Assets' ? 'button' : 'span', title === 'Assets' ? assets.name : '')
+    find('#tree').append(group)
     if (title === 'Assets') {
+      const heading = element('button', assets.name)
       heading.id = 'models'
       heading.onclick = openModels
+      const { root, arrow } = createFold('Assets/Models', heading)
+      arrow.setAttribute('aria-label', 'Every model')
+      group.append(root)
     }
-    group.append(heading)
-    find('#tree').append(group)
+    if (title === 'Actors') {
+      const plain = element('div', '')
+      plain.id = 'plain-actors'
+      group.append(plain, ...actorKinds.map(kind => createFold(`Actors/${kind}`, kind).root))
+    }
   }
   matchTree()
   showList('Scenes')
@@ -1006,7 +1046,10 @@ async function saveProject() {
     const models = saved.items.filter(item => isAsset(item) && item.bytes).map(asset => [asset.file, asset.bytes])
     await saveFiles(id, saved.name, Object.fromEntries([...models, ...texts]))
     saved.savedId = id
-    if (saved === project) writeSceneViews()
+    if (saved === project) {
+      writeSceneViews()
+      writeFolds()
+    }
     saved.keptText = text
     kept = true
     log.say('project saved')

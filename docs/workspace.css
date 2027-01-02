@@ -57,9 +57,9 @@
 #lists button:focus-visible { outline-offset: -2px; }
 #lists #remove:disabled { color: #59616c; }
 .receiving { outline: 2px solid var(--mint); outline-offset: -2px; }
-#tree button { padding: 8px 12px 8px 14px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font-size: 12px; }
+/* Rows as high as Vision's, and bigger for fingers. */
+#tree button { padding: 2px 12px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 16px; }
 #tree #models { color: var(--muted); }
-#tree #models ~ button { padding-left: 30px; }
 #choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 75vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
 #choices button { width: 100%; padding: 8px 12px; font-size: 12px; }
 #choices div { display: block; padding: 8px 12px 3px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
@@ -124,20 +124,34 @@
   #grids [popovertarget] { padding: 0 8px; }
   .stage-head:has(#dimensions:not([hidden])) + #tabs { margin-right: 148px; }
 }
-#tree .nested { padding-left: 30px; }
+#tree { --fold: 26px; }
+.fold-head { display: flex; }
+#tree .fold-head button { flex: 1; min-width: 0; padding-left: 0; }
+#tree .fold-head .fold-arrow { display: flex; align-items: center; flex: 0 0 var(--fold); gap: 0; padding-right: 0; color: var(--muted); }
+#tree .fold-head .fold-arrow:only-child { flex: 1; padding-right: 12px; }
+.fold-arrow svg { flex: none; width: 12px; height: 12px; margin: 0 calc(var(--fold) / 2 - 6px); }
+.fold-arrow[aria-expanded=false] svg { transform: rotate(-90deg); }
+.fold-arrow.empty { visibility: hidden; }
+#tree div.empty { display: none; }
+#tree .fold-head button:focus-visible { outline-offset: -2px; }
+#tree .fold-head:has(> [aria-pressed=true]) { background: #19322c; box-shadow: inset 2px 0 var(--mint); }
+#tree .fold-head button:not(.mark)[aria-pressed=true] { background: none; box-shadow: none; }
+#tree .nested { padding-left: calc(var(--fold) + 12px); }
+#tree #plain-actors .nested { padding-left: var(--fold); }
 #tree button span { color: var(--muted); }
-#tree div > div { display: flex; }
-#tree .nested { flex: 1; min-width: 0; padding-right: 6px; }
+#tree .tree-row { display: flex; }
+#tree .tree-row .nested { flex: 1; min-width: 0; padding-right: 6px; }
 #tree .mark { display: grid; place-items: center; flex: 0 0 24px; width: 24px; padding: 0; background: none; box-shadow: none; color: #59616c; }
 #tree .mark:last-child { flex-basis: 30px; padding-right: 6px; }
 #tree .mark[aria-pressed=true] { color: var(--ink); }
 #tree .mark:focus-visible { outline-offset: -2px; }
 #tree .nested:has(+ .mark[aria-pressed=true]) { color: #737c87; }
-#tree div:has(> .nested[aria-pressed=true]) { background: #19322c; }
+#tree .tree-row:has(> .nested[aria-pressed=true]) { background: #19322c; }
 .mark svg { width: 13px; height: 13px; }
 @media(pointer: coarse) {
   #tree .mark, #tree .mark:last-child { flex-basis: 42px; padding: 0; }
-  #tree .nested { padding-block: 12px; }
+  #tree { --fold: 40px; }
+  #tree .nested, #tree .fold-head button { padding-block: 12px; }
   .mark svg { width: 16px; height: 16px; }
 }
 .scene { height: 100%; display: flex; flex-direction: column; }
