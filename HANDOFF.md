@@ -80,6 +80,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Pan or zoom, then turn with the axes. The view turns around what is in the middle of the picture.
 4. Press F, or double-click anywhere in the scene, to see everything again.
 5. Press Home, or the home button under the axes, to reset the view. In 3D it goes back to the angle a scene opens with, in 2D it stays at the front, and both show everything.
+6. Leave a scene zoomed in on something. Close its tab and open it again, or save, reload and open the project again. It shows the same place, angle and 2D or 3D. Main Actors and models don't remember theirs.
 
 **Grids**
 
@@ -199,7 +200,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 
 - A higher z is closer to the camera when it looks from the front.
 - x is red, y is green and z is blue on the corner axes, the arrows and the grid's zero lines. `axisColors` in axes.js holds them for all three.
-- Where the camera is isn't part of the project. A scene opens showing everything.
+- Where the camera is isn't part of the project, so looking around is nothing to save. This browser remembers each scene's last view, for saved projects. A scene nobody has looked around in opens showing everything.
 - In a scene kilometers wide, seen from very close, surfaces far away that nearly touch may flicker. Depth has limited precision, and this wasn't measured.
 - Zooming in moves the eye closer, so things in front of what you look at can end up behind you. F brings them back.
 - Dragging an Actor itself moves it along two of the world's axes. A face that lines up with the world slides along itself. Any other face, or one seen almost edge-on, uses the two axes that face the viewer most.
@@ -215,6 +216,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - A plane has no thickness, so two planes only touch in z at exactly the same z. Flattening z for collision is not built.
 - A number in Vision changes the Stage while it is typed, pasted, or moved with the arrow keys or the wheel. The wheel only acts on the focused field. Escape puts back the value from when the field was entered, or from the last Enter.
 - A placed Actor's value that becomes equal to the main object's follows it again, whichever of the two changed. When the main object's changes in Vision, that happens on leaving the field or pressing Enter, so typing 45 doesn't catch Actors at 4.
+- A selected scene has Open in Stage in Vision, and a double-click in Project does the same. Only scenes have the button.
 - On narrow screens, one tap in Project opens a scene, and switches to Vision for anything else. Tapping what is already selected opens it.
 - Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
 - Each WebGL picture keeps its own copy of the textures it draws. A 2048×2048 texture takes about 22 MB of graphics memory in each.
@@ -233,6 +235,7 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [project.js](docs/project.js) | The open project's items, read by all three zones, the loader that reads and checks a project folder, and its opposite that writes the files |
 | [primitives.js](docs/primitives.js) | The shapes Granular makes itself, their sizes, and the same plain data that glb.js gives |
 | [color-picker.js](docs/color-picker.js) | The three bars, used colors and hex field. Knows nothing about Actors |
+| [scene-views.js](docs/scene-views.js) | Each scene's last view, kept in this browser |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
 | [version.js](docs/version.js) | Notices a newer version online and moves to it |

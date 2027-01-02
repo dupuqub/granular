@@ -248,6 +248,12 @@ function showFields(item) {
     addRow(title, numberCell(`size.${name}`, title))
   }
   if (values.color) addColor()
+  if (item.actors) {
+    const button = element('button', 'Open in Stage')
+    button.className = 'open-scene'
+    button.onclick = () => openItem(item)
+    target.append(button)
+  }
   for (const name of lightNumbers) {
     const title = name[0].toUpperCase() + name.slice(1)
     if (Object.hasOwn(values, name)) addRow(title, numberCell(name, title))
@@ -318,7 +324,7 @@ function showInStage(item) {
   const editor = find('#editor')
   const piece = pieces.get(item)
   piece.view ||= item.actors
-    ? createSceneView(item, { select: inspect, changed: actorChanged, finished: actorFinished, remove: removeActor, depthChanged: showDimensions })
+    ? createSceneView(item, { select: inspect, changed: actorChanged, finished: actorFinished, remove: removeActor, depthChanged: showDimensions, lastView: sceneViews.get(item), viewChanged: view => rememberSceneView(item, view) })
     : item.id ? createActorView(item)
     : createAssetsView({ choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
@@ -836,6 +842,7 @@ function giveUp() {
 
 // Takes away everything of the open project but the log.
 function clearProject() {
+  if (viewsWaiting) writeSceneViews()
   // Closed tabs included.
   for (const [item, { view }] of pieces) {
     if (view && item !== logItem) freePictures(view)
@@ -855,6 +862,7 @@ function showProject(loaded) {
   clearProject()
   project = loaded
   projectItems = project.items
+  loadSceneViews(project)
   project.keptText = everyText()
   find('#project-name').textContent = find('#project-name').title = project.name
   for (const title of ['Assets', 'Actors', 'Scenes']) {
@@ -977,6 +985,7 @@ async function saveProject() {
     const models = saved.items.filter(item => isAsset(item) && item.bytes).map(asset => [asset.file, asset.bytes])
     await saveFiles(id, saved.name, Object.fromEntries([...models, ...texts]))
     saved.savedId = id
+    if (saved === project) writeSceneViews()
     saved.keptText = text
     kept = true
     log.say('project saved')

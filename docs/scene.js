@@ -1,5 +1,5 @@
 // Shows a scene's actors in Stage. setDepth(0) is flat and setDepth(1) has perspective.
-function createSceneView(scene, { select, changed, finished, remove, depthChanged, depth: firstDepth = 0, lit = false }) {
+function createSceneView(scene, { select, changed, finished, remove, depthChanged, depth: firstDepth = 0, lit = false, lastView = null, viewChanged }) {
   const root = document.createElement('div')
   root.className = 'scene'
   root.innerHTML = `
@@ -19,7 +19,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const defaultTilt = { yaw: -.6, pitch: .35 }
-  const view = { depth: firstDepth, ...defaultTilt, look: [0, 0, 0], zoom: 1 }
+  const view = { depth: firstDepth, ...defaultTilt, look: [0, 0, 0], zoom: 1, ...lastView }
   const quarterTurn = Math.PI / 2
   const directions = {
     front: { yaw: 0, pitch: 0, opposite: 'back' },
@@ -30,7 +30,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     left: { yaw: quarterTurn, pitch: 0, opposite: 'right' }
   }
 
-  let targetDepth = firstDepth
+  let targetDepth = view.depth
   let glide = null
   let queued = false
   let placements = []
@@ -40,7 +40,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   let frame = null
   let hot = null
   let drag = null
-  let placed = false // The first picture shows the whole scene.
+  let placed = !!lastView // Otherwise the first picture shows the whole scene.
+  let told = '' // The view that viewChanged last heard about.
   let strayed = false // After moving, the next turn goes around what is now in the middle.
   let travel = null
   let zooming = null
@@ -94,6 +95,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     if (!placed) {
       placed = true
       Object.assign(view, fitView(view, width / height, placements))
+      told = JSON.stringify(view) // Nobody chose this one.
     }
     advanceView()
 
@@ -111,7 +113,11 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     drawArrows(context, parts)
     axes.draw(camera)
 
-    if (view.depth !== targetDepth || glide || travel || zooming) queueDraw()
+    if (view.depth !== targetDepth || glide || travel || zooming) return queueDraw()
+    const now = JSON.stringify(view)
+    if (now === told) return
+    told = now
+    viewChanged?.(JSON.parse(now))
   }
 
   function queueDraw() {

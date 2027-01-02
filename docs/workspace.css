@@ -200,6 +200,9 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .different::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
 .different:is(:hover,:focus-visible)::before { width: 10px; height: 10px; }
 .different:focus-visible { outline-offset: -2px; }
+.open-scene { position: relative; z-index: 2; justify-content: center; width: 100%; padding: 8px 12px; border-block: 1px solid #22272e; background: #19322c; color: var(--mint); font-size: 12px; }
+.open-scene:hover { background: #22443b; }
+.open-scene:focus-visible { outline-offset: -2px; }
 #inspector .swatch { display: block; width: 100%; height: 100%; padding: 4px 8px 4px 14px; }
 .swatch::before { content: ''; display: block; height: 100%; background: var(--color); }
 .swatch[aria-expanded=true] { box-shadow: inset 0 0 0 1px var(--mint); }
@@ -235,6 +238,7 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
   .cell > span, .different { width: 24px; }
   .row .cell input { padding-left: 24px; }
   #inspector .swatch { padding: 8px 8px 8px 24px; }
+  .open-scene { padding: 14px 12px; }
   .picker { gap: 14px; padding: 14px 12px 12px; }
   .picker-bar { height: 26px; }
   .picker-bar i { height: 32px; margin-block: -16px; }

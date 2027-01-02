@@ -66,6 +66,7 @@ async function deleteProject({ id, name, saved }) {
   while (await sure() === 'delete') {
     try {
       await deleteFiles(id)
+      forgetSceneViews(id)
     } catch (error) {
       dialog.querySelector('p').textContent = `This browser did not delete the project. ${error?.message || ''}`.trim()
       continue
