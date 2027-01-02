@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.93, on 2 January 2027.
+As of v0.0.94, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold four kinds of block: While held, Add, Set and If. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
 
@@ -27,7 +27,6 @@ As of v0.0.93, on 2 January 2027.
 | [primitives.js](docs/primitives.js) | The shapes Granular makes itself, their sizes, and the same plain data that glb.js gives |
 | [color-picker.js](docs/color-picker.js) | The three bars, used colors and hex field. Knows nothing about Actors |
 | [remembered.js](docs/remembered.js) | What this browser remembers about each saved project |
-| [folds.js](docs/folds.js) | The heading with an arrow that folds a list |
 | [scene-views.js](docs/scene-views.js) | Each scene's last view, kept in this browser |
 | [glb.js](docs/glb.js) | Reads a .glb file into plain data, or says what it can't read. Knows nothing about drawing |
 | [shape.js](docs/shape.js) | Arithmetic for a shape in its place: rotation, corners, hard edges and what a line hits. No WebGL |
@@ -55,6 +54,7 @@ As of v0.0.93, on 2 January 2027.
 | [axes.js](docs/axes.js) | The axes in the corner that show direction, and the color of each axis |
 | [arrows.js](docs/arrows.js) | The selected Actor's arrows: where they are, how they look, what the pointer hits. Never changes an Actor |
 | [scene.js](docs/scene.js) | A scene in Stage: its 2D and 3D views, panning, zooming, looking around, selecting, and writing an Actor's own values during a drag |
+| [project-bar.js](docs/project-bar.js) | The Project bar: the tree of PROJECT, its folding, keys and +, and the list of SCENE. A branch holds items or more branches, so folders and families can come without changing its shape |
 | [workspace.js](docs/workspace.js) | Showing a loaded project, saving it, selected item, active document, open tabs, the 2D and 3D toggle, property fields and resizing |
 | [workspace.css](docs/workspace.css) | Three zones, dividers, Stage sizing and narrow-screen switcher |
 | [lobby.js](docs/lobby.js) | Examples, collections, making, opening and deleting a project, keyboard shortcuts and menu dismissal |
@@ -67,7 +67,7 @@ The scripts are deferred classic scripts. They share one global scope. storage.j
 **Empty start and loading**
 
 1. Reload. Project and Vision are empty and Stage shows the lobby. At 800 CSS pixels or narrower, only the lobby shows.
-2. Choose New project, in the lobby or the File menu, and give it a name. It starts with nothing in it, and Stage shows its name. Use + in Project's lists to import models and to make Actors and Scenes.
+2. Choose New project, in the lobby or the File menu, and give it a name. It starts with nothing in it, and Stage shows its name. Use the + of each part of Project to import models and to make Actors, boxes and Scenes.
 3. Granular comes with no projects and no assets. To try models, use any .glb file.
 4. Open a saved project from Recent projects or Open project. Stage shows the loading log, and no scene opens by itself. While the dialog is up, nothing behind it reacts. While a project loads, only the log and its tab react, and the rest is dimmed. Escape or closing the log gives up on the load and shows what was there before.
 5. If one of its files is missing or wrong, the log stays in front with that file's line, the reason, and "project not loaded". Nothing in the interface can cause this on purpose. To test it, change a file of a saved project in the browser's developer tools. Whatever was open before stays as it was, and you can open a project again.
@@ -88,7 +88,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Workspace**
 
-1. In a project with a model and a scene, choose Assets and Models in Project. Go to Scenes and single-click an Actor. Stage stays on Models while Vision shows the Actor, because selecting and opening are independent.
+1. In a project with a model and a scene, choose Models in Project. Single-click an Actor under Actors. Stage stays on Models while Vision shows the Actor, because selecting and opening are independent.
 2. Close every tab. Stage shows only the project's name, its scenes, which open from there, and Close project. That one is also in the File menu. It closes every tab, goes back to the lobby, and asks first if something isn't saved. Reloading the page discards every edit that wasn't saved and starts empty.
 3. Drag a tab by its name to move it, Log included. Escape puts it back. On a phone, hold it first. The order isn't saved.
 4. Drag a divider, or focus it and use the arrow keys. The one between names and values in Vision also works on narrow screens, and the browser remembers it. At 800 CSS pixels or narrower, a zone switcher replaces the side-by-side layout.
@@ -119,13 +119,13 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Names and IDs**
 
-1. Place a few Actors. Each keeps its main Actor's name, with its ID beside it in Scenes and in Vision. There is one count for everything placed in the project, such as Pill 1, Box 2, Pill 3.
+1. Place a few Actors. Each keeps its main Actor's name, with its ID beside it in SCENE and in Vision. There is one count for everything placed in the project, such as Pill 1, Box 2, Pill 3.
 2. Delete Pill 3 and place another. It is Pill 4, because an ID never changes and is never used again. Only undoing the delete brings 3 back.
 3. Rename the main Actor and every placed one follows. One that was given its own name in Vision keeps it. Clear its Name to follow again.
 
 **Locking and hiding**
 
-1. In Scenes, each placed Actor has an eye and a lock beside its name, lights included. Lock a floor and drag over it in Stage: the view turns, and clicks reach what is behind. New Actors still land on it when dropped.
+1. In SCENE, each placed Actor has an eye and a lock beside its name, lights included. Lock a floor and drag over it in Stage: the view turns, and clicks reach what is behind. New Actors still land on it when dropped.
 2. Select the locked floor in Project. It has an outline but no arrows, and Vision still changes its values.
 3. Choose the eye. The Actor isn't drawn, casts no shadow and can't be clicked. A hidden light stops shining. F ignores it.
 4. Both are for editing only: a game will show hidden Actors. They are saved with the project, and Ctrl Z undoes them. A duplicate starts unlocked and visible.
@@ -156,14 +156,17 @@ When a newer version is online, the one in the header breathes and says, for exa
 6. Strength makes the lines fainter or stronger. Draw puts them behind things or on top of everything.
 7. Reload. The browser remembers the grid, and a project doesn't hold it.
 
-**Project's three lists**
+**The Project bar**
 
-1. Assets, Actors and Scenes are tabs in Project, with the look of Stage's tabs and level with them, and one list shows at a time. The project's name is in the header row above. Loading starts on Scenes. Selecting something in Stage doesn't switch the list, so several Actors can be dragged in a row.
-2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset, when the names start alike. A different file with a taken name gets a number.
+1. PROJECT, on top, is one tree: Assets, Actors, Logic and Scenes, each with how many it has and its own +. Thin lines join what belongs together. SCENE, below, lists what is placed in the scene whose tab is in front, its logic tab included, and nothing when no scene is. Drag the line between the two.
+2. + in Assets imports .glb files from the computer. Assets holds nothing else. Dropping files on Project imports them too. A file that can't be read says why in the log. The same file twice is the same asset, when the names start alike. A different file with a taken name gets a number. Assets has a branch for each kind of file, shown when there is one. Only Models exists today. Another kind is a line in `assetKinds`, plus its importing.
 3. + in Actors lists None, then Primitives, Lights and, when the project has some, Models. The new Actor's name is selected in Vision, so typing replaces it. An Actor without a model, such as a trigger, shows as a gray box of one meter that only the editor draws. In Vision, its File, or Shape for a primitive, changes the model.
-4. + in Scenes makes an empty scene and opens it.
-5. The arrow beside a heading folds what is under it: Models in Assets, Primitives, Lights and Models in Actors, and each scene's Actors. Left and Right do it with the keyboard. Actors that start from nothing are at the top, without a heading. Selecting something folded away, such as in Stage, unfolds it. This browser remembers what is folded in saved projects, and it is never an unsaved change.
-6. − or Delete removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. Each answer is one step for Ctrl Z. Even the last scene can go.
+4. Logic lists every box of the project. Double-click goes to it. Drag it onto the Step to add it there, at the line under the pointer. The right button also adds it to the Step of the scene in front, or takes it out. + is the same as + in a scene's logic.
+5. + in Scenes makes an empty scene and opens it. Scenes lists only the scenes.
+6. Drag an Actor or an asset onto SCENE and it lands in the middle of the picture. Onto Stage, it lands under the pointer.
+7. Up and Down walk a list and select. Left folds, or goes out to the heading. Right unfolds, or goes in. Enter opens.
+8. Selecting something folded away unfolds it. This browser remembers what is folded and where both lists are scrolled to, for saved projects, and the sizes for every project. None of it is an unsaved change.
+9. − beside the project's name, Delete or the right button removes what is selected. If something uses it, a question lists what: Actors lose the model, and placed Actors go with their main Actor. A box goes without a question, as in logic. Each answer is one step for Ctrl Z. Even the last scene can go.
 
 **Models, for what a 3D file holds**
 

@@ -5,43 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.93">
-  <link rel="stylesheet" href="style.css?v=0.0.93">
-  <script src="storage.js?v=0.0.93" defer></script>
-  <script src="lobby.js?v=0.0.93" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.93">
-  <script src="glb.js?v=0.0.93" defer></script>
-  <script src="images.js?v=0.0.93" defer></script>
-  <script src="shape.js?v=0.0.93" defer></script>
-  <script src="primitives.js?v=0.0.93" defer></script>
-  <script src="lights.js?v=0.0.93" defer></script>
-  <script src="project.js?v=0.0.93" defer></script>
-  <script src="references.js?v=0.0.93" defer></script>
-  <script src="logic.js?v=0.0.93" defer></script>
-  <script src="play.js?v=0.0.93" defer></script>
-  <script src="history.js?v=0.0.93" defer></script>
-  <script src="camera.js?v=0.0.93" defer></script>
-  <script src="text.js?v=0.0.93" defer></script>
-  <script src="material.js?v=0.0.93" defer></script>
-  <script src="shadows.js?v=0.0.93" defer></script>
-  <script src="render.js?v=0.0.93" defer></script>
-  <script src="log.js?v=0.0.93" defer></script>
-  <script src="axes.js?v=0.0.93" defer></script>
-  <script src="arrows.js?v=0.0.93" defer></script>
-  <script src="grid.js?v=0.0.93" defer></script>
-  <script src="grid-menu.js?v=0.0.93" defer></script>
-  <script src="remembered.js?v=0.0.93" defer></script>
-  <script src="folds.js?v=0.0.93" defer></script>
-  <script src="scene-views.js?v=0.0.93" defer></script>
-  <script src="scene.js?v=0.0.93" defer></script>
-  <script src="assets.js?v=0.0.93" defer></script>
-  <script src="tabs.js?v=0.0.93" defer></script>
-  <script src="menu.js?v=0.0.93" defer></script>
-  <script src="color-picker.js?v=0.0.93" defer></script>
-  <script src="path-field.js?v=0.0.93" defer></script>
-  <script src="logic-view.js?v=0.0.93" defer></script>
-  <script src="workspace.js?v=0.0.93" defer></script>
-  <script src="version.js?v=0.0.93" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.94">
+  <link rel="stylesheet" href="style.css?v=0.0.94">
+  <script src="storage.js?v=0.0.94" defer></script>
+  <script src="lobby.js?v=0.0.94" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.94">
+  <script src="glb.js?v=0.0.94" defer></script>
+  <script src="images.js?v=0.0.94" defer></script>
+  <script src="shape.js?v=0.0.94" defer></script>
+  <script src="primitives.js?v=0.0.94" defer></script>
+  <script src="lights.js?v=0.0.94" defer></script>
+  <script src="project.js?v=0.0.94" defer></script>
+  <script src="references.js?v=0.0.94" defer></script>
+  <script src="logic.js?v=0.0.94" defer></script>
+  <script src="play.js?v=0.0.94" defer></script>
+  <script src="history.js?v=0.0.94" defer></script>
+  <script src="camera.js?v=0.0.94" defer></script>
+  <script src="text.js?v=0.0.94" defer></script>
+  <script src="material.js?v=0.0.94" defer></script>
+  <script src="shadows.js?v=0.0.94" defer></script>
+  <script src="render.js?v=0.0.94" defer></script>
+  <script src="log.js?v=0.0.94" defer></script>
+  <script src="axes.js?v=0.0.94" defer></script>
+  <script src="arrows.js?v=0.0.94" defer></script>
+  <script src="grid.js?v=0.0.94" defer></script>
+  <script src="grid-menu.js?v=0.0.94" defer></script>
+  <script src="remembered.js?v=0.0.94" defer></script>
+  <script src="scene-views.js?v=0.0.94" defer></script>
+  <script src="scene.js?v=0.0.94" defer></script>
+  <script src="assets.js?v=0.0.94" defer></script>
+  <script src="tabs.js?v=0.0.94" defer></script>
+  <script src="menu.js?v=0.0.94" defer></script>
+  <script src="color-picker.js?v=0.0.94" defer></script>
+  <script src="path-field.js?v=0.0.94" defer></script>
+  <script src="logic-view.js?v=0.0.94" defer></script>
+  <script src="workspace.js?v=0.0.94" defer></script>
+  <script src="project-bar.js?v=0.0.94" defer></script>
+  <script src="version.js?v=0.0.94" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -89,7 +89,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.93</button>
+      <button id="version" disabled>v0.0.94</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -101,13 +101,18 @@
         <h2>Project</h2>
         <span id="project-name"></span>
         <span id="unsaved-dot" role="img" aria-label="Not saved" title="Not saved" hidden></span>
+        <button id="remove">−</button>
       </div>
       <div class="pane">
-        <div id="lists" role="group" aria-label="What Project lists">
-          <button data-list="Assets">Assets</button><button data-list="Actors">Actors</button><button data-list="Scenes">Scenes</button>
-          <button id="add">+</button><button id="remove">−</button>
-        </div>
         <div id="tree"></div>
+        <div id="scene-divider" role="separator" tabindex="0" aria-label="Scene height" aria-orientation="horizontal"></div>
+        <section id="scene" class="none">
+          <div class="project-head">
+            <h2>Scene</h2>
+            <span id="scene-name"></span>
+          </div>
+          <div id="placed" class="fold-body"></div>
+        </section>
         <input id="import" type="file" accept=".glb" multiple hidden>
       </div>
     </aside>

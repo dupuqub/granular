@@ -123,6 +123,19 @@ function connectBlocks(box, from, to, exit = 'next') {
 const logicCell = 12
 const onLogicGrid = value => Math.round(value / logicCell) * logicCell
 
+// Takes a box out of the project, and out of every Step that has it.
+function deleteBox(id) {
+  project.logic = project.logic.filter(box => box.id !== id)
+  for (const scene of projectItems) {
+    if (scene.step?.boxes.includes(id)) scene.step = { ...scene.step, boxes: scene.step.boxes.filter(other => other !== id) }
+  }
+}
+function unusedBoxName(start) {
+  const names = project.logic.map(box => box.name)
+  let name = start
+  for (let number = 2; names.includes(name); number++) name = `${start} ${number}`
+  return name
+}
 const nextLogicId = logic => Math.max(0, ...logic.flatMap(box => [box.id, ...box.blocks.map(block => block.id)])) + 1
 
 const isPath = value => !!value && typeof value === 'object'

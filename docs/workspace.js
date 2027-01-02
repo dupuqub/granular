@@ -24,6 +24,7 @@ function showZone(zone) {
   for (const button of workspace.querySelectorAll('[data-show]')) {
     button.setAttribute('aria-pressed', button.dataset.show === zone)
   }
+  if (project && zone === 'project') restoreScroll()
 }
 for (const button of workspace.querySelectorAll('[data-show]')) {
   button.onclick = () => showZone(button.dataset.show)
@@ -412,8 +413,9 @@ function showFields(item) {
 }
 
 function showName(item) {
-  const { button, tab, marks, fold } = pieces.get(item)
-  fold?.arrow.setAttribute('aria-label', `Actors in ${item.name}`)
+  const { button, tab, marks } = pieces.get(item)
+  button.title = fullName(item)
+  if (item === placedScene) showPlaced()
   button.textContent = nameOf(item)
   if (item.main) button.append(' ', element('span', item.placedId))
   for (const [key, mark] of Object.entries(marks || {})) {
@@ -499,7 +501,7 @@ function showInStage(item) {
 let logicOpen = false
 let logicShare = 50 // Percent of the height.
 function logicFor(scene) {
-  return pieces.get(scene).logic ||= createLogicView(scene, { picked: clearSelection, changed: logicChanged, pointed: pointAt, move: () => moveLogicView(scene) })
+  return pieces.get(scene).logic ||= createLogicView(scene, { picked: logicPicked, changed: logicChanged, pointed: pointAt, move: () => moveLogicView(scene) })
 }
 function showLogic(scene) {
   const piece = pieces.get(scene)
@@ -546,8 +548,31 @@ function pointAt(actor) {
   refreshStage()
 }
 
+// Makes sure a scene's logic is on screen, under the scene or in its tab, wherever it is now.
+function bringLogic(scene) {
+  if (sceneOf(active) !== scene || !active.logicOf && !logicOpen) openLogic(scene)
+  else showZone('stage')
+  return logicFor(scene)
+}
+
+// A box picked there is selected, as in the tree. Anything else there selects nothing, so the scene stands for it.
+function logicPicked(id, scene) {
+  if (id) inspect(boxItem(id))
+  else if (selected?.box) inspect(scene)
+  else clearSelection()
+}
+
+function putInStep(scene, id, on) {
+  const boxes = scene.step.boxes.filter(other => other !== id)
+  scene.step = { ...scene.step, boxes: on ? [...boxes, id] : boxes }
+  logicChanged(scene)
+}
+
 function logicChanged(scene) {
+  matchTree()
+  for (const { id } of project.logic) showName(boxItem(id))
   recordStep(scene)
+  if (selected?.box) boxOf(selected.box) ? showFields(selected) : inspect(scene)
   refreshStage()
   checkSaved()
 }
@@ -561,18 +586,7 @@ function createLogicDivider(below) {
     logicShare = Math.max(20, Math.min(80, percent))
     workspace.style.setProperty('--logic', logicShare + '%')
   }
-  divider.onpointerdown = event => {
-    event.preventDefault()
-    divider.setPointerCapture(event.pointerId)
-    const start = below.offsetHeight + event.clientY
-    divider.onpointermove = move => share((start - move.clientY) / divider.parentNode.clientHeight * 100)
-  }
-  divider.onlostpointercapture = () => { divider.onpointermove = null }
-  divider.onkeydown = event => {
-    if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return
-    event.preventDefault()
-    share(logicShare + (event.key === 'ArrowUp' ? 3 : -3))
-  }
+  moveWith(divider, -1, () => below.offsetHeight, height => share(height / divider.parentNode.clientHeight * 100), true)
   return divider
 }
 
@@ -688,7 +702,7 @@ function actorFinished(actor) {
 }
 
 function inspect(item) {
-  if (item !== selected) reveal(item)
+  if (item !== selected && !item?.actors) reveal(item) // A scene is also what stays selected when nothing in it is.
   selected = item
   for (const [entry, piece] of pieces) {
     piece.button?.setAttribute('aria-pressed', entry === selected)
@@ -728,11 +742,14 @@ function itemMenu(item) {
     if (narrow.matches) showZone('vision')
     find('#inspector input').select()
   }
+  const scene = item.box && openScene()
+  const inStep = scene?.step.boxes.includes(item.box)
   const marks = Object.entries(actorMarks).map(([key, { on, off }]) => [item[key] ? off : on, () => toggleMark(item, key)])
   return [
     ...item.main ? [] : [['Open', () => openItem(item)]],
     ...item.actors ? [['Open logic', () => openLogic(item)]] : [],
     ...isAsset(item) ? [] : [['Rename', rename]],
+    ...scene ? [[inStep ? 'Remove from Step' : 'Add to Step', () => putInStep(scene, item.box, !inStep)]] : [],
     ...item.main ? [['Duplicate', () => duplicateActor(item)], ...marks] : [],
     ['Delete', () => removeItem(item)]
   ]
@@ -787,9 +804,7 @@ async function removeItem(item) {
     if (await ask(dialog) !== 'delete' || project !== from) return
   }
   const wasFocused = pieces.get(item).button === document.activeElement
-  // In the order Project shows them.
-  const place = other => other.id ? actorKinds.indexOf(kindOf(other)) : 0
-  const siblings = projectItems.filter(other => other.group === item.group).sort((a, b) => place(a) - place(b))
+  const siblings = item.box ? project.logic.map(({ id }) => boxItem(id)) : projectItems.filter(other => other.group === item.group)
   const index = siblings.indexOf(item)
   const next = siblings[index + 1] || siblings[index - 1] || null
   for (const user of users) {
@@ -799,51 +814,14 @@ async function removeItem(item) {
       actors.splice(actors.indexOf(user), 1)
     }
   }
-  projectItems.splice(projectItems.indexOf(item), 1)
+  if (item.box) deleteBox(item.box)
+  else projectItems.splice(projectItems.indexOf(item), 1)
   recordStep(item)
   selected = null
   matchTree()
   inspect(next)
-  if (wasFocused) (next ? pieces.get(next).button : find('#add')).focus()
+  if (wasFocused) (next ? pieces.get(next).button : folds.get(item.group).title).focus()
   checkSaved()
-}
-
-// Project shows one list at a time.
-const listButtons = [...document.querySelectorAll('[data-list]')]
-const listOf = item => item.main ? 'Scenes' : item.group
-let shownList = 'Scenes'
-function showList(name) {
-  shownList = name
-  for (const button of listButtons) button.setAttribute('aria-pressed', button.dataset.list === name)
-  for (const group of find('#tree').children) group.hidden = group.dataset.title !== name
-  const label = { Assets: 'New asset', Actors: 'New Actor', Scenes: 'New Scene' }[name]
-  find('#add').title = label
-  find('#add').setAttribute('aria-label', label)
-  showRemove()
-}
-for (const button of listButtons) button.onclick = () => showList(button.dataset.list)
-
-function showRemove() {
-  const button = find('#remove')
-  button.disabled = !selected || listOf(selected) !== shownList
-  const label = button.disabled ? 'Delete' : `Delete ${fullName(selected)}`
-  button.title = label
-  button.setAttribute('aria-label', label)
-}
-find('#remove').onclick = () => removeItem(selected)
-find('#add').onclick = () => {
-  if (shownList === 'Assets') {
-    find('#import').click()
-  }
-  if (shownList === 'Actors') {
-    const kinds = [shapeChoices, lightChoices, modelChoices].flatMap(choices => choices(makeActor))
-    showChoices(find('#add'), [['None', () => makeActor()], ...kinds])
-  }
-  if (shownList === 'Scenes') {
-    const scene = { group: 'Scenes', fileName: freeFileName('scene', item => item.actors), name: unusedName('Scene', 'Scenes'), values: {}, actors: [], step: newStep() }
-    addItem(scene)
-    openItem(scene)
-  }
 }
 
 // Puts new items after the last one of their kind, as one step.
@@ -855,6 +833,7 @@ function addItem(...items) {
   matchTree()
   recordStep(items.at(-1))
   inspect(items.at(-1))
+  reveal(items.at(-1))
   checkSaved()
 }
 
@@ -923,7 +902,6 @@ async function importModels(files) {
     return createAsset(path, shape, bytes)
   })
   if (!projectItems.includes(chosen)) chosen = null
-  showList('Assets')
   if (models.length) addItem(...models)
   else if (chosen) inspect(chosen)
   if (models.length > 1) openModels()
@@ -959,49 +937,6 @@ for (const type of ['dragover', 'drop', 'dragleave']) {
   })
 }
 
-// Project lists the same items as the data, in the same order.
-function matchTree() {
-  const listed = new Set(projectItems.flatMap(item => [item, ...item.actors || []]))
-  for (const [item, { button }] of [...pieces]) {
-    if (button && !listed.has(item)) forgetItem(item)
-  }
-  for (const item of listed) if (!pieces.has(item)) addToTree(item)
-  const rowsOf = items => items.map(item => pieces.get(item).row)
-  const scenes = projectItems.filter(item => item.actors)
-  const mains = projectItems.filter(item => item.id)
-  const models = projectItems.filter(isAsset)
-  matchRows(folds.get('Assets/Models').body, rowsOf(models))
-  matchRows(find('#plain-actors'), rowsOf(mains.filter(main => !kindOf(main))))
-  for (const kind of actorKinds) matchRows(folds.get(`Actors/${kind}`).body, rowsOf(mains.filter(main => kindOf(main) === kind)))
-  matchRows(find('[data-title=Scenes]'), rowsOf(scenes))
-  for (const scene of scenes) matchRows(folds.get(scene).body, rowsOf(scene.actors))
-
-  // A heading with nothing under it says nothing, but an empty scene is still a scene.
-  for (const [key, { root, body, arrow }] of folds) (key.actors ? arrow : root).classList.toggle('empty', !body.firstChild)
-  if (!models.length && opened.includes(assets)) closeTab(assets)
-}
-
-// Puts a list's rows in order, moving only the ones that are out of place. The focused one stays focused.
-function matchRows(body, rows) {
-  for (const [index, row] of rows.entries()) {
-    if (body.children[index] !== row) body.insertBefore(row, body.children[index] || null)
-  }
-}
-
-// Project groups main Actors by what they start from. One that starts from nothing comes first, without a heading.
-const actorKinds = ['Primitives', 'Lights', 'Models']
-function kindOf({ file }) {
-  return !file ? '' : primitives[file] ? 'Primitives' : lights[file] ? 'Lights' : 'Models'
-}
-
-// Unfolds what an item is under.
-function reveal(item) {
-  if (!item || item.actors) return
-  const scene = item.main && projectItems.find(other => other.actors?.includes(item))
-  const key = scene || (isAsset(item) ? 'Assets/Models' : kindOf(item) && `Actors/${kindOf(item)}`)
-  if (key) setFolded(key, false)
-}
-
 function addActor(scene, actor, index = scene.actors.length) {
   actor.placedId = project.nextId++ // Never used again, even after a delete or an undo.
   scene.actors.splice(index, 0, actor)
@@ -1035,12 +970,12 @@ function duplicateActor(actor) {
   if (wasFocused) pieces.get(copy).button.focus()
 }
 
-// Carrying an Actor or a model from Project to Stage. A mouse starts by moving, a finger by staying still,
+// Carrying an Actor or a model from Project to Stage or SCENE, or a box to a Step. A mouse starts by moving, a finger by staying still,
 // because a finger that moves scrolls the list.
 let carried = null
 
 function startCarrying(item, event) {
-  if (loading || carried || event.button || !(item.id || isAsset(item))) return
+  if (loading || carried || event.button || !(item.id || isAsset(item) || item.box)) return
   const button = event.currentTarget
   const start = { clientX: event.clientX, clientY: event.clientY }
   const touch = event.pointerType === 'touch'
@@ -1049,12 +984,13 @@ function startCarrying(item, event) {
   const listen = (target, type, work, options) => target.addEventListener(type, work, { signal: stop.signal, ...options })
   const waiting = touch && setTimeout(pickUp, 350)
 
+  const inside = ({ left, right, top, bottom }, at) => at.clientX >= left && at.clientX < right && at.clientY >= top && at.clientY < bottom
+  const scenePart = find('#scene')
+
   function pickUp() {
-    const main = item.id ? item : mainFor(item)
-    Object.assign(carry, { on: true, main, actor: { main: main.id, values: {}, shape: main.shape } })
-    // Until the main Actor is in the project, the one on its way holds its values.
-    if (!projectItems.includes(main)) carry.actor.values = { ...main.values }
-    carry.tag = element('div', main.name)
+    if (item.box) Object.assign(carry, { on: true })
+    else holdActor()
+    carry.tag = element('div', carry.main?.name || item.name)
     carry.tag.className = 'carried'
     document.body.append(carry.tag)
     document.body.classList.add('carrying')
@@ -1062,18 +998,47 @@ function startCarrying(item, event) {
     move(carry.at)
   }
 
+  function holdActor() {
+    const main = item.id ? item : mainFor(item)
+    Object.assign(carry, { on: true, main, actor: { main: main.id, values: {}, shape: main.shape } })
+    // Until the main Actor is in the project, the one on its way holds its values.
+    if (!projectItems.includes(main)) carry.actor.values = { ...main.values }
+  }
+
+  // A box has one place to go: the Step of the scene in front.
+  function moveBox(at) {
+    if (!carry.logic && inside(find('#stage').getBoundingClientRect(), at)) {
+      const scene = openScene() || opened.findLast(other => other.actors) || firstSceneOf(project)
+      if (scene) carry.logic = bringLogic(scene)
+    }
+    carry.landing = !!carry.logic?.showBox(item.box, at)
+  }
+
   function move(at) {
     carry.at = at
+    if (item.box) moveBox(at)
+    else moveActor(at)
+    carry.tag.hidden = item.box ? carry.landing : !!carry.position && !carry.listed
+    carry.tag.style.transform = `translate(${at.clientX + 12}px, ${at.clientY + 12}px)`
+  }
+
+  // Over SCENE it goes to the middle of the picture, or to what the scene was last looked at from, when its logic is in front.
+  function moveActor(at) {
     const bounds = find('#editor').getBoundingClientRect()
     const stage = find('#stage').getBoundingClientRect()
-    const inside = ({ left, right, top, bottom }) => at.clientX >= left && at.clientX < right && at.clientY >= top && at.clientY < bottom
-    if (inside(stage)) bringScene()
-    const view = active?.actors && inside(find('#editor').hidden ? stage : bounds) ? pieces.get(active).view : null
+    carry.listed = inside(scenePart.getBoundingClientRect(), at)
+    if (inside(stage, at) || carry.listed && !openScene()) bringScene()
+    carry.scene = openScene()
+    scenePart.classList.toggle('receiving', carry.listed && !!carry.scene)
+    const view = active?.actors && (carry.listed || inside(find('#editor').hidden ? stage : bounds, at)) ? pieces.get(active).view : null
     if (carry.view && carry.view !== view) carry.view.hideGuest()
     carry.view = view
-    carry.position = view?.showGuest(carry.actor, at)
-    carry.tag.hidden = !!carry.position
-    carry.tag.style.transform = `translate(${at.clientX + 12}px, ${at.clientY + 12}px)`
+    const middle = () => {
+      const { left, top, width, height } = view.root.querySelector('canvas').getBoundingClientRect()
+      return { clientX: left + width / 2, clientY: top + height / 2, ctrlKey: at.ctrlKey }
+    }
+    carry.position = view?.showGuest(carry.actor, carry.listed ? middle() : at)
+    if (!view && carry.listed && carry.scene) carry.position = (sceneViews.get(carry.scene)?.look || [0, 0, 0]).map(value => Number(value.toFixed(2)))
   }
 
   function finish(drop) {
@@ -1084,12 +1049,14 @@ function startCarrying(item, event) {
     carry.tag.remove()
     document.body.classList.remove('carrying')
     carry.view?.hideGuest()
+    scenePart.classList.remove('receiving')
+    carry.logic?.dropBox(drop && carry.landing)
     if (!drop || !carry.position) return
     const { main, position } = carry
     if (!projectItems.includes(main)) projectItems.splice(projectItems.findLastIndex(other => other.id || isAsset(other)) + 1, 0, main)
     const values = Object.fromEntries(axisNames.map((axis, i) => [`position.${axis}`, position[i]]))
-    addActor(active, { main: main.id, values })
-    carry.view.focus()
+    addActor(carry.scene, { main: main.id, values })
+    carry.view?.focus()
   }
 
   button.setPointerCapture(event.pointerId)
@@ -1149,48 +1116,6 @@ function undoOrRedo(direction) {
 }
 
 
-function addToTree(item) {
-  const button = element('button', '')
-  const piece = { button, row: button }
-  pieces.set(item, piece)
-  if (item.main) {
-    piece.marks = Object.fromEntries(Object.keys(actorMarks).map(key => {
-      const mark = element('button', '')
-      mark.className = 'mark'
-      mark.innerHTML = '<svg aria-hidden="true"><use/></svg>'
-      mark.onclick = () => toggleMark(item, key)
-      return [key, mark]
-    }))
-    piece.row = element('div', '')
-    piece.row.className = 'tree-row'
-    piece.row.append(button, ...Object.values(piece.marks))
-  }
-  if (item.actors) {
-    piece.fold = createFold(item, button)
-    piece.row = piece.fold.root
-  } else button.classList.add('nested')
-  showName(item)
-  // On narrow screens Vision takes Project's place, so a double click can't happen. A scene opens at once there,
-  // and anything else when it is already selected.
-  button.onclick = () => {
-    const again = selected === item
-    inspect(item)
-    if (!narrow.matches) return
-    if (item.actors || again) openItem(item)
-    else showZone('vision')
-  }
-  button.ondblclick = () => openItem(item)
-  button.onkeydown = event => {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      openItem(item)
-    }
-    if (isDelete(event) && selected === item) removeItem(item)
-  }
-  button.onpointerdown = event => startCarrying(item, event)
-  giveMenu(item.main ? piece.row : button, () => itemMenu(item))
-}
-
 // While a project loads, only the log and its tab react.
 function blockWorkspace(blocked) {
   const tabs = opened.filter(item => item !== logItem).map(item => pieces.get(item).tab)
@@ -1231,6 +1156,7 @@ function giveUp() {
 function clearProject() {
   stop()
   if (viewsWaiting) writeSceneViews()
+  if (scrollWaiting) writeScroll()
   // Closed tabs included.
   for (const item of pieces.keys()) if (item !== logItem) freeView(item)
   const logPiece = pieces.get(logItem)
@@ -1240,7 +1166,8 @@ function clearProject() {
   if (logPiece) pieces.set(logItem, logPiece)
   pieces.set(assets, {})
   find('#tabs').replaceChildren(...opened.map(() => logPiece.tab))
-  find('#tree').replaceChildren()
+  tree.replaceChildren()
+  placedList.replaceChildren()
 }
 
 // Replaces the open project, if any, with one that loadProject has already checked.
@@ -1250,31 +1177,14 @@ function showProject(loaded) {
   projectItems = project.items
   loadSceneViews(project)
   loadFolds(project)
+  loadScroll(project)
   project.keptText = everyText()
   showProjectName()
-  for (const title of ['Assets', 'Actors', 'Scenes']) {
-    const group = document.createElement('div')
-    group.dataset.title = title
-    find('#tree').append(group)
-    if (title === 'Assets') {
-      const heading = element('button', assets.name)
-      heading.id = 'models'
-      heading.onclick = openModels
-      const { root, arrow } = createFold('Assets/Models', heading)
-      arrow.setAttribute('aria-label', 'Every model')
-      group.append(root)
-    }
-    if (title === 'Actors') {
-      const plain = element('div', '')
-      plain.id = 'plain-actors'
-      group.append(plain, ...actorKinds.map(kind => createFold(`Actors/${kind}`, kind).root))
-    }
-  }
   matchTree()
-  showList('Scenes')
   workspace.classList.add('has-project')
   startHistory()
   inspect(firstSceneOf(project) || null)
+  restoreScroll()
   showSaved()
 }
 
@@ -1300,6 +1210,7 @@ function leaveProject() {
   startHistory()
   find('#project-name').textContent = find('#project-name').title = ''
   workspace.classList.remove('has-project')
+  showPlaced()
   showSaved()
   showZone('stage')
   inspect(null)
@@ -1411,6 +1322,7 @@ async function keepProject(saved) {
     if (saved === project) {
       writeSceneViews()
       writeFolds()
+      writeScroll()
     }
     if (separate) log.say(`another tab saved this project too, so this one is now ${saved.name}`)
     log.say('project saved')
@@ -1465,6 +1377,7 @@ function activate(item) {
     showInStage(item)
     pieces.get(item).tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   } else find('#editor').replaceChildren()
+  showPlaced()
   showDimensions()
 }
 function closeTab(item) {
@@ -1485,6 +1398,12 @@ function openItem(item) {
   if (isAsset(item)) {
     openItem(assets)
     pieces.get(assets).view.open(item)
+    return
+  }
+  if (item.box) {
+    const front = openScene()
+    const scene = front || projectItems.find(other => other.step?.boxes.includes(item.box)) || firstSceneOf(project)
+    if (scene) bringLogic(scene).goTo(item.box)
     return
   }
   showZone('stage')
@@ -1525,23 +1444,28 @@ function resizePane(index, width) {
     divider.setAttribute('aria-valuenow', widths[i])
   })
 }
-// Pointer, touch and arrow keys, for every divider. Direction is -1 when moving right makes the side smaller.
-function moveWith(divider, direction, size, resize) {
+// Pointer, touch and arrow keys, for every divider. Direction is -1 when moving right, or down, makes the side smaller.
+function moveWith(divider, direction, size, resize, upright = false) {
+  const axis = upright ? 'clientY' : 'clientX'
+  const [less, more] = upright ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight']
   divider.onpointerdown = event => {
     event.preventDefault()
     divider.setPointerCapture(event.pointerId)
     const start = size()
-    divider.onpointermove = move => resize(start + direction * (move.clientX - event.clientX))
+    divider.onpointermove = move => resize(start + direction * (move[axis] - event[axis]))
   }
   divider.onlostpointercapture = () => { divider.onpointermove = null }
   divider.onkeydown = event => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    if (event.key !== less && event.key !== more) return
     event.preventDefault()
-    resize(size() + direction * (event.key === 'ArrowRight' ? 10 : -10))
+    resize(size() + direction * (event.key === more ? 10 : -10))
   }
 }
 dividers.forEach((divider, i) => {
-  moveWith(divider, i ? -1 : 1, () => widths[i], width => resizePane(i, width))
+  moveWith(divider, i ? -1 : 1, () => widths[i], width => {
+    resizePane(i, width)
+    try { localStorage.setItem('granular-widths', JSON.stringify(widths)) } catch {} // Some browsers block storage. The division still moves.
+  })
 })
 
 // Names and values share Vision by percentage, so the division holds when the panel changes width.
@@ -1566,5 +1490,9 @@ try { shareNames(parseFloat(localStorage.getItem('granular-names'))) } catch {}
 function fitWorkspace() {
   if (!narrow.matches) widths.forEach((width, i) => resizePane(i, width))
 }
+try {
+  const kept = JSON.parse(localStorage.getItem('granular-widths'))
+  if (kept?.length === 2 && kept.every(Number.isFinite)) widths.splice(0, 2, ...kept)
+} catch {}
 window.addEventListener('resize', fitWorkspace)
 fitWorkspace()

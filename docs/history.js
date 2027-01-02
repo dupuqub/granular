@@ -65,7 +65,7 @@ function moveInHistory(direction) {
   }
   // The list itself stays the same one, because the project holds it too.
   projectItems.splice(0, Infinity, ...[...recorded.keys()].filter(item => item !== project && !item.main))
-  if (recorded.has(step.item)) return { item: step.item }
+  if (recorded.has(step.item) || boxOf(step.item?.box)) return { item: step.item }
 
   // An Actor that is out of its scene now leaves the scene as what changed.
   const other = direction < 0 ? step.after : step.before

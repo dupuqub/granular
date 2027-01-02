@@ -73,6 +73,7 @@ async function deleteProject({ id, name, saved }) {
       }
       keptViews.forget(id)
       keptFolds.forget(id)
+      keptScroll.forget(id)
     } catch (error) {
       dialog.querySelector('p').textContent = `This browser did not delete the project. ${error?.message || ''}`.trim()
       continue

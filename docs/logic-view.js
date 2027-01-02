@@ -67,7 +67,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     picked = id
     pickedLine = line
     fieldUsed = -1
-    if (id || line) tellPicked()
+    if (id || line) tellPicked(project.logic.some(box => box.id === id) ? id : null, scene)
     build()
   }
 
@@ -620,9 +620,17 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     place()
   }
 
-  // Moves the space only when the box isn't all in sight.
-  function bringBox(id) {
-    const { item, node } = nodes.get(id)
+  // The first time it shows, everything is in sight. Nothing can be measured before that.
+  function firstLook() {
+    if (fitted || !root.clientWidth) return
+    fitted = true
+    build()
+    fit()
+  }
+
+  // Moves the space only when the box, or the Step, isn't all in sight.
+  const bringBox = id => bring(nodes.get(id))
+  function bring({ item, node }) {
     const sides = [['x', node.offsetWidth, root.clientWidth], ['y', node.offsetHeight, root.clientHeight]]
     for (const [axis, size, room] of sides) {
       const start = view[axis] + item[axis] * view.zoom
@@ -648,7 +656,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const { x, y } = at || { x: edge, y: bottom + edge }
     picked = id
     pickedLine = null
-    tellPicked()
+    tellPicked(null, scene)
     edit(logic => {
       const box = findIn(logic, boxId)
       const block = { id, kind, x: Math.max(edge, x), y: Math.max(edge, y), next: [], ...structuredClone(blockKinds[kind].start) }
@@ -687,17 +695,18 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
 
   // Under the others, or where the pointer was.
   function addBox(at) {
+    firstLook()
     const id = nextLogicId(project.logic)
     const bottoms = shown.map(bottomOf)
-    const name = newBoxName('Box')
+    const name = unusedBoxName('Box')
     const x = onLogicGrid(step.x + stepParts.node.offsetWidth + row)
     picked = id
     pickedLine = null
-    tellPicked()
     edit((logic, step) => {
       logic.push({ id, name, ...at || { x, y: onLogicGrid(bottoms.length ? Math.max(...bottoms) + row : step.y) }, blocks: [] })
       step.boxes.push(id)
     })
+    tellPicked(id, scene)
     bringBox(id)
     renameBox(id)
   }
@@ -713,14 +722,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     picked = pickedLine = null
     if (line) edit(logic => connectBlocks(boxIn(logic, line), null, findIn(logic, line)))
     if (!id) return
-    edit((logic, step) => {
+    if (project.logic.some(box => box.id === id)) {
+      deleteBox(id)
+      changed(scene)
+    } else edit(logic => {
       const box = boxIn(logic, id)
-      if (box.id === id) {
-        const without = boxes => boxes.filter(other => other !== id)
-        for (const other of projectItems) if (other.step?.boxes.includes(id)) other.step = { ...other.step, boxes: without(other.step.boxes) }
-        step.boxes = without(step.boxes)
-        return logic.splice(logic.indexOf(box), 1)
-      }
       connectBlocks(box, null, findIn(logic, id))
       box.blocks = box.blocks.filter(block => block.id !== id)
     })
@@ -759,15 +765,9 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     picked = start
     edit((logic, step) => {
       const blocks = box.blocks.map(block => copyBlock(block, copyOf))
-      logic.push({ ...box, id: start, name: newBoxName(box.name.replace(/ \d+$/, '')), y: onLogicGrid(bottom + row), blocks })
+      logic.push({ ...box, id: start, name: unusedBoxName(box.name.replace(/ \d+$/, '')), y: onLogicGrid(bottom + row), blocks })
       if (step.boxes.includes(box.id)) step.boxes.splice(step.boxes.indexOf(box.id) + 1, 0, start)
     })
-  }
-  function newBoxName(start) {
-    const names = project.logic.map(box => box.name)
-    let name = start
-    for (let number = 2; names.includes(name); number++) name = `${start} ${number}`
-    return name
   }
 
   giveMenu(root, event => {
@@ -821,7 +821,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     drag(event, at => {
       view.x = start.x + at.clientX
       view.y = start.y + at.clientY
-    }, moved => { if (!moved) pick(null, line) })
+    }, moved => {
+      if (moved) return
+      pick(null, line)
+      tellPicked(null, scene)
+    })
   }
 
   // Calls move while the pointer moves, and end once. Escape and a lost pointer end it as not done.
@@ -1015,12 +1019,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     if ((picked || pickedLine) && !dragging && now !== document.body && !root.contains(now) && !find('#choices').contains(now)) pick(null)
   }))
 
-  new ResizeObserver(() => {
-    if (fitted || !root.clientWidth) return
-    fitted = true
-    build() // Nothing can be measured before it shows.
-    fit()
-  }).observe(root)
+  new ResizeObserver(firstLook).observe(root)
   document.fonts.ready.then(() => { if (fitted && !dragging) { measure(); place() } })
 
   // Called often, so it only builds again when something it shows is different.
@@ -1031,5 +1030,43 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     if (!same && !dragging) showRan()
   }
 
-  return { root, refresh, showPlace }
+  // For the project's tree: going to a box, and carrying one here. It shows in the Step where it would land.
+  function visit(id) {
+    firstLook()
+    root.focus({ preventScroll: true })
+    goTo(id)
+  }
+  let carrying = false
+  function showBox(id, at) {
+    firstLook()
+    if (!carrying) bring({ item: step, node: stepParts.node })
+    carrying = true
+    const { left, right, top, bottom } = stepParts.node.getBoundingClientRect()
+    const landing = at.clientX >= left && at.clientX < right && at.clientY >= top && at.clientY < bottom
+    let { boxes } = scene.step
+    if (landing) {
+      boxes = boxes.filter(other => other !== id)
+      const index = Math.floor((pointIn(at).y - boxAt(step).y - row) / row)
+      boxes.splice(Math.max(0, Math.min(boxes.length, index)), 0, id)
+    }
+    if (String(boxes) !== String(step.boxes)) showStep({ ...scene.step, boxes }, id)
+    dragging = true
+    return landing
+  }
+  function dropBox(done) {
+    const { boxes } = step
+    carrying = dragging = false
+    if (done) edit((logic, step) => { step.boxes = boxes })
+    build()
+  }
+  function showStep(next, id) {
+    const before = stepParts.node
+    step = next
+    before.replaceWith(stepNode())
+    stepParts.rows.get(id)?.classList.add('dragged')
+    measure()
+    place()
+  }
+
+  return { root, refresh, showPlace, goTo: visit, addBox: () => addBox(), showBox, dropBox }
 }

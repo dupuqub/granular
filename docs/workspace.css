@@ -51,33 +51,28 @@
 .split:is(:hover,:focus-visible,:active) { background: var(--mint); }
 #switcher { display: none; }
 .caption { color: var(--mint); margin-top: 12px; overflow-wrap: anywhere; }
-/* The same look as Stage's tabs, and level with them. Only the list under them scrolls. */
+/* Two lists, one above the other. Each scrolls by itself. */
 #project .pane { display: flex; flex-direction: column; overflow: hidden; }
-#tree { flex: 1; overflow: auto; }
-#lists { display: flex; flex: none; border-bottom: 1px solid var(--line); background: var(--bg); }
-#lists button { padding: 9px 0; flex: 1 1 auto; justify-content: center; font-size: 12px; }
-#lists [data-list] { border-right: 1px solid var(--line); }
-#lists [data-list][aria-pressed=true] { box-shadow: inset 0 2px var(--mint); background: var(--panel); }
-#lists :is(#add, #remove) { flex: 0 0 22px; font-size: 15px; line-height: 1; color: var(--mint); }
-#lists button:focus-visible { outline-offset: -2px; }
-#lists #remove:disabled { color: #59616c; }
+#tree { flex: 1 1 0; min-height: 0; overflow: auto; padding-bottom: 6px; }
+#scene { flex: 0 0 var(--scene, 40%); min-height: 0; display: flex; flex-direction: column; }
+#placed { flex: 1; overflow: auto; padding-block: 4px 6px; }
+#scene-name { min-width: 0; color: var(--mint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scene.none h2 { color: #737c87; }
+#remove { margin-left: auto; margin-right: -8px; padding: 0 8px; font-size: 15px; color: var(--mint); }
+#remove:disabled { color: #59616c; }
 .receiving { outline: 2px solid var(--mint); outline-offset: -2px; }
-/* Rows as high as Vision's, and bigger for fingers. */
-#tree button { padding: 2px 12px; width: 100%; display: block; text-align: left; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 16px; }
-#tree #models { color: var(--muted); }
 #choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 75vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
 #choices button { width: 100%; padding: 5px 12px; font-size: 12px; }
 #choices div:first-child { border-top: 0; }
 #choices div { display: block; padding: 8px 12px 3px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 #choices button:is(:hover, :focus, .on) { background: #19322c; color: var(--mint); outline: 0; }
 @media(pointer: coarse) {
-  #lists button { padding: 12px 0; }
-  #lists :is(#add, #remove) { flex-basis: 46px; font-size: 18px; }
+  #remove { padding: 0 16px; font-size: 18px; }
   #choices button { padding: 13px 14px; }
   #grid-menu > div { height: 42px; }
   #grid-menu .segments button { line-height: 32px; }
 }
-#tree button:not(.mark)[aria-pressed=true], #switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
+#switcher [aria-pressed=true] { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
 #workspace button:hover:enabled { color: var(--mint); }
 #tabs button { font-size: 12px; padding: 9px 12px; }
 #tabs { display: flex; overflow-x: auto; flex: none; border-bottom: 1px solid var(--line); }
@@ -117,7 +112,7 @@
   #workspace { display: flex; flex-direction: column; }
   #workspace.has-project #switcher { display: flex; border-bottom: 1px solid var(--line); }
   #switcher button { flex: 1; padding: 10px; justify-content: center; }
-  .split, #workspace > * > h2, .project-head h2, .stage-head h2, #workspace:not([data-zone=project]) #project,
+  .split, #workspace > * > h2, #project > .project-head h2, .stage-head h2, #workspace:not([data-zone=project]) #project,
   #workspace:not([data-zone=vision]) #vision, #workspace:not([data-zone=stage]) #stage { display: none; }
   #workspace > aside, #stage { flex: 1; }
   /* The header is hidden here, so the toggle sits at the right of the tabs. */
@@ -137,34 +132,41 @@
   #step-number { line-height: 33px; }
   .stage-head:has(#dimensions[hidden]):has(#play) #game { right: 0; }
 }
-#tree { --fold: 26px; }
-.fold-head { display: flex; }
-#tree .fold-head button { flex: 1; min-width: 0; padding-left: 0; }
-#tree .fold-head .fold-arrow { display: flex; align-items: center; flex: 0 0 var(--fold); gap: 0; padding-right: 0; color: var(--muted); }
-#tree .fold-head .fold-arrow:only-child { flex: 1; padding-right: 12px; }
-.fold-arrow svg { flex: none; width: 12px; height: 12px; margin: 0 calc(var(--fold) / 2 - 6px); }
+/* The tree. Rows are as high as Vision's, and bigger for fingers. Guide is where the line of a branch goes down, by its depth. */
+#project { --row: 20px; --step: 14px; }
+.fold-body { --depth: 1; --guide: calc(var(--step) * var(--depth) - 2px); }
+.fold-head, .item { position: relative; display: flex; }
+.fold-head { padding-left: 4px; }
+.fold-body .fold-head { padding-left: calc(var(--guide) + 6px); }
+#tree > .fold > .fold-head { position: sticky; z-index: 2; top: 0; background: #14181e; }
+.item { padding-left: calc(var(--guide) + 12px); scroll-margin-top: var(--row); }
+:is(.fold-head, .item) button { display: block; padding: calc(var(--row) / 2 - 8px) 0; text-align: left; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 16px; -webkit-touch-callout: none; user-select: none; }
+:is(.fold-head, .item) .stop { flex: 1; min-width: 0; padding-right: 6px; scroll-margin-top: var(--row); }
+:is(.fold-head, .item) :focus-visible { outline-offset: -2px; }
+.item span, .fold-count { color: #737c87; }
+.fold-head .fold-count { margin-left: 8px; }
+.fold-head .fold-arrow { display: flex; align-items: center; gap: 0; }
+.fold-arrow:not(.stop) { flex: none; }
+.fold-arrow svg { flex: none; width: 12px; height: 12px; margin: 0 6px 0 calc(var(--step) - 12px); color: var(--muted); }
 .fold-arrow[aria-expanded=false] svg { transform: rotate(-90deg); }
-.fold-arrow.empty { visibility: hidden; }
-#tree div.empty { display: none; }
-#tree .fold-head button:focus-visible { outline-offset: -2px; }
-#tree .fold-head:has(> [aria-pressed=true]) { background: #19322c; box-shadow: inset 2px 0 var(--mint); }
-#tree .fold-head button:not(.mark)[aria-pressed=true] { background: none; box-shadow: none; }
-#tree .nested { padding-left: calc(var(--fold) + 12px); }
-#tree #plain-actors .nested { padding-left: var(--fold); }
-#tree button span { color: var(--muted); }
-#tree .tree-row { display: flex; }
-#tree .tree-row .nested { flex: 1; min-width: 0; padding-right: 6px; }
-#tree .mark { display: grid; place-items: center; flex: 0 0 24px; width: 24px; padding: 0; background: none; box-shadow: none; color: #59616c; }
-#tree .mark:last-child { flex-basis: 30px; padding-right: 6px; }
-#tree .mark[aria-pressed=true] { color: var(--ink); }
-#tree .mark:focus-visible { outline-offset: -2px; }
-#tree .nested:has(+ .mark[aria-pressed=true]) { color: #737c87; }
-#tree .tree-row:has(> .nested[aria-pressed=true]) { background: #19322c; }
+.fold-body .fold-title { color: var(--muted); }
+.fold-head .fold-add { flex: none; width: 30px; padding-right: 2px; text-align: center; font-size: 15px; color: var(--mint); }
+/* The line down, which ends at the last one, and the short one to each. */
+.fold-body > * { position: relative; }
+.fold-body > *::before, .fold-body > *::after { content: ''; position: absolute; z-index: 1; left: var(--guide); background: #3a424d; pointer-events: none; }
+.fold-body > *::before { top: 0; bottom: 0; width: 1px; }
+.fold-body > :last-child::before { bottom: auto; height: calc(var(--row) / 2); }
+.fold-body > *::after { top: calc(var(--row) / 2); width: 7px; height: 1px; }
+.item:has(> [aria-pressed=true]:not(.mark)) { background: #19322c; color: var(--mint); box-shadow: inset 2px 0 var(--mint); }
+.item > .mark { display: grid; place-items: center; flex: 0 0 24px; padding: 0; color: #59616c; }
+.item > .mark:last-child { flex-basis: 30px; padding-right: 6px; }
+.item > .mark[aria-pressed=true] { color: var(--ink); }
+.item:has(> .mark:nth-child(2)[aria-pressed=true]) > .stop { color: #737c87; }
 .mark svg { width: 13px; height: 13px; }
 @media(pointer: coarse) {
-  #tree .mark, #tree .mark:last-child { flex-basis: 42px; padding: 0; }
-  #tree { --fold: 40px; }
-  #tree .nested, #tree .fold-head button { padding-block: 12px; }
+  #project { --row: 40px; --step: 20px; }
+  .item > .mark, .item > .mark:last-child { flex-basis: 42px; padding: 0; }
+  .fold-head .fold-add { width: 46px; font-size: 18px; }
   .mark svg { width: 16px; height: 16px; }
 }
 .scene { height: 100%; display: flex; flex-direction: column; }
@@ -303,10 +305,9 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 /* What is being carried from Project, until it shows in the scene. */
 .carried { position: fixed; z-index: 10; top: 0; left: 0; padding: 4px 8px; border: 1px solid var(--mint); background: var(--bg); color: var(--mint); font-size: 12px; pointer-events: none; }
 .carrying, .carrying * { cursor: grabbing !important; }
-#tree button { -webkit-touch-callout: none; user-select: none; }
 /* A scene's logic, under its picture. */
-.logic-divider { flex: none; height: 5px; background: linear-gradient(transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: row-resize; touch-action: none; }
-.logic-divider:is(:hover,:focus-visible,:active) { background: var(--mint); outline: 0; }
+#scene-divider, .logic-divider { flex: none; height: 5px; background: linear-gradient(transparent 40%,var(--line) 40% 60%,transparent 60%); cursor: row-resize; touch-action: none; }
+:is(#scene-divider, .logic-divider):is(:hover,:focus-visible,:active) { background: var(--mint); outline: 0; }
 .logic {
   position: relative;
   flex: 0 0 var(--logic, 50%);
