@@ -12,7 +12,7 @@ As of v0.0.111, on 2 January 2027.
 
 **Doesn't exist yet:** collision, Pick, families, values of the Game or of a Scene, boxes that load, wait or run once, changing cameras during a game, chance, sound, images, and a game that runs outside the editor.
 
-**Key picker:** Click a key to record it, or use the chevron to search and choose Escape and other keys. Escape cancels recording. During Play a focused scene consumes cancelable keyboard shortcuts. Tab moves focus unless bound, and F6–F8 and F10 retain their editor actions unless bound in the scene's Step. Use the mouse for playback when those keys belong to the game. Browser and OS reserved shortcuts may still take precedence.
+**Key picker:** Click a key to record it, or use the chevron to search and choose Escape and other keys. Escape cancels recording. During Play a focused scene consumes cancelable keyboard shortcuts. Tab moves focus unless bound, and F5–F8 and F10 retain their editor actions unless bound in the scene's Step. Use the mouse for playback when those keys belong to the game. Browser and OS reserved shortcuts may still take precedence.
 
 **Astra input test:** Open playground.html and create Astra inputs. Select Hero in Room and play. Press Space to raise Tower and increment presses once. Holding does not increment it again. Release lowers Tower and increments releases. A tap between steps registers all three key conditions for one step. The Step order decides what happens last. Repeated events from the OS are ignored. Losing focus releases held keys. Back and Next replay the recorded transitions.
 
@@ -255,7 +255,7 @@ When a newer version is online, the one in the header breathes and says, for exa
 
 **Pause, next step and step back**
 
-1. Pause with F7. F6 goes back a step and F8 goes on, and holding either one repeats it. Values, Stage, the blocks that light up and the number are all from that step. After going back the number says 7 / 12: the next steps only repeat the keys they had, up to 12. Hold other keys and the 12 is crossed out, because the next step starts something new from 7. Continue does too. It goes back ten seconds at most. Change a block after going back, and the same keys show what it would have done.
+1. Stop with F5. Pause with F7. F6 goes back a step and F8 goes on, and holding either one repeats it. Values, Stage, the blocks that light up and the number are all from that step. After going back the number says 7 / 12: the next steps only repeat the keys they had, up to 12. Hold other keys and the 12 is crossed out, because the next step starts something new from 7. Continue does too. It goes back ten seconds at most. Change a block after going back, and the same keys show what it would have done.
 
 ## Project folder
 

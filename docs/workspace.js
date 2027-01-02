@@ -342,7 +342,7 @@ function stop() {
 }
 function showPlaying() {
   const label = playing ? 'Stop' : 'Play'
-  playButton.title = playing ? label : 'Play (F7)'
+  playButton.title = playing ? 'Stop (F5)' : 'Play (F7)'
   playButton.setAttribute('aria-label', label)
   playButton.setAttribute('aria-pressed', !!playing)
   playButton.querySelector('use').setAttribute('href', playing ? '#stop' : '#start')
@@ -379,6 +379,7 @@ window.addEventListener('keydown', event => {
   let work
   if (key === 'F10' && !maximizeStage.disabled) work = maximizeStage.onclick
   if (key === 'F7' && sceneOf(active)?.actors) work = playing ? pauseGame : play
+  if (key === 'F5' && playing) work = stop
   if (key === 'F6' && playing) work = stepBack
   if (key === 'F8' && playing) work = nextStep
   if (!work) return

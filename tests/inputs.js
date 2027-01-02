@@ -158,15 +158,14 @@ const run = `
   }
   assert.equal(dispatch('KeyS',{ctrlKey:true}),true)
   assert.equal(dispatch('KeyR',{metaKey:true}),true)
-  assert.equal(dispatch('F5'),true)
   assert.equal(dispatch('F11'),false)
   assert.equal(heldKeys.has('F11'),false)
-  for (const code of ['F6','F7','F8','F10']) assert.equal(dispatch(code),false)
+  for (const code of ['F5','F6','F7','F8','F10']) assert.equal(dispatch(code),false)
   assert.equal(dispatch('Tab'),false)
   assert.equal(dispatch('KeyX',{target:{matches:()=>false}}),false)
   assert.equal(heldKeys.has('KeyX'),false)
   handlers.blur()
-  for (const code of ['Escape','F6','F7','F8','F10','Tab','ShiftRight','NumpadEnter']) {
+  for (const code of ['Escape','F5','F6','F7','F8','F10','Tab','ShiftRight','NumpadEnter']) {
     press.key = release.key = held.key = code
     assert.equal(dispatch(code),true)
     playing.next()
