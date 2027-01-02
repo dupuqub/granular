@@ -10,7 +10,7 @@ const exampleCards = examples.map(example => {
   const card = document.createElement('button')
   card.className = 'card'
   card.innerHTML = `
-    <img alt="" src="${example.image}?v=0.0.90">
+    <img alt="" src="${example.image}?v=0.0.91">
     <span><strong>${example.title}</strong>${example.question}</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>`
   card.onclick = () => openProject(webFolder(example.project))

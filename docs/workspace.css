@@ -352,6 +352,14 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-port::before { content: ''; position: absolute; inset: 4px; border: 1px solid var(--muted); border-radius: 50%; background: var(--bg); }
 .logic-port.linked::before { background: var(--muted); }
 .logic-port:hover::before { border-color: var(--mint); background: var(--mint); }
+/* A pulled line that is close enough puts a dot in the circle, which grows to fill it when let go. */
+.logic-port.in::after { content: ''; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--mint); scale: 0; }
+.logic-port.caught::before { border-color: var(--mint); background: var(--bg); }
+.logic-port.caught::after { scale: .5; }
+.logic-port.landed::before { animation: port-empty .12s; }
+.logic-port.landed::after { animation: port-fill .12s ease-out; }
+@keyframes port-empty { from, to { border-color: var(--mint); background: var(--bg); } }
+@keyframes port-fill { from { scale: .5; } to { scale: 1; } }
 .logic-port.in { left: -8px; }
 .logic-port.out { right: -8px; }
 .logic-field { display: flex; height: 24px; padding: 0 1px 1px; border-top: 1px solid #22272e; }

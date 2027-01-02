@@ -447,6 +447,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
       for (const block of box.blocks) {
         const { node, ports } = nodes.get(block.id)
         ports[0].classList.toggle('linked', led.has(block.id))
+        ports[0].classList.toggle('caught', pulled?.caught === block.id)
         ports[1].classList.toggle('linked', block.next.length > 0 || pulled?.from === block.id)
         const at = blockAt(block, box)
         const from = [at.x + node.offsetWidth + reach, at.y + row / 2]
@@ -456,7 +457,10 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
           path += line
           wide += `<path data-to="${next.id}" d="${line}"${pickedLine === next.id ? ' class="picked"' : ''}/>`
         }
-        if (pulled?.from === block.id) path += curve(from, inBody(pulled, box))
+        if (pulled?.from === block.id) {
+          const to = pulled.caught && blockAt(nodes.get(pulled.caught).item, box)
+          path += curve(from, to ? [to.x - reach, to.y + row / 2] : inBody(pulled, box))
+        }
       }
       lines.setAttribute('d', path)
       grips.innerHTML = wide
@@ -779,6 +783,23 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
     })
   }
 
+  // The block whose circle a pulled line jumps to: the nearest that can take it, in pixels of the screen at any zoom.
+  // The one that has it already counts as closer, so the line doesn't flicker between two places.
+  function caughtBy(event, from, held) {
+    const { item, box } = nodes.get(from)
+    let nearest = null
+    let least = 16
+    for (const block of box.blocks) {
+      if (!canConnect(box, item, block)) continue
+      const { left, right, top, bottom } = nodes.get(block.id).ports[0].getBoundingClientRect()
+      const distance = Math.hypot(event.clientX - (left + right) / 2, event.clientY - (top + bottom) / 2) - (block.id === held ? 8 : 0)
+      if (distance > least) continue
+      least = distance
+      nearest = block.id
+    }
+    return nearest
+  }
+
   // From the right side a new line starts. From the left side the line that is there comes off.
   function pullLine(event, id, incoming) {
     const { box } = nodes.get(id)
@@ -789,22 +810,26 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed }) {
         showCopy()
         if (incoming) connectBlocks(nodes.get(id).box, null, nodes.get(id).item)
       }
-      pulled = { from, ...pointIn(at) }
+      pulled = { from, ...pointIn(at), caught: caughtBy(at, from, pulled?.caught) }
     }, (moved, done) => {
+      const caught = pulled?.caught
       pulled = null
       build()
       if (!moved || !done) return
       const over = document.elementFromPoint(done.clientX, done.clientY)
-      const other = Number(over?.closest('.logic-block')?.dataset.id) || null
+      const other = caught || Number(over?.closest('.logic-block')?.dataset.id) || null
+      const land = () => nodes.get(other)?.ports[0].classList.add('landed') // Its dot grows until the circle is full.
+      if (incoming && other === id) return land() // Back where it was.
       const { item, box } = nodes.get(from)
       const target = box.blocks.find(block => block.id === other)
       if (target) {
         if (!canConnect(box, item, target)) return
-        return edit(logic => {
+        edit(logic => {
           const box = boxIn(logic, from)
           if (incoming) connectBlocks(box, null, findIn(logic, id))
           connectBlocks(box, findIn(logic, from), findIn(logic, other))
         })
+        return land()
       }
       if (incoming) return edit(logic => connectBlocks(boxIn(logic, from), null, findIn(logic, id)))
       if (!root.contains(over)) return
