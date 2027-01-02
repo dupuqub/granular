@@ -43,16 +43,19 @@ function pushApart(items, gap, room, toGrid) {
   return new Map(done.map(({ id, x, y }) => [id, { x, y }]))
 }
 
-// The free place nearest to where an item is, beside, over or under the others, which don't move.
-function freePlace(item, others, { gapX, gapY = 0, room, least }) {
-  if (!coversOther(item, others, gapX, gapY)) return { x: item.x, y: item.y }
-  const across = [item.x, ...others.flatMap(({ x, width }) => [x + width + gapX, x - item.width - gapX])].filter(x => x >= least)
-  const down = [item.y, ...others.flatMap(({ y, height }) => [y + height + room, y - item.height - room])].filter(y => y >= least)
+// How far to move some items, all together, to the free place nearest to where they are: beside, over or under the others,
+// which don't move.
+function freeShift(items, others, { gapX, gapY = 0, room, least }) {
+  const free = (x, y) => !items.some(item => coversOther({ ...item, x: item.x + x, y: item.y + y }, others, gapX, gapY))
+  if (free(0, 0)) return { x: 0, y: 0 }
+  const [left, top] = ['x', 'y'].map(axis => Math.min(...items.map(item => item[axis])))
+  const across = new Set([0, ...items.flatMap(item => others.flatMap(({ x, width }) => [x + width + gapX - item.x, x - item.width - gapX - item.x]))].filter(x => left + x >= least))
+  const down = new Set([0, ...items.flatMap(item => others.flatMap(({ y, height }) => [y + height + room - item.y, y - item.height - room - item.y]))].filter(y => top + y >= least))
   let best = null
   for (const x of across) {
     for (const y of down) {
-      const distance = Math.hypot(x - item.x, y - item.y)
-      if (!(best?.distance <= distance) && !coversOther({ ...item, x, y }, others, gapX, gapY)) best = { x, y, distance }
+      const distance = Math.hypot(x, y)
+      if (!(best?.distance <= distance) && free(x, y)) best = { x, y, distance }
     }
   }
   return { x: best.x, y: best.y }

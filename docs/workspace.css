@@ -346,6 +346,10 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 #editor > .logic { height: 100%; }
 .logic-box { position: absolute; width: max-content; outline: 1px solid var(--line); outline-offset: -1px; background: #14181eee; }
 .logic-box.picked { outline-color: var(--mint); }
+.logic-box.marked, .logic-block.marked { outline: 2px solid var(--mint); }
+.logic-block.marked { background: #19322c; }
+.logic-band { position: absolute; z-index: 4; border: 1px solid var(--mint); background: #86efbf1a; pointer-events: none; }
+.logic.panning, .logic.panning * { cursor: grab; }
 .logic-box > header { display: flex; align-items: center; gap: 10px; height: 24px; padding-left: 10px; border-bottom: 1px solid var(--line); background: #191e25; cursor: grab; }
 .logic-box > header span { color: var(--muted); font-size: 11px; }
 .logic-box > header button { margin-left: auto; width: 26px; height: 23px; justify-content: center; color: var(--mint); font-size: 15px; }

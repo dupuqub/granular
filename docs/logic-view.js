@@ -23,6 +23,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   let nodes = new Map() // By ID: { item, box, node, body, lines, grips } or { item, box, node, number, label, ports }
   let picked = null
   let pickedLine = null // The ID of the block it leads to.
+  let marked = new Set() // Several selected together, all boxes or all blocks of one box. None of them is open.
+  let spaceHeld = false // Then dragging moves the view.
   let waiting = null // Ends the wait for a key.
   let pulled = null // A line on its way: { from, exit, x, y, caught }
   let dragging = false
@@ -30,7 +32,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   let moving = false // A box, a block or the Step. Then nothing makes room.
   let spots = new Map() // Where each box, each block and 'step' is without covering another. It is often where the author put it.
   let widths = new Map() // How wide each folded block is drawn: as the widest in its column.
-  let held = null // What is being moved, where the pointer has it: { id, x, y }. Its spot is where it would land.
+  let held = null // What is being moved, by ID, where the pointer has it: { x, y, width }. Their spots are where they would land.
   let fieldUsed = -1 // The open block's field that had the keyboard last.
   let dropped = { until: 0 }
   let wrong // The blocks that couldn't work something out in it, and why.
@@ -67,7 +69,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
 
   // A box or a block, or the line that leads to a block.
   function pick(id, line = null) {
-    if (picked === id && pickedLine === line) return
+    if (picked === id && pickedLine === line && !marked.size) return
+    marked.clear()
     picked = id
     pickedLine = line
     fieldUsed = -1
@@ -87,6 +90,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     known = names()
     if (picked && !findIn(shown, picked)) picked = null
     if (pickedLine && !shown.some(box => box.blocks.some(block => linesOf(block).includes(pickedLine)))) pickedLine = null
+    marked = new Set(picked || pickedLine ? [] : [...marked].filter(id => findIn(shown, id)))
     nodes = new Map()
     space.replaceChildren(stepNode(), ...shown.map(boxNode))
     if (performance.now() < dropped.until) nodes.get(dropped.id)?.node.classList.add('dropped')
@@ -138,6 +142,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const node = element('section', '')
     node.className = 'logic-box'
     node.classList.toggle('picked', picked === box.id)
+    node.classList.toggle('marked', marked.has(box.id))
     node.classList.toggle('idle', !step.boxes.includes(box.id))
     const head = element('header', '')
     if (picked === box.id) {
@@ -174,6 +179,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     node.dataset.id = block.id
     const open = picked === block.id
     node.classList.toggle('picked', open)
+    node.classList.toggle('marked', marked.has(block.id))
     const number = element('i', '')
     const line = element('div', '')
     line.className = 'logic-line'
@@ -480,7 +486,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   const idOf = item => item.id || 'step'
   const gap = 2 * logicCell // Enough to see a line between two blocks.
   const toGrid = value => toStep(value, logicCell)
-  const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: held?.id === block.id ? nodes.get(block.id).folded : widths.get(block.id), height: heightOf(block) })
+  const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: held?.get(block.id)?.width ?? widths.get(block.id), height: heightOf(block) })
   function boxRect(box) {
     const { x, y } = spots.get(idOf(box)) || box
     if (box === step) return { id: 'step', x, y, width: stepParts.node.offsetWidth, height: stepParts.node.offsetHeight }
@@ -511,12 +517,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   const over = (value, [start, more]) => value >= start ? value + more : value
   const back = (value, [start, more]) => value >= start ? Math.max(start, value - more) : value
   function blockAt({ id }, box) {
-    if (held?.id === id) return held
+    if (held?.has(id)) return held.get(id)
     const { x, y } = spots.get(id)
     return room?.box === box.id ? { x: over(x, room.x), y: over(y, room.y) } : { x, y }
   }
   function boxAt(item) {
-    if (held?.id === idOf(item)) return held
+    if (held?.has(idOf(item))) return held.get(idOf(item))
     const { x, y } = spots.get(idOf(item))
     return room ? { x: over(x, room.boxX), y: over(y, room.boxY) } : { x, y }
   }
@@ -527,7 +533,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       const entry = nodes.get(block.id)
       width = Math.max(width, x + (folded ? widths.get(block.id) : entry.node.offsetWidth) + edge)
       height = Math.max(height, y + (folded ? heightOf(block) : entry.node.offsetHeight) + edge)
-      if (folded || held?.id !== block.id) continue
+      if (folded || !held?.has(block.id)) continue
       // Where it would land is inside too.
       width = Math.max(width, spots.get(block.id).x + widths.get(block.id) + edge)
       height = Math.max(height, spots.get(block.id).y + heightOf(block) + edge)
@@ -775,6 +781,40 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     root.focus({ preventScroll: true })
   }
 
+  // Several at once: all boxes, or all blocks of one box.
+  function removeMarked() {
+    const ids = [...marked]
+    marked.clear()
+    if (project.logic.some(box => box.id === ids[0])) {
+      ids.forEach(deleteBox)
+      changed(scene)
+    } else edit(logic => {
+      const box = boxIn(logic, ids[0])
+      for (const id of ids) connectBlocks(box, null, findIn(logic, id))
+      box.blocks = box.blocks.filter(block => !ids.includes(block.id))
+    })
+    root.focus({ preventScroll: true })
+  }
+
+  function mark(ids) {
+    picked = pickedLine = null
+    marked = ids
+    fieldUsed = -1
+    tellPicked(null, scene)
+    build()
+  }
+  function unmark() {
+    if (marked.size) mark(new Set())
+  }
+  // Shift and a click adds one or takes it away. A box and a block, or blocks of two boxes, are never selected together.
+  function toggle(id) {
+    const among = id => boxIn(project.logic, id).id === id ? 'boxes' : boxIn(project.logic, id).id
+    const ids = new Set(marked.size ? marked : picked ? [picked] : [])
+    if ([...ids].some(other => among(other) !== among(id))) ids.clear()
+    if (!ids.delete(id)) ids.add(id)
+    mark(ids)
+  }
+
   // A box comes with its blocks, and a block with everything after it. The copies go under the others.
   function duplicatePicked() {
     const box = picked && boxIn(project.logic, picked)
@@ -826,6 +866,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const inside = id && boxIn(shown, id)
     const [x, y] = inside ? keptInBox(inBody(point, inside), inside) : []
     const place = keptInSpace(point)
+    if (marked.has(id)) return [['Delete', removeMarked]]
     pick(id, line)
     const edits = [['Duplicate', duplicatePicked], ['Delete', removePicked]]
     if (line) return [['Delete', removePicked]]
@@ -846,27 +887,72 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     event.preventDefault()
     if (root.contains(document.activeElement)) document.activeElement.blur()
     root.focus({ preventScroll: true })
-    if (!event.button && target.closest('.logic-step')) {
+    pressedOn = null
+    if (event.button || spaceHeld) return pan(event)
+    if (target.closest('.logic-step')) {
       pressedOn = true
       const id = Number(target.closest('.logic-row')?.dataset.box)
+      unmark()
       return id ? moveRow(event, id) : moveItem(event, 'step')
     }
-    const port = event.button ? null : target.closest('.logic-port')
-    const block = event.button ? null : target.closest('.logic-block')
-    const head = event.button ? null : target.closest('.logic-box > header')
+    const port = target.closest('.logic-port')
+    const block = target.closest('.logic-block')
+    const head = target.closest('.logic-box > header')
     const id = Number((port || block || head)?.closest('[data-id]').dataset.id) || null
     pressedOn = id
-    if (port) return pullLine(event, id, port.dataset.exit)
-    if (id) return moveItem(event, id)
-    const line = event.button ? null : Number(target.closest('[data-to]')?.dataset.to) || null
+    if (port) {
+      unmark()
+      return pullLine(event, id, port.dataset.exit)
+    }
+    if (id && event.shiftKey) return toggle(id)
+    if (id && marked.has(id)) return moveItem(event, id, [...marked])
+    if (id) {
+      unmark()
+      return moveItem(event, id)
+    }
+    const line = Number(target.closest('[data-to]')?.dataset.to) || null
+    const click = () => {
+      pick(null, line)
+      tellPicked(null, scene)
+    }
+    // A finger has no other way to move the view, so it doesn't draw a selection.
+    if (event.pointerType === 'touch') return pan(event, click)
+    markArea(event, Number(target.closest('.logic-box')?.dataset.id) || null, click)
+  }
+
+  function pan(event, click) {
     const start = { x: view.x - event.clientX, y: view.y - event.clientY }
     drag(event, at => {
       view.x = start.x + at.clientX
       view.y = start.y + at.clientY
     }, moved => {
-      if (moved) return
-      pick(null, line)
-      tellPicked(null, scene)
+      if (!moved) click?.()
+    })
+  }
+
+  // Selects what the dragged rectangle touches: the blocks of the box it started in, or else boxes.
+  function markArea(event, boxId, click) {
+    const band = element('div', '')
+    band.className = 'logic-band'
+    drag(event, at => {
+      if (!band.isConnected) {
+        pick(null)
+        tellPicked(null, scene)
+        root.append(band)
+      }
+      const [left, right] = [event.clientX, at.clientX].sort((a, b) => a - b)
+      const [top, bottom] = [event.clientY, at.clientY].sort((a, b) => a - b)
+      const corner = root.getBoundingClientRect()
+      Object.assign(band.style, { left: `${left - corner.left}px`, top: `${top - corner.top}px`, width: `${right - left}px`, height: `${bottom - top}px` })
+      marked = new Set((boxId ? nodes.get(boxId).item.blocks : shown).map(item => item.id).filter(id => {
+        const own = nodes.get(id).node.getBoundingClientRect()
+        return own.left < right && left < own.right && own.top < bottom && top < own.bottom
+      }))
+      for (const [id, { node }] of nodes) node.classList.toggle('marked', marked.has(id))
+    }, (moved, done) => {
+      band.remove()
+      if (!moved) click()
+      else if (!done) pick(null)
     })
   }
 
@@ -910,38 +996,48 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   }
 
   // Follows the pointer, with an outline where it would land. That is somewhere else only when it is over another one.
-  function moveItem(event, id) {
+  // Several selected ones go together, and stay as far apart as they were.
+  function moveItem(event, id, ids = [id]) {
     const isStep = id === 'step'
     const { box } = nodes.get(id) || {}
     const inBox = !!box && box.id !== id
-    const start = isStep ? boxAt(step) : inBox ? blockAt(nodes.get(id).item, box) : boxAt(box)
+    const from = new Map(ids.map(each => [each, isStep ? boxAt(step) : inBox ? blockAt(nodes.get(each).item, box) : boxAt(nodes.get(each).box)]))
+    // Blocks are as wide as the widest of the moved ones in their column, whatever stays behind.
+    const wide = each => inBox ? Math.max(...ids.filter(other => from.get(other).x === from.get(each).x).map(other => nodes.get(other).folded)) : undefined
+    const sizes = new Map(ids.map(each => [each, wide(each)]))
     showCopy()
-    const item = isStep ? step : nodes.get(id).item
+    const itemOf = each => isStep ? step : nodes.get(each).item
     const least = inBox ? edge : -Infinity
-    const landing = element('div', '')
-    landing.className = 'logic-landing'
+    const landings = new Map(ids.map(each => [each, element('div', '')]))
+    for (const landing of landings.values()) landing.className = 'logic-landing'
     drag(event, at => {
       moving = true
-      const [x, y] = [['x', at.clientX - event.clientX], ['y', at.clientY - event.clientY]].map(([axis, moved]) => Math.max(least, snapped(start[axis] + moved / view.zoom, at)))
-      held = { id, x, y }
+      const start = from.get(id)
+      const [dx, dy] = [['x', at.clientX - event.clientX], ['y', at.clientY - event.clientY]].map(([axis, moved]) =>
+        Math.max(least - Math.min(...ids.map(each => from.get(each)[axis])), snapped(start[axis] + moved / view.zoom, at) - start[axis]))
+      held = new Map(ids.map(each => [each, { x: from.get(each).x + dx, y: from.get(each).y + dy, width: sizes.get(each) }]))
       const rects = inBox ? nodes.get(id).box.blocks.map(blockRect) : [step, ...shown].map(boxRect)
-      const own = rects.find(rect => rect.id === id)
-      const others = rects.filter(rect => rect.id !== id)
-      const spot = freePlace({ ...own, x, y }, others, inBox ? { gapX: gap, room: logicCell, least } : { gapX: logicCell, gapY: logicCell, room: gap, least })
-      Object.assign(item, spot)
-      if (!landing.isConnected) (inBox ? nodes.get(box.id).body : space).append(landing)
-      landing.hidden = spot.x === x && spot.y === y
-      Object.assign(landing.style, { transform: `translate(${spot.x}px, ${spot.y}px)`, width: `${own.width}px`, height: `${own.height}px` })
+      const own = rects.filter(rect => held.has(rect.id)).map(rect => ({ ...rect, x: held.get(rect.id).x, y: held.get(rect.id).y }))
+      const others = rects.filter(rect => !held.has(rect.id))
+      const shift = freeShift(own, others, inBox ? { gapX: gap, room: logicCell, least } : { gapX: logicCell, gapY: logicCell, room: gap, least })
+      for (const rect of own) {
+        const spot = { x: rect.x + shift.x, y: rect.y + shift.y }
+        Object.assign(itemOf(rect.id), spot)
+        const landing = landings.get(rect.id)
+        if (!landing.isConnected) (inBox ? nodes.get(box.id).body : space).append(landing)
+        landing.hidden = !shift.x && !shift.y
+        Object.assign(landing.style, { transform: `translate(${spot.x}px, ${spot.y}px)`, width: `${rect.width}px`, height: `${rect.height}px` })
+      }
     }, (moved, done) => {
       moving = false
       held = null
-      landing.remove()
+      for (const landing of landings.values()) landing.remove()
       if (moved && picked !== id) picked = null // Folds what was open, so nothing moves over where this was put.
-      const { x, y } = item
+      const places = ids.map(each => [each, { x: itemOf(each).x, y: itemOf(each).y }])
       if (moved && done) {
         edit((logic, step) => {
           keepSpots(logic, step, inBox ? box.id : null)
-          Object.assign(isStep ? step : findIn(logic, id), { x, y })
+          for (const [each, spot] of places) Object.assign(isStep ? step : findIn(logic, each), spot)
         })
       }
       build()
@@ -1058,9 +1154,9 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     }
     const combined = event.ctrlKey || event.metaKey
     const key = event.key.toLowerCase()
-    if (isDelete(event)) removePicked()
+    if (isDelete(event)) marked.size ? removeMarked() : removePicked()
     else if (combined && !event.shiftKey && !event.altKey && key === 'd') duplicatePicked()
-    else if (key === 'escape' && (picked || pickedLine)) pick(null)
+    else if (key === 'escape' && (picked || pickedLine || marked.size)) pick(null)
     else if (!combined && !event.altKey && key === 'f') fit()
     else return
     event.preventDefault()
@@ -1069,8 +1165,21 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   // Leaving the space for another part of the workspace folds the open block.
   root.addEventListener('focusout', () => setTimeout(() => {
     const now = document.activeElement
-    if ((picked || pickedLine) && !dragging && now !== document.body && !root.contains(now) && !find('#choices').contains(now)) pick(null)
+    if ((picked || pickedLine || marked.size) && !dragging && now !== document.body && !root.contains(now) && !find('#choices').contains(now)) pick(null)
   }))
+
+  // Space held down turns a drag into moving the view, for a mouse or a touchpad without a middle button.
+  function holdSpace(on) {
+    spaceHeld = on
+    root.classList.toggle('panning', on)
+  }
+  window.addEventListener('keydown', event => {
+    if (event.code !== 'Space' || event.target.matches('input, textarea, button') || !root.matches(':hover')) return
+    event.preventDefault()
+    holdSpace(true)
+  })
+  window.addEventListener('keyup', event => { if (event.code === 'Space') holdSpace(false) })
+  window.addEventListener('blur', () => holdSpace(false))
 
   new ResizeObserver(firstLook).observe(root)
   document.fonts.ready.then(() => { if (fitted && !dragging) { measure(); place() } })
