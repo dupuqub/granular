@@ -5,41 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Granular, a browser-first game engine project.">
   <title>Granular · Lobby</title>
-  <link rel="icon" href="prompt.svg?v=0.0.73">
-  <link rel="stylesheet" href="style.css?v=0.0.73">
-  <script src="storage.js?v=0.0.73" defer></script>
-  <script src="lobby.js?v=0.0.73" defer></script>
-  <link rel="stylesheet" href="workspace.css?v=0.0.73">
-  <script src="glb.js?v=0.0.73" defer></script>
-  <script src="images.js?v=0.0.73" defer></script>
-  <script src="shape.js?v=0.0.73" defer></script>
-  <script src="primitives.js?v=0.0.73" defer></script>
-  <script src="lights.js?v=0.0.73" defer></script>
-  <script src="project.js?v=0.0.73" defer></script>
-  <script src="references.js?v=0.0.73" defer></script>
-  <script src="history.js?v=0.0.73" defer></script>
-  <script src="camera.js?v=0.0.73" defer></script>
-  <script src="text.js?v=0.0.73" defer></script>
-  <script src="material.js?v=0.0.73" defer></script>
-  <script src="shadows.js?v=0.0.73" defer></script>
-  <script src="render.js?v=0.0.73" defer></script>
-  <script src="log.js?v=0.0.73" defer></script>
-  <script src="axes.js?v=0.0.73" defer></script>
-  <script src="arrows.js?v=0.0.73" defer></script>
-  <script src="grid.js?v=0.0.73" defer></script>
-  <script src="grid-menu.js?v=0.0.73" defer></script>
-  <script src="scene-views.js?v=0.0.73" defer></script>
-  <script src="scene.js?v=0.0.73" defer></script>
-  <script src="assets.js?v=0.0.73" defer></script>
-  <script src="tabs.js?v=0.0.73" defer></script>
-  <script src="color-picker.js?v=0.0.73" defer></script>
-  <script src="workspace.js?v=0.0.73" defer></script>
-  <script src="version.js?v=0.0.73" defer></script>
+  <link rel="icon" href="prompt.svg?v=0.0.74">
+  <link rel="stylesheet" href="style.css?v=0.0.74">
+  <script src="storage.js?v=0.0.74" defer></script>
+  <script src="lobby.js?v=0.0.74" defer></script>
+  <link rel="stylesheet" href="workspace.css?v=0.0.74">
+  <script src="glb.js?v=0.0.74" defer></script>
+  <script src="images.js?v=0.0.74" defer></script>
+  <script src="shape.js?v=0.0.74" defer></script>
+  <script src="primitives.js?v=0.0.74" defer></script>
+  <script src="lights.js?v=0.0.74" defer></script>
+  <script src="project.js?v=0.0.74" defer></script>
+  <script src="references.js?v=0.0.74" defer></script>
+  <script src="history.js?v=0.0.74" defer></script>
+  <script src="camera.js?v=0.0.74" defer></script>
+  <script src="text.js?v=0.0.74" defer></script>
+  <script src="material.js?v=0.0.74" defer></script>
+  <script src="shadows.js?v=0.0.74" defer></script>
+  <script src="render.js?v=0.0.74" defer></script>
+  <script src="log.js?v=0.0.74" defer></script>
+  <script src="axes.js?v=0.0.74" defer></script>
+  <script src="arrows.js?v=0.0.74" defer></script>
+  <script src="grid.js?v=0.0.74" defer></script>
+  <script src="grid-menu.js?v=0.0.74" defer></script>
+  <script src="scene-views.js?v=0.0.74" defer></script>
+  <script src="scene.js?v=0.0.74" defer></script>
+  <script src="assets.js?v=0.0.74" defer></script>
+  <script src="tabs.js?v=0.0.74" defer></script>
+  <script src="color-picker.js?v=0.0.74" defer></script>
+  <script src="workspace.js?v=0.0.74" defer></script>
+  <script src="version.js?v=0.0.74" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
     <symbol id="shared" viewBox="0 0 24 24"><path d="M7 12 17 5M7 12l10 7"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></symbol>
+    <symbol id="locked" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="unlocked" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="eye-off" viewBox="0 0 24 24"><path d="M5.500 7.500Q3.500 9.500 2 12q4 7 10 7 2.500 0 4.500-1M10 5.200Q11 5 12 5q6 0 10 7-1 1.800-2.500 3.300M3 3l18 18"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
     <symbol id="home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
@@ -76,7 +80,7 @@
           </div>
         </details>
       </div>
-      <button id="version" disabled>v0.0.73</button>
+      <button id="version" disabled>v0.0.74</button>
     </nav>
   </header>
   <main id="workspace" data-zone="stage">
@@ -220,6 +224,7 @@
         <dt>Show the whole scene <kbd>F</kbd></dt>
         <dt>Reset the view <kbd>Home</kbd></dt>
         <dt>Duplicate the selected Actor <kbd>Ctrl D</kbd></dt>
+        <dt>Clear the selection <kbd>Esc</kbd></dt>
         <dt>Delete what is selected <kbd>Del</kbd></dt>
         <dt>Keyboard shortcuts <kbd>?</kbd></dt>
         <dt>Close dialog or menu <kbd>Esc</kbd></dt>

@@ -49,7 +49,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 3. Click an Actor in Stage to select it, or empty space to select the scene. The selection has a mint outline.
 4. Drag the selected Actor itself. It follows the pointer in x and y. Look at it from the side or from above and it moves in depth instead. Over anything that isn't selected, a drag turns the view.
 5. Drag an arrow to move the Actor along one axis, or a square to scale it around its center. The z square shows in 3D. Vision follows. Only that Actor's own values change, and Escape during a drag puts them back.
-6. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Delete in a Vision field only edits the text.
+6. Press Escape to clear the selection. During a drag it cancels the drag instead.
+7. Press Delete, in Stage or on its name in Project, to take the selected Actor out of the scene. Delete in a Vision field only edits the text.
 
 **Adding Actors to a scene**
 
@@ -65,6 +66,13 @@ When a newer version is online, the one in the header breathes and says, for exa
 2. Delete Pill 3 and place another. It is Pill 4, because an ID never changes and is never used again. Only undoing the delete brings 3 back.
 3. Rename the main Actor and every placed one follows. One that was given its own name in Vision keeps it. Clear its Name to follow again.
 4. Open a project saved before v0.0.67. Its Actors get IDs in the order Scenes lists them. Automatic names such as Crow 2 go, and names that were typed stay.
+
+**Locking and hiding**
+
+1. In Scenes, each placed Actor has an eye and a lock beside its name, lights included. Lock a floor and drag over it in Stage: the view turns, and clicks reach what is behind. New Actors still land on it when dropped.
+2. Select the locked floor in Project. It has an outline but no arrows, and Vision still changes its values.
+3. Choose the eye. The Actor isn't drawn, casts no shadow and can't be clicked. A hidden light stops shining. F ignores it.
+4. Both are for editing only: a game will show hidden Actors. They are saved with the project, and Ctrl Z undoes them. A duplicate starts unlocked and visible.
 
 **Undo and redo**
 
@@ -148,7 +156,7 @@ scenes/forest.json   placed references: ID, which main object, position, and onl
 
 - A main object's id is its file name. Its `file` is a path inside the project folder.
 - `models` in project.json lists the .glb files, in the order Assets shows them. It may be left out, and an Actor's file counts even when it isn't listed. Only the list can hold a model that no Actor uses.
-- A placed Actor has an `id`, and a `name` only when it is its own. `nextId` in project.json is the one the next Actor gets. Both may be left out.
+- A placed Actor has an `id`, and a `name` only when it is its own. `locked` and `hidden` are true or left out. `nextId` in project.json is the one the next Actor gets. Both may be left out.
 - A primitive is its name, such as `box`, where a .glb path would go: in an Actor's `file` and in `models`. Its Actors have `size` with `width`, `height`, `depth` or `radius`, in meters, a `color` such as `#e0794a`, and no `scale`. Versions before v0.0.65 refuse these projects.
 - A light is its name too: `sun`, `bulb` or `spot` in `file`. It has a `color`, a `strength`, and a spot an `angle` in degrees. It is never in `models`. Versions before v0.0.71 refuse these projects.
 - An Actor without `file` has no model. `scenes` may be empty, and then there is no `firstScene`.

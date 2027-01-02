@@ -248,10 +248,12 @@ document.addEventListener('keydown', event => {
     if (!event.repeat && selected?.main) duplicateActor(selected)
     return
   }
+  const covered = !!find('details[open], [popover]:popover-open') // Escape closes that first.
   if (event.key === "Escape") closeMenus()
   if (event.target.matches?.('input, textarea, select') || event.ctrlKey || event.altKey || event.metaKey || event.repeat || find('dialog[open]')) return
   if (event.key.toLowerCase() === 'f') return showWholeScene()
   if (event.key === 'Home') return resetView()
+  if (event.key === 'Escape' && project && !covered && !event.defaultPrevented) return clearSelection()
   if (find('#lobby').hidden && event.key !== '?') return
   const action = { '1': 'examples', '2': 'recent', v: 'layout', '?': 'shortcuts' }[event.key.toLowerCase()]
   if (action || event.key === 'Escape') closeMenus()

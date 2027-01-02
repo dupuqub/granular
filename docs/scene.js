@@ -102,7 +102,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     // Lights shine already while they are on their way in. Only their signs show where they are.
     const shown = guest ? [...placements, guest] : placements
     const { camera } = draw(shown.filter(({ light }) => !light), view, outlined, { wireframe, lit, lighting: lightingFrom(shown), ...gridsFor(view.depth) })
-    const parts = outlined ? arrowParts(outlined, camera, hot) : []
+    const parts = outlined && !outlined.actor.locked ? arrowParts(outlined, camera, hot) : []
     frame = { camera, outlined, parts }
 
     if (overlay.width !== canvas.width) overlay.width = canvas.width
@@ -130,15 +130,20 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     return createCamera(view, canvas.clientWidth || 1, canvas.clientHeight || 1)
   }
 
-  function under(camera, point) {
-    const light = frame && lightAt(placements, camera, point)
+  function under(camera, point, among = placements) {
+    const light = frame && lightAt(among, camera, point)
     if (light) return { placement: light, forward: camera.forwardOf(light.position), normal: null }
-    return solidUnder(camera, point)
+    return solidUnder(camera, point, among)
+  }
+
+  // What the pointer can take hold of. It goes through locked Actors, as if they weren't there.
+  function freeUnder(camera, point) {
+    return under(camera, point, placements.filter(({ actor }) => !actor.locked))
   }
 
   // Lights have nothing to touch, so only their signs count.
-  function solidUnder(camera, point) {
-    return placementAt(camera, frame ? placements.filter(({ light }) => !light) : [], point)
+  function solidUnder(camera, point, among = placements) {
+    return placementAt(camera, frame ? among.filter(({ light }) => !light) : [], point)
   }
 
   function turnAroundMiddle() {
@@ -258,14 +263,14 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function handleAt(point, touch) {
-    if (!frame.outlined || frame.outlined.actor !== outlined?.actor) return null
+    if (!frame.outlined || frame.outlined.actor !== outlined?.actor || outlined.actor.locked) return null
     const aim = aimHandle(frame.outlined, frame.camera)
     if (aim && Math.hypot(aim.point.x - point.x, aim.point.y - point.y) <= (touch ? 20 : 11)) return aim
     const arrow = pickArrow(frame.parts, point, touch)
     if (arrow) return arrow
 
     // Only the selected Actor can be dragged by itself. Over anything else a drag turns the view.
-    const { placement, forward, normal } = under(frame.camera, point)
+    const { placement, forward, normal } = freeUnder(frame.camera, point)
     if (placement?.actor !== outlined.actor) return null
     return grabShape(frame.camera, forward, normal, point)
   }
@@ -338,7 +343,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
       last: point,
       moved: false,
       handle: handle && (handle.slide || handle.aim ? handle : grabArrow(frame.camera, frame.outlined, handle, point)),
-      actor: handle ? frame.outlined.actor : under(frame.camera, point).placement?.actor,
+      actor: handle ? frame.outlined.actor : freeUnder(frame.camera, point).placement?.actor,
       camera: frame.camera,
       placement: frame.outlined
     }
@@ -518,7 +523,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   // Keep the actor beside its placement, so picking and arrows know whose it is.
   function refresh(selected) {
-    placements = scene.actors.map(actor => ({ ...placementFrom(actor), actor }))
+    placements = scene.actors.filter(actor => !actor.hidden).map(actor => ({ ...placementFrom(actor), actor }))
     outlined = placements.find(placement => placement.actor === selected) || null
     if (!drag) hot = null
     queueDraw()

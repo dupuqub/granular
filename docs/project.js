@@ -182,8 +182,11 @@ async function loadProject(read, log) {
       const actors = scene.actors.map((actor, index) => {
         const where = `Actor ${index + 1} in ${path}`
         if (actor?.name !== undefined || !actor) checkName(actor, where)
-        checkKeys(actor, ['id', 'name', 'main', 'color', ...lightNumbers, ...Object.keys(valueNames)], where)
-        const { id: placedId, name, main } = actor
+        checkKeys(actor, ['id', 'name', 'main', 'locked', 'hidden', 'color', ...lightNumbers, ...Object.keys(valueNames)], where)
+        const { id: placedId, name, main, locked, hidden } = actor
+        for (const key of ['locked', 'hidden']) {
+          if (![undefined, true, false].includes(actor[key])) throw new Error(`${where} needs true or false for ${key}.`)
+        }
         if (placedId !== undefined) {
           checkId(placedId, `id of ${where}`)
           if (usedIds.has(placedId)) throw new Error(`${where} has the id ${placedId}, which another Actor already has.`)
@@ -192,7 +195,7 @@ async function loadProject(read, log) {
         if (typeof main !== 'string' || !main) throw new Error(`${where} needs a main object name.`)
         if (!project.actors.includes(main)) throw new Error(`${where} refers to an unknown main object "${main}".`)
         const start = { 'position.x': 0, 'position.y': 0, 'position.z': 0 }
-        return { placedId, name, main, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
+        return { placedId, name, main, locked: locked || undefined, hidden: hidden || undefined, values: { ...start, ...readValues(actor, Object.keys(valueNames), where) } }
       })
       return { group: 'Scenes', fileName: id, name: scene.name, values: {}, actors }
     }))
@@ -305,7 +308,7 @@ function projectTexts(project) {
     }
   }
   for (const scene of scenes) {
-    const actors = scene.actors.map(actor => ({ id: actor.placedId, name: actor.name, main: actor.main, ...writeValues(actor) }))
+    const actors = scene.actors.map(actor => ({ id: actor.placedId, name: actor.name, main: actor.main, locked: actor.locked, hidden: actor.hidden, ...writeValues(actor) }))
     files[`scenes/${scene.fileName}.json`] = { name: scene.name, actors }
   }
   for (const main of mains) {

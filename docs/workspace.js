@@ -288,9 +288,16 @@ function showFields(item) {
 }
 
 function showName(item) {
-  const { button, tab } = pieces.get(item)
+  const { button, tab, marks } = pieces.get(item)
   button.textContent = nameOf(item)
   if (item.main) button.append(' ', element('span', item.placedId))
+  for (const [key, mark] of Object.entries(marks || {})) {
+    const { on, off, icons } = actorMarks[key]
+    mark.title = `${item[key] ? off : on} ${fullName(item)}`
+    mark.setAttribute('aria-label', `${on} ${fullName(item)}`)
+    mark.setAttribute('aria-pressed', !!item[key])
+    mark.querySelector('use').setAttribute('href', icons[Number(!!item[key])])
+  }
   if (!tab) return
   tab.firstChild.textContent = item.name
   tab.lastChild.setAttribute('aria-label', 'Close ' + item.name)
@@ -372,6 +379,24 @@ function inspect(item) {
   refreshStage()
 }
 
+// Like a click on empty space: the scene takes the place of the Actor that was selected in it.
+function clearSelection() {
+  const scene = projectItems.find(item => item.actors?.includes(selected))
+  if (scene) inspect(scene)
+}
+
+// What the icons beside a placed Actor do, for the editor only. Stage doesn't show a hidden one,
+// and lets the pointer through a locked one. Project and Vision still change both.
+const actorMarks = {
+  hidden: { on: 'Hide', off: 'Show', icons: ['#eye', '#eye-off'] },
+  locked: { on: 'Lock', off: 'Unlock', icons: ['#unlocked', '#locked'] }
+}
+function toggleMark(actor, key) {
+  actor[key] = !actor[key] || undefined
+  recordStep(actor)
+  showChange(actor)
+}
+
 function isDelete(event) {
   return event.key === 'Delete' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
 }
@@ -391,9 +416,9 @@ function removeActor(actor) {
 
 function forgetItem(item) {
   if (opened.includes(item)) closeTab(item)
-  const { button, view } = pieces.get(item)
+  const { row, view } = pieces.get(item)
   if (view) freePictures(view)
-  button.remove()
+  row.remove()
   pieces.delete(item)
 }
 
@@ -604,9 +629,9 @@ function matchTree() {
     for (const item of listed) {
       if (listOf(item) !== group.dataset.title) continue
       if (!pieces.has(item)) addToTree(item, group, !!item.main)
-      const { button } = pieces.get(item)
-      if (last.nextSibling !== button) last.after(button)
-      last = button
+      const { row } = pieces.get(item)
+      if (last.nextSibling !== row) last.after(row)
+      last = row
     }
   }
   const hasModels = projectItems.some(isAsset)
@@ -780,7 +805,19 @@ function undoOrRedo(direction) {
 
 function addToTree(item, group, nested) {
   const button = element('button', '')
-  pieces.set(item, { button })
+  const piece = { button, row: button }
+  pieces.set(item, piece)
+  if (nested) {
+    piece.marks = Object.fromEntries(Object.keys(actorMarks).map(key => {
+      const mark = element('button', '')
+      mark.className = 'mark'
+      mark.innerHTML = '<svg aria-hidden="true"><use/></svg>'
+      mark.onclick = () => toggleMark(item, key)
+      return [key, mark]
+    }))
+    piece.row = element('div', '')
+    piece.row.append(button, ...Object.values(piece.marks))
+  }
   showName(item)
   button.classList.toggle('nested', nested)
   // On narrow screens Vision takes Project's place, so a double click can't happen. A scene opens at once there,
@@ -801,7 +838,7 @@ function addToTree(item, group, nested) {
     if (isDelete(event) && selected === item) removeItem(item)
   }
   button.onpointerdown = event => startCarrying(item, event)
-  group.append(button)
+  group.append(piece.row)
 }
 
 // While a project loads, only the log and its tab react.
