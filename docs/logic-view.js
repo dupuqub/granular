@@ -27,9 +27,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   let pulled = null // A line on its way: { from, exit, x, y, caught }
   let dragging = false
   let room = null // What an open block takes beyond its folded size, and where that starts.
-  let moving = false // A box, a block or the Step. Then everything is where it is kept.
+  let moving = false // A box, a block or the Step. Then nothing makes room.
+  let spots = new Map() // Where each box, each block and 'step' is without covering another. It is often where the author put it.
+  let held = null // What is being moved, where the pointer has it: { id, x, y }. Its spot is where it would land.
   let fieldUsed = -1 // The open block's field that had the keyboard last.
   let dropped = { until: 0 }
+  let wrong // The blocks that couldn't work something out in it, and why.
   let lit // What ran in the game's last step: the exits taken, by block ID.
   let fitted = false
   let pressedOn = null
@@ -195,8 +198,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       return chip(pathOf(path), found ? '' : 'gone')
     }
     function sayValue(value, target) {
-      if (!isPath(value)) return [chip(sayLiteral(value))]
-      return [sayPath(value, mainIdOf(target) || null), ...value.times === 1 ? [] : ['×', chip(value.times)]]
+      if (!isMath(value)) return [isPath(value) ? sayPath(value, mainIdOf(target) || null) : chip(sayLiteral(value))]
+      const whole = element('i', '')
+      whole.className = 'logic-math'
+      whole.append(...sayParts(value, pathOf).map(({ part, text }) => isPath(part) ? sayPath(part, mainIdOf(target) || null) : typeof part === 'number' ? chip(text) : text))
+      return [whole]
     }
     const now = () => nodes.get(block.id).item
     const fields = [] // Each one shows what the block says now.
@@ -229,15 +235,15 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       node.append(second)
     }
     if (open && block.kind === 'held') node.append(field('Key', keyField(block)))
-    if (open && block.kind === 'add') node.append(...valueFields('Amount', 'amount'), targetField('To'))
-    if (open && block.kind === 'set') node.append(targetField('Set'), ...valueFields('To', 'value'))
+    if (open && block.kind === 'add') node.append(valueField('Amount', 'amount'), targetField('To'))
+    if (open && block.kind === 'set') node.append(targetField('Set'), valueField('To', 'value'))
     if (open && block.kind === 'if') {
-      const [value, times] = valueFields('With', 'value')
+      const value = valueField('With', 'value')
       const compare = testField('Compare')
       const show = () => { compare.hidden = value.hidden = onlyTrue() }
       fields.push(show)
       show()
-      node.append(targetField('If'), compare, value, times)
+      node.append(targetField('If'), compare, value)
     }
     return node
 
@@ -325,19 +331,19 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       return field(name, button)
     }
 
-    // Typed as it is, or a path whose value is read in every step, which a number can multiply.
-    function valueFields(name, key) {
+    // Typed as it is, or a path whose value is read in every step, or a calculation with several.
+    function valueField(name, key) {
       const type = () => block.kind !== 'add' && now().target && typeOfPath(now().target) || typeRead(now()[key])
       const { input, sync, openList } = pathField(name, {
         current: () => now()[key],
-        keep: value => change(block => { block[key] = isPath(value) ? { ...value, times: block[key].times ?? 1 } : value }),
+        keep: value => change(block => { block[key] = value }),
         limits: () => ({ type: type(), reader: mainIdOf(now().target) || null }),
         literals: {
-          say: sayLiteral,
+          math: () => type() === 'number',
+          say: value => isMath(value) || isPath(value) ? sayMath(value, pathOf) : sayLiteral(value),
           read(text) {
             if (type() === 'string') return text
-            if (type() === 'boolean') return { true: true, false: false }[text.trim().toLowerCase()]
-            return text.trim() && Number.isFinite(Number(text)) ? Number(text) : undefined
+            return { true: true, false: false }[text.trim().toLowerCase()]
           },
           options: () => type() === 'boolean' ? ['true', 'false'] : []
         }
@@ -353,21 +359,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
         event.preventDefault()
         openList()
       }
-
-      const times = document.createElement('input')
-      times.type = 'number'
-      times.step = 'any'
-      numberField(times, () => now()[key].times, value => change(block => { block[key].times = value }))
-      const timesRow = field('Times', times)
-      function show() {
-        sync()
-        const value = now()[key]
-        times.disabled = timesRow.hidden = !isPath(value) || type() !== 'number'
-        if (isPath(value)) times.value = value.times
-      }
-      show()
-      fields.push(show)
-      return [field(name, input, more), timesRow]
+      fields.push(sync)
+      return field(name, input, more)
     }
   }
 
@@ -425,7 +418,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   const typedTests = { is: 'is', '=': 'is', '==': 'is', 'is not': 'not', '!=': 'not', '≠': 'not', '<': 'less', '>': 'more', '<=': 'most', '≤': 'most', '>=': 'least', '≥': 'least' }
 
   const sayLiteral = String
-  const typeRead = value => isPath(value) ? typeOfPath(value) || 'number' : typeof value
+  const typeRead = value => isPath(value) ? typeOfPath(value) || 'number' : isMath(value) ? 'number' : typeof value
 
   function field(name, control, ...more) {
     const row = element('label', '')
@@ -478,23 +471,52 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     }
   }
 
-  // An open block takes more room than a folded one. What is beside or under it moves over on screen, and back when it folds.
-  // Only the screen does: the places the author chose stay as they are.
+  // Nothing covers anything else. Only the screen moves things over: the places the author chose stay as they are, until something
+  // is moved there. Then what is on screen becomes what is kept.
+  const idOf = item => item.id || 'step'
+  const gap = 2 * logicCell // Enough to see a line between two blocks.
+  const toGrid = value => toStep(value, logicCell)
+  const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: nodes.get(block.id).folded, height: heightOf(block) })
+  function boxRect(box) {
+    const { x, y } = spots.get(idOf(box)) || box
+    if (box === step) return { id: 'step', x, y, width: stepParts.node.offsetWidth, height: stepParts.node.offsetHeight }
+    const [width, height] = bodySize(box, true)
+    return { id: box.id, x, y, width, height: height + row }
+  }
+  function findSpots() {
+    spots = new Map()
+    for (const box of shown) for (const [id, spot] of pushAside(box.blocks.map(blockRect), gap, toGrid)) spots.set(id, spot)
+    for (const [id, spot] of pushApart([step, ...shown].map(boxRect), logicCell, gap, toGrid)) spots.set(id, spot)
+  }
+  // Keeps what is on screen, in a copy: the blocks of one box, or the boxes and the Step.
+  function keepSpots(logic, step, boxId) {
+    for (const item of boxId ? findIn(logic, boxId).blocks : [step, ...logic]) Object.assign(item, spots.get(idOf(item)))
+  }
+
+  // An open block takes more room than a folded one. What is beside or under it moves over too, and back when it folds.
   const over = (value, [start, more]) => value >= start ? value + more : value
   const back = (value, [start, more]) => value >= start ? Math.max(start, value - more) : value
-  function blockAt({ x, y }, box) {
+  function blockAt({ id }, box) {
+    if (held?.id === id) return held
+    const { x, y } = spots.get(id)
     return room?.box === box.id ? { x: over(x, room.x), y: over(y, room.y) } : { x, y }
   }
-  function boxAt({ x, y }) {
+  function boxAt(item) {
+    if (held?.id === idOf(item)) return held
+    const { x, y } = spots.get(idOf(item))
     return room ? { x: over(x, room.boxX), y: over(y, room.boxY) } : { x, y }
   }
   function bodySize(box, folded) {
     let [width, height] = [3 * widthStep, 2 * row]
     for (const block of box.blocks) {
-      const { x, y } = folded ? block : blockAt(block, box)
+      const { x, y } = folded ? spots.get(block.id) : blockAt(block, box)
       const entry = nodes.get(block.id)
       width = Math.max(width, x + (folded ? entry.folded : entry.node.offsetWidth) + edge)
       height = Math.max(height, y + (folded ? heightOf(block) : entry.node.offsetHeight) + edge)
+      if (folded || held?.id !== block.id) continue
+      // Where it would land is inside too.
+      width = Math.max(width, spots.get(block.id).x + entry.folded + edge)
+      height = Math.max(height, spots.get(block.id).y + heightOf(block) + edge)
     }
     return [toStep(width, logicCell), toStep(height, logicCell)]
   }
@@ -503,11 +525,12 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const { item, box, node, folded } = nodes.get(picked) || {}
     if (!item || item === box || moving) return
     const [width, height] = bodySize(box, true)
+    const [at, corner] = [spots.get(item.id), spots.get(box.id)]
     const none = [Infinity, 0]
-    room = { box: box.id, x: [item.x + folded, node.offsetWidth - folded], y: [item.y + heightOf(item), node.offsetHeight - heightOf(item)], boxX: none, boxY: none }
+    room = { box: box.id, x: [at.x + folded, node.offsetWidth - folded], y: [at.y + heightOf(item), node.offsetHeight - heightOf(item)], boxX: none, boxY: none }
     const [openWidth, openHeight] = bodySize(box)
-    room.boxX = [box.x + width, openWidth - width]
-    room.boxY = [box.y + row + height, openHeight - height]
+    room.boxX = [corner.x + width, openWidth - width]
+    room.boxY = [corner.y + row + height, openHeight - height]
   }
   // The place to keep for something put there on screen.
   const keptInBox = ([x, y], box) => room?.box === box.id ? [back(x, room.x), back(y, room.y)] : [x, y]
@@ -520,6 +543,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const dots = logicCell * (view.zoom < .6 ? 4 : 1) * view.zoom
     root.style.backgroundSize = `${dots}px ${dots}px`
     root.style.backgroundPosition = `${view.x - dots / 2}px ${view.y - dots / 2}px`
+    findSpots()
     makeRoom()
     const stepAt = boxAt(step)
     stepParts.node.style.transform = `translate(${stepAt.x}px, ${stepAt.y}px)`
@@ -581,6 +605,8 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
         const { node } = nodes.get(id)
         const exits = lit?.get(id)
         node.classList.toggle('ran', !!exits)
+        node.classList.toggle('wrong', !!wrong?.has(id))
+        node.title = wrong?.get(id) || ''
         for (const part of node.querySelectorAll('[data-exit]')) part.classList.toggle('ran', !!exits?.includes(part.dataset.exit))
       }
       for (const line of grips.children) line.classList.toggle('ran', !!lit?.get(Number(line.dataset.from))?.includes(line.dataset.exit))
@@ -631,16 +657,17 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   // Moves the space only when the box, or the Step, isn't all in sight.
   const bringBox = id => bring(nodes.get(id))
   function bring({ item, node }) {
+    const at = boxAt(item)
     const sides = [['x', node.offsetWidth, root.clientWidth], ['y', node.offsetHeight, root.clientHeight]]
     for (const [axis, size, room] of sides) {
-      const start = view[axis] + item[axis] * view.zoom
+      const start = view[axis] + at[axis] * view.zoom
       if (start >= 0 && start + size * view.zoom <= room) continue
-      view[axis] = Math.max(16, (room - size * view.zoom) / 2) - item[axis] * view.zoom
+      view[axis] = Math.max(16, (room - size * view.zoom) / 2) - at[axis] * view.zoom
     }
     place()
   }
 
-  const bottomOf = box => box.y + row + bodySize(box, true)[1]
+  const bottomOf = box => spots.get(box.id).y + row + bodySize(box, true)[1]
 
   // Making and deleting
 
@@ -658,6 +685,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     pickedLine = null
     tellPicked(null, scene)
     edit(logic => {
+      keepSpots(logic, null, boxId)
       const box = findIn(logic, boxId)
       const block = { id, kind, x: Math.max(edge, x), y: Math.max(edge, y), next: [], ...structuredClone(blockKinds[kind].start) }
       box.blocks.push(block)
@@ -703,6 +731,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     picked = id
     pickedLine = null
     edit((logic, step) => {
+      keepSpots(logic, step)
       logic.push({ id, name, ...at || { x, y: onLogicGrid(bottoms.length ? Math.max(...bottoms) + row : step.y) }, blocks: [] })
       step.boxes.push(id)
     })
@@ -807,7 +836,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     if (!event.button && target.closest('.logic-step')) {
       pressedOn = true
       const id = Number(target.closest('.logic-row')?.dataset.box)
-      return id ? moveRow(event, id) : moveStep(event)
+      return id ? moveRow(event, id) : moveItem(event, 'step')
     }
     const port = event.button ? null : target.closest('.logic-port')
     const block = event.button ? null : target.closest('.logic-block')
@@ -862,23 +891,48 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   function showCopy() {
     shown = structuredClone(shown)
     step = structuredClone(step)
+    keepSpots(shown, step)
+    for (const box of shown) keepSpots(shown, null, box.id)
     for (const box of shown) for (const item of [box, ...box.blocks]) Object.assign(nodes.get(item.id), { item, box })
   }
 
-  function moveStep(event) {
+  // Follows the pointer, with an outline where it would land. That is somewhere else only when it is over another one.
+  function moveItem(event, id) {
+    const isStep = id === 'step'
+    const { box } = nodes.get(id) || {}
+    const inBox = !!box && box.id !== id
+    const start = isStep ? boxAt(step) : inBox ? blockAt(nodes.get(id).item, box) : boxAt(box)
     showCopy()
-    const start = boxAt(step)
+    const item = isStep ? step : nodes.get(id).item
+    const least = inBox ? edge : -Infinity
+    const landing = element('div', '')
+    landing.className = 'logic-landing'
     drag(event, at => {
       moving = true
-      step.x = snapped(start.x + (at.clientX - event.clientX) / view.zoom, at)
-      step.y = snapped(start.y + (at.clientY - event.clientY) / view.zoom, at)
+      const [x, y] = [['x', at.clientX - event.clientX], ['y', at.clientY - event.clientY]].map(([axis, moved]) => Math.max(least, snapped(start[axis] + moved / view.zoom, at)))
+      held = { id, x, y }
+      const rects = inBox ? nodes.get(id).box.blocks.map(blockRect) : [step, ...shown].map(boxRect)
+      const own = rects.find(rect => rect.id === id)
+      const others = rects.filter(rect => rect.id !== id)
+      const spot = freePlace({ ...own, x, y }, others, inBox ? { gapX: gap, room: logicCell, least } : { gapX: logicCell, gapY: logicCell, room: gap, least })
+      Object.assign(item, spot)
+      if (!landing.isConnected) (inBox ? nodes.get(box.id).body : space).append(landing)
+      landing.hidden = spot.x === x && spot.y === y
+      Object.assign(landing.style, { transform: `translate(${spot.x}px, ${spot.y}px)`, width: `${own.width}px`, height: `${own.height}px` })
     }, (moved, done) => {
       moving = false
-      if (moved) picked = null // Folds what was open, so nothing moves over where this was put.
-      const { x, y } = step
-      if (moved && done) edit((logic, step) => Object.assign(step, { x, y }))
+      held = null
+      landing.remove()
+      if (moved && picked !== id) picked = null // Folds what was open, so nothing moves over where this was put.
+      const { x, y } = item
+      if (moved && done) {
+        edit((logic, step) => {
+          keepSpots(logic, step, inBox ? box.id : null)
+          Object.assign(isStep ? step : findIn(logic, id), { x, y })
+        })
+      }
       build()
-      if (!moved) pick(null)
+      if (!moved && (done || isStep)) pick(isStep ? null : id)
     })
   }
 
@@ -901,25 +955,6 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   function goTo(id) {
     pick(id)
     bringBox(id)
-  }
-
-  function moveItem(event, id) {
-    showCopy()
-    const { item, box } = nodes.get(id)
-    const least = item === box ? -Infinity : edge
-    const start = item === box ? boxAt(item) : blockAt(item, box)
-    drag(event, at => {
-      moving = true
-      item.x = Math.max(least, snapped(start.x + (at.clientX - event.clientX) / view.zoom, at))
-      item.y = Math.max(least, snapped(start.y + (at.clientY - event.clientY) / view.zoom, at))
-    }, (moved, done) => {
-      moving = false
-      if (moved && picked !== id) picked = null // Folds what was open, so nothing moves over where this was put.
-      const { x, y } = item
-      if (moved && done) edit(logic => Object.assign(findIn(logic, id), { x, y }))
-      build()
-      if (!moved && done) pick(id)
-    })
   }
 
   // The block whose circle a pulled line jumps to: the nearest that can take it, in pixels of the screen at any zoom.
@@ -1023,10 +1058,11 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   document.fonts.ready.then(() => { if (fitted && !dragging) { measure(); place() } })
 
   // Called often, so it only builds again when something it shows is different.
-  function refresh(ran) {
+  function refresh(ran, failed) {
     if (!dragging && (shown !== project.logic || step !== scene.step || known !== names())) build()
-    const same = String(lit && [...lit]) === String(ran && [...ran])
+    const same = String(lit && [...lit]) === String(ran && [...ran]) && String(wrong && [...wrong]) === String(failed && [...failed])
     lit = ran
+    wrong = failed
     if (!same && !dragging) showRan()
   }
 

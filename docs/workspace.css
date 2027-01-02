@@ -187,6 +187,7 @@
   cursor: pointer;
 }
 .scene-home { position: absolute; top: 118px; right: 50px; width: 24px; height: 24px; justify-content: center; color: var(--muted); }
+.scene.games :is(.scene-home, .scene-axes) { display: none; }
 .scene-home svg { width: 16px; height: 16px; }
 @media(pointer: coarse) { .scene-home { right: 42px; width: 40px; height: 40px; } }
 .log { height: 100%; overflow: auto; }
@@ -359,17 +360,20 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-row.last { padding-left: 30px; color: #737c87; }
 .logic-body { position: relative; }
 .logic-block { position: absolute; top: 0; left: 0; width: max-content; outline: 1px solid #3a424d; outline-offset: -1px; background: var(--panel); cursor: grab; }
+.logic-landing { position: absolute; top: 0; left: 0; z-index: 3; outline: 1px dashed var(--mint); outline-offset: -1px; pointer-events: none; }
 .logic-block.picked { z-index: 2; outline-color: var(--mint); }
 .logic-block.picked .logic-line span { visibility: hidden; }
 .logic-row.ran { color: var(--mint); }
 .logic-body g path.ran { stroke: var(--mint); stroke-width: 2; }
 .logic-line em.ran { color: var(--mint); }
 .logic-block.ran { outline-color: var(--mint); background: #19322c; }
+.logic-block.wrong { outline-color: #ff7b72; background: #2d1c1e; }
 .logic-line, .logic-line span { display: flex; gap: 7px; }
 .logic-line { height: 24px; padding: 3px 12px 3px 8px; white-space: nowrap; }
 .logic-line i { min-width: 8px; color: #737c87; font-size: 10px; font-style: normal; }
 .logic-line em { margin-left: auto; padding-left: 5px; color: var(--muted); font-size: 10px; font-style: normal; line-height: 18px; }
 .logic-line b { font-weight: 500; color: var(--mint); }
+.logic-line .logic-math { color: var(--ink); font: inherit; white-space: pre; }
 .logic-line .gone { color: #ff7b72; }
 /* The circle's center is on the block's side, halfway up its first row. A line ends at its edge, and fills it. */
 .logic-port { position: absolute; z-index: 1; top: 4px; width: 16px; height: 16px; cursor: crosshair; }

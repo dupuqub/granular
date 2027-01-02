@@ -6,7 +6,7 @@
 // box    { id, name, x, y, blocks }
 // block  { id, kind, x, y, next, and its own values }. next lists the blocks its lines lead to. If has two exits: next is for
 //        true, and nextFalse for false.
-// amount, value: what a block reads. A number, a boolean, a string, or a target with times, which multiplies a number.
+// amount, value: what a block reads. A number, a boolean, a string, a target, or a calculation with them, which is a list. See math.js.
 // target { main, value } or { actor, value }: every Actor made from a main one, or one placed Actor by its ID, and the name of
 //        one of its numbers, such as position.x. A block changes it, or asks about it.
 // picked { main: Actors }: what an If before a block left of each main Actor. One that isn't in it means all of them.
@@ -37,7 +37,10 @@ const blockKinds = {
   add: {
     name: 'Add', start: { amount: 0, target: null },
     run({ amount, target }, world, picked) {
-      if (target) world.change(target, picked, (now, actor) => typeof now === 'number' ? now + world.read(amount, actor) : now)
+      if (target) world.change(target, picked, (now, actor) => {
+        const more = world.read(amount, actor)
+        return typeof now === 'number' && typeof more === 'number' ? now + more : now
+      })
       return { next: picked }
     }
   },
@@ -91,12 +94,13 @@ function logicOrder(box) {
   return order
 }
 
-// One step of the game. World has the keys that are held, and changes values. Returns the blocks that ran, by ID,
+// One step of the game. World has the keys that are held, changes values, and is told in at which block runs. Returns the blocks that ran, by ID,
 // with the exits they went on through.
 function runLogicStep(boxes, world) {
   const ran = new Map()
   for (const box of boxes) {
     const run = (block, picked) => {
+      world.at = block.id
       const left = blockKinds[block.kind].run(block, world, picked)
       if (!left) return
       const exits = exitsOf(block).filter(exit => left[exit])
@@ -138,7 +142,7 @@ function unusedBoxName(start) {
 }
 const nextLogicId = logic => Math.max(0, ...logic.flatMap(box => [box.id, ...box.blocks.map(block => block.id)])) + 1
 
-const isPath = value => !!value && typeof value === 'object'
+const isPath = value => !!value && typeof value === 'object' && !isMath(value)
 
 // The values of an Actor that logic can reach, all of them or those of one type.
 function reachable(actor, type) {
@@ -151,6 +155,11 @@ const isOf = (actor, id) => actor.main === id
 // The Actors a path means, among some.
 function meantBy({ main, actor: placedId }, actors) {
   return actors.filter(actor => main ? isOf(actor, main) : actor.placedId === placedId)
+}
+// Why a path can't be read for a block that changes me.
+function whyUnread(path, me, actors) {
+  const count = meantBy(path, actors).length
+  return count > 1 && !(path.main && me && isOf(me, path.main)) ? `${pathOf(path)} means ${count} Actors.` : `There is no ${pathOf(path)} here.`
 }
 // Whose value a block reads while it changes an Actor. A path to the same kind of thing means that Actor's own.
 // Any other has to mean exactly one, because nothing says which of several it would be.
@@ -170,8 +179,8 @@ function typeOfPath(path) {
 function renameInLogic(boxes, mainId, from, to) {
   const next = structuredClone(boxes)
   for (const block of next.flatMap(box => box.blocks)) {
-    for (const path of [block.target, block.amount, block.value]) {
-      if (isPath(path) && path.value === from && mainIdOf(path) === mainId) path.value = to
+    for (const path of [block.target, block.amount, block.value].flatMap(pathsIn)) {
+      if (path.value === from && mainIdOf(path) === mainId) path.value = to
     }
   }
   return next
@@ -301,13 +310,21 @@ function checkLogic(logic, path, { checkKeys, checkName, checkId }) {
       if (exitsOf(block).some(exit => !Array.isArray(block[exit]))) fail('needs an array for next in each block, and for nextFalse in each If.')
       if ('test' in start && !Object.hasOwn(tests, block.test)) fail(`has the test "${block.test}", which Granular doesn't know.`)
       if ('key' in start && block.key !== null && (typeof block.key !== 'string' || !/^\w+$/.test(block.key))) fail('needs the name of a key, such as KeyD.')
-      if ('amount' in start && !isPath(block.amount) && !Number.isFinite(block.amount)) fail('needs a number or a path for each amount.')
-      if ('value' in start && !isPath(block.value) && (!Object.hasOwn(freshValues, typeof block.value) || block.value !== block.value)) fail('needs something for each value.')
-      for (const target of [block.target, block.amount, block.value].filter(isPath)) {
-        if (target !== block.target) {
-          if (!Number.isFinite(target.times)) fail('needs a number for times in each path that a block reads.')
-        } else if (target.times !== undefined) fail('has times in a target.')
-        checkKeys(target, ['main', 'actor', 'value', 'times'], `A target in ${path}`)
+      for (const key of ['amount', 'value']) {
+        const old = key in start && isPath(block[key]) && block[key].times // Until v0.0.96 a path had a number to multiply it.
+        if (old === undefined || old === false) continue
+        if (!Number.isFinite(old)) fail('needs a number for times.')
+        const { times, ...path } = block[key]
+        block[key] = times === 1 ? path : [path, '*', ...times < 0 ? ['-'] : [], Math.abs(times)]
+      }
+      for (const math of [block.amount, block.value].filter(isMath)) {
+        if (math.some(part => !Number.isFinite(part) && !isPath(part) && !(part && mathSigns.includes(part)))) fail('has something in a calculation that Granular doesn\'t know.')
+        mathTree(math)
+      }
+      if ('amount' in start && !isPath(block.amount) && !isMath(block.amount) && !Number.isFinite(block.amount)) fail('needs a number, a path or a calculation for each amount.')
+      if ('value' in start && !isPath(block.value) && !isMath(block.value) && (!Object.hasOwn(freshValues, typeof block.value) || block.value !== block.value)) fail('needs something for each value.')
+      for (const target of [block.target, block.amount, block.value].flatMap(pathsIn)) {
+        checkKeys(target, ['main', 'actor', 'value'], `A target in ${path}`)
         if (Object.hasOwn(target, 'main') === Object.hasOwn(target, 'actor')) fail('needs either main or actor in each target.')
         if (Object.hasOwn(target, 'actor')) checkId(target.actor, `actor of a target in ${path}`)
         else if (!target.main || typeof target.main !== 'string') fail('needs the name of a main Actor\'s file in main.')

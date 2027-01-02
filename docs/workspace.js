@@ -482,7 +482,7 @@ function refreshStage() {
   const game = playing?.scene === sceneOf(active) ? playing : null
   const camera = active.actors ? seenCamera(active) : null
   view.refresh(game ? null : pointedAt || selected, game?.actors, !!pointedAt, camera)
-  if (logicOpen || active.logicOf) logic?.refresh(game?.ran)
+  if (logicOpen || active.logicOf) logic?.refresh(game?.ran, game?.wrong)
   if (game) {
     showLive?.()
     stepNumber.textContent = game.step
@@ -1412,7 +1412,7 @@ function showDimensions() {
   const asGame = !!active && !!pieces.get(active).asGame
   showGridsFor(asGame ? null : depth)
   if (!active?.actors) eyes.hidden = true
-  dimensions.hidden = depth === null
+  dimensions.hidden = depth === null || asGame && !!playing
   if (dimensions.hidden) return
   for (const button of dimensions.children) {
     button.setAttribute('aria-pressed', !asGame && Number(button.dataset.depth) === depth)

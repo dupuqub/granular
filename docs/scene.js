@@ -155,6 +155,8 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   // Through a camera the picture is what the game would show, without the editor's signs and grid.
   const showsSigns = () => !inGame && !through
+  // While a game shows through its camera, the pointer, the wheel and the keys are the game's. Nothing here moves the view.
+  const isGames = () => inGame && !!through
   const isThrough = placement => !!through && placement?.actor === through.actor
   const aspect = () => (canvas.clientWidth || 1) / (canvas.clientHeight || 1)
   const seenView = () => through ? cameraView(through, aspect(), placements) : view
@@ -222,7 +224,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function showAll() {
-    if (drag || pinch) return
+    if (isGames() || drag || pinch) return
     leaveCamera()
     const direction = { depth: targetDepth, yaw: glide?.yaw ?? view.yaw, pitch: glide?.pitch ?? view.pitch }
     travel = { ...fitView(direction, canvas.clientWidth / canvas.clientHeight, placements), steps: 32 }
@@ -233,7 +235,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   // Back to how a scene opens, without leaving 2D or 3D. In 2D the saved 3D angle stays.
   function resetView() {
-    if (drag || pinch) return
+    if (isGames() || drag || pinch) return
     leaveCamera()
     if (targetDepth) {
       glide = { yaw: view.yaw + wrap(defaultTilt.yaw - view.yaw), pitch: defaultTilt.pitch }
@@ -257,6 +259,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function setDepth(depth) {
+    if (isGames()) return
     leaveCamera()
     glide = null
     if (depth && facing(directions.front)) {
@@ -380,6 +383,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   function startDrag(event) {
     if (!frame) return
+    if (isGames()) return canvas.focus({ preventScroll: true })
     if (event.pointerType === 'touch') {
       touches.set(event.pointerId, pointerPosition(event))
       if (touches.size === 2) return startPinch()
@@ -457,7 +461,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   function movePointer(event) {
-    if (!frame) return
+    if (!frame || isGames()) return
     const point = pointerPosition(event)
     if (touches.has(event.pointerId)) touches.set(event.pointerId, point)
     if (pinch) {
@@ -524,7 +528,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   // Browsers send wheel steps in pixels, lines or pages. A pinch on a trackpad arrives with ctrlKey.
   function wheel(event) {
     event.preventDefault()
-    if (!frame || drag || pinch) return
+    if (!frame || isGames() || drag || pinch) return
     leaveCamera()
     const pixels = event.deltaY * [1, 33, 400][event.deltaMode]
     const amount = Math.max(-240, Math.min(240, pixels)) * (event.ctrlKey ? .01 : .0016)
@@ -555,6 +559,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   }
 
   canvas.onkeydown = event => {
+    if (isGames()) return
     if (event.key === 'Control' && !event.repeat && drag?.handle && drag.moved) return moveDrag(drag.last, event)
     if (event.key === 'Escape' && drag) {
       event.preventDefault()
@@ -582,11 +587,16 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
   // An Actor that is only pointed at has no arrows.
   // Camera is the Actor to look through, if any. It may be one that the editor hides.
   function refresh(selected, game = null, onlyPointed = false, camera = null) {
-    if (game && drag?.handle) cancelDrag()
+    if (game && drag && (drag.handle || camera)) cancelDrag()
     inGame = !!game
     pointing = onlyPointed
     placements = (game || scene.actors.filter(actor => !actor.hidden)).map(actor => ({ ...placementFrom(actor), actor }))
     through = camera && { ...placementFrom(camera), actor: camera }
+    root.classList.toggle('games', isGames())
+    if (isGames()) {
+      pinch = null
+      canvas.style.cursor = ''
+    }
     outlined = placements.find(placement => placement.actor === selected) || null
     if (!drag) hot = null
     littleFor = ''

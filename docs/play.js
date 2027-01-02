@@ -2,7 +2,7 @@
 // The project says how many steps there are in a second. When the computer is late the game slows down, and never skips.
 // A picture shows one step, or as many as it takes when the project asks for more than 60.
 // Paused, it stays on a finished step, and goes on one step at a time.
-let playing = null // { scene, actors, step, ran, paused, and the work of pause and next }
+let playing = null // { scene, actors, step, ran, wrong, paused, and the work of pause and next }
 
 // Keys by where they are on the keyboard, such as KeyD. One that was pressed and let go between two steps still counts for one.
 const heldKeys = new Set()
@@ -15,14 +15,19 @@ function startGame(scene, shown) {
     return { placedId: actor.placedId, main: actor.main, file, shape, values: valuesOf(actor) }
   })
   let last = new Map() // What ran in the last step.
-  const game = playing = { scene, actors, step: 0, ran: last, paused: false, pause, next }
+  let lastWrong = new Map() // The blocks that couldn't do their work in it, and why.
+  const game = playing = { scene, actors, step: 0, ran: last, wrong: lastWrong, paused: false, pause, next }
   heldKeys.clear()
   tappedKeys.clear()
 
   function read(value, me) {
-    if (!isPath(value)) return value
-    const found = readFrom(value, me, actors)?.values[value.value]
-    return typeof found === 'number' ? found * value.times : found
+    const wrong = text => { lastWrong.set(world.at, text) }
+    function readPath(path) {
+      const found = readFrom(path, me, actors)?.values[path.value]
+      if (found === undefined) wrong(whyUnread(path, me, actors))
+      return found
+    }
+    return isMath(value) ? workOut(value, readPath, wrong) : isPath(value) ? readPath(value) : value
   }
   // The Actors a path means among those picked, if they have that value.
   function meant(path, picked) {
@@ -42,15 +47,18 @@ function startGame(scene, shown) {
     for (const [{ values }, result] of changes) if (typeof result === typeof values[key]) values[key] = result
   }
 
+  const world = { keys: null, change, read, meant }
   function takeStep() {
-    const keys = new Set([...heldKeys, ...tappedKeys])
+    world.keys = new Set([...heldKeys, ...tappedKeys])
     tappedKeys.clear()
-    last = runLogicStep(boxesOf(scene), { keys, change, read, meant })
+    lastWrong = new Map()
+    last = runLogicStep(boxesOf(scene), world)
     game.step += 1
   }
   function pause(paused) {
     game.paused = paused
     game.ran = last
+    game.wrong = lastWrong
     shown()
   }
   // Exactly one step, with the keys that are held now. In a game that runs, it stops on the step it is at.
@@ -71,16 +79,18 @@ function startGame(scene, shown) {
     const { stepsPerSecond } = project
     const most = Math.ceil(stepsPerSecond / 60)
     const ran = new Map()
+    const wrong = new Map()
     let count = 0
     while (count < most && now >= due - 2) { // Pictures are never exactly on time.
       due += 1000 / stepsPerSecond
       count += 1
       takeStep()
       for (const [id, exits] of last) ran.set(id, [...ran.get(id) || [], ...exits])
+      for (const [id, text] of lastWrong) wrong.set(id, text)
     }
     if (!count) return
     due = Math.max(due, now)
-    game.ran = ran
+    Object.assign(game, { ran, wrong })
     shown()
   }
   requestAnimationFrame(frame)
