@@ -101,14 +101,121 @@ function drawingOrder(placements, camera) {
   return ordered
 }
 
+function worldLighting(lighting, camera, placements) {
+  function radiance(source) {
+    const strength = source?.strength
+    if (!Number.isFinite(strength) || strength <= 0) return [0, 0, 0]
+    return toRgb(source.color).map(value => {
+      const linear = value < .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4
+      return linear * strength
+    })
+  }
+
+  function attenuation(light, point) {
+    if (light.kind === 'sun') return 1
+    const delta = point.map((value, i) => value - light.position[i])
+    const distance = Math.hypot(...delta)
+    let amount = 1 / Math.max(.0001, distance * distance)
+    if (light.range) amount *= Math.max(0, 1 - (distance / light.range) ** 4)
+    if (light.kind === 'spot' && distance > 0) {
+      const cosine = dot3(delta, light.direction) / distance
+      if (cosine < light.outer) return 0
+      if (light.inner > light.outer) {
+        const t = Math.min(1, (cosine - light.outer) / (light.inner - light.outer))
+        amount *= t * t * (3 - 2 * t)
+      }
+    }
+    return amount
+  }
+
+  // Reject lights that cannot reach even the bounding boxes of the lit surfaces.
+  function reaches(light, placement) {
+    if (light.kind === 'sun') return true
+    const { axes, corners } = placement
+    const { position, range } = light
+    if (range) {
+      let square = 0
+      for (const axis of axes) {
+        const a = dot3(axis, corners[0])
+        const b = dot3(axis, corners[7])
+        const p = dot3(axis, position)
+        const gap = Math.max(0, Math.min(a, b) - p, p - Math.max(a, b))
+        square += gap * gap
+      }
+      if (square >= range * range) return false
+    }
+    if (light.kind !== 'spot') return true
+
+    const a = corners[0]
+    const b = corners[7]
+    const x = (a[0] + b[0]) / 2 - position[0]
+    const y = (a[1] + b[1]) / 2 - position[1]
+    const z = (a[2] + b[2]) / 2 - position[2]
+    const radius = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2
+    const d = light.direction
+    const along = x * d[0] + y * d[1] + z * d[2]
+    const across = Math.sqrt(Math.max(0, x * x + y * y + z * z - along * along))
+    return along >= -radius && across * light.outer - along * Math.sin(light.halfAngle) <= radius
+  }
+
+  const receivers = placements.filter(({ shape }) =>
+    shape.parts.some(part => !shape.materials[part.material].unlit))
+  const ambient = radiance(lighting.ambient)
+  const lights = []
+  if (!receivers.length) return { ambient, lights, receivers }
+
+  for (const source of lighting.lights || []) {
+    const { kind } = source
+    if (kind !== 'sun' && kind !== 'point' && kind !== 'spot') continue
+    const color = radiance(source)
+    const brightness = Math.max(...color)
+    if (!(brightness > 0)) continue
+
+    let direction = [0, 0, 0]
+    if (kind !== 'point') {
+      const length = Math.hypot(...source.direction)
+      if (!length || !Number.isFinite(length)) continue
+      direction = source.direction.map(value => value / length)
+    }
+
+    const light = {
+      kind, direction, color,
+      position: kind === 'sun' ? [0, 0, 0] : source.position,
+      range: source.range > 0 && Number.isFinite(source.range) ? source.range : 0,
+      outer: 0, inner: 0,
+      shadows: !!source.shadows,
+      layer: -1
+    }
+
+    if (kind === 'spot') {
+      const angle = Math.min(180, source.angle ?? 45)
+      if (!(angle > 0)) continue
+      const softness = Math.max(0, Math.min(1, source.softness ?? .2))
+      light.halfAngle = angle * Math.PI / 360
+      light.outer = Math.cos(light.halfAngle)
+      light.inner = Math.cos(light.halfAngle * (1 - softness))
+    }
+
+    if (!receivers.some(placement => reaches(light, placement))) continue
+    light.importance = brightness * attenuation(light, camera.look)
+    lights.push(light)
+  }
+
+  // Above 16 lights the strongest at the middle of the view win. Shadows use the same order.
+  lights.sort((a, b) => b.importance - a.importance)
+  lights.length = Math.min(lights.length, 16)
+  return { ambient, lights, receivers }
+}
+
 function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: true })
   if (!gl) return null
-  const drawing = createMaterialDrawing(gl)
-  const { program, uniforms: { model, turn } } = drawing
-  const attributes = ['position', 'normal', 'tangent', 'vertexColor', 'uv0', 'uv1']
+  const studio = createMaterialDrawing(gl)
+  let drawing = studio
+  let world = null
+  let drawShadows = null
   const [position, normal, tangent, vertexColor, uv0, uv1] =
-    attributes.map(name => gl.getAttribLocation(program, name))
+    materialAttributes.map(name => gl.getAttribLocation(studio.program, name))
   const buffers = new WeakMap()
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -211,6 +318,7 @@ function createRenderer(canvas) {
 
   function drawParts(placement, camera, transparent, { wireframe, lit }) {
     const { shape, matrix } = placement
+    const { model, turn } = drawing.uniforms
     gl.uniformMatrix4fv(model, false, matrix)
     gl.uniformMatrix3fv(turn, false, normalMatrix(placement))
     const side = edgeOn(placement, camera)
@@ -242,7 +350,7 @@ function createRenderer(canvas) {
     gl.bindVertexArray(box.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, box.buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(placement.corners.flat()), gl.DYNAMIC_DRAW)
-    gl.uniformMatrix4fv(model, false, identity)
+    gl.uniformMatrix4fv(drawing.uniforms.model, false, identity)
     drawing.line(tint)
     gl.drawElements(gl.LINES, 24, gl.UNSIGNED_INT, 0)
   }
@@ -285,8 +393,19 @@ function createRenderer(canvas) {
     const { width, height } = fitCanvas(options.bounds)
     const camera = createCamera(view, width, height)
     const matrix = depthMatrix(placements, camera)
-    drawing.begin(camera, matrix, lightFrom(camera))
     defaults()
+
+    if (options.lighting) {
+      world ||= createMaterialDrawing(gl, true)
+      drawShadows ||= createShadowDrawing(gl, partBuffers)
+      const lighting = worldLighting(options.lighting, camera, placements)
+      const shadows = drawShadows(placements, camera, lighting)
+      drawing = world
+      drawing.begin(camera, matrix, lighting, shadows)
+    } else {
+      drawing = studio
+      drawing.begin(camera, matrix, lightFrom(camera))
+    }
 
     const { grids = [], gridsOnTop = false } = options
     function showGrids() {
@@ -338,7 +457,7 @@ function createRenderer(canvas) {
       2 / width, 0, 0, 0, 0, -2 / height, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1
     ]), canvas.width / width)
     gl.enable(gl.DEPTH_TEST)
-    gl.useProgram(program)
+    gl.useProgram(studio.program)
   }
   draw.textWidth = (text, size) => flatDrawing().widthOf(text, size)
   return draw

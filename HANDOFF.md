@@ -169,6 +169,10 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 ## Provisional choices in the code
 
 - Assets and an open main Actor have one white light, above the viewer's left shoulder. It turns with the view, so what you look at is always lit. There are no shadows. Metal reflects a soft imaginary studio, computed in material.js, that turns with the view too. Colors look a little darker than the file's where a face turns away from it.
+- render.js can already draw lights and shadows, but nothing in the workspace uses them yet. `draw` takes `lighting: { ambient: { color, strength }, lights }`, where each light has a `kind` (sun, point or spot), `color`, `strength`, `shadows`, and what its kind needs of `position`, `direction`, `range`, `angle` and `softness`. Without `lighting`, pictures are the same as before.
+- A sun of strength 1 makes a white surface that faces it pure white. A point or a spot does that at 1 meter, and fades with the square of the distance.
+- A picture uses at most 16 lights, and its shadows have 8 places: a sun or a spot takes one and a point takes six. The strongest lights in the middle of the view go first, and the others light without a shadow.
+- In 3D, a sun's shadows end four picture heights behind what the camera looks at. See-through materials cast no shadow.
 - Scenes have no lights yet, so every material there shows its plain color. Nothing is drawn that isn't in the file, so faces of one color blend together. Only a plane seen exactly edge-on gets a line, in its own color, because it would vanish.
 - Rotation turns around z first, then x, then y. Arrows follow the world's axes, and squares follow the Actor's own. A square stays hidden while the arrow nearest to it points at or away from the viewer and shows as a dot.
 - Primitives are made by Granular and can't be edited yet, color and number of sides included. Giving an Actor another model keeps the values both have, and the others start over. Ctrl Z brings them back.
@@ -224,7 +228,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 | [camera.js](docs/camera.js) | Camera arithmetic, shared by drawing and by the pointer |
 | [images.js](docs/images.js) | Decodes a shape's images, for every renderer that shares it |
 | [material.js](docs/material.js) | How a surface looks: the shader, its textures and its light. Knows nothing about projects or files |
-| [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials and a camera. Knows nothing about projects or contact |
+| [shadows.js](docs/shadows.js) | Shadow maps for the lights given to render.js |
+| [render.js](docs/render.js) | WebGL 2 drawing. Receives plain shapes, materials, lights and a camera. Knows nothing about projects or contact |
 | [grid.js](docs/grid.js) | Draws endless grids, in a shader. Knows nothing about settings |
 | [grid-menu.js](docs/grid-menu.js) | The grid's settings, its button and its menu, and which grids a view gets |
 | [axes.js](docs/axes.js) | The axes in the corner that show direction, and the color of each axis |

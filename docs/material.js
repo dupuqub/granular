@@ -1,4 +1,7 @@
-// Draws plain materials with WebGL 2. It knows their colors, surface properties, pictures and the camera.
+// Draws materials with WebGL 2. It knows their surface properties, pictures, lights and the camera.
+const materialAttributes = ['position', 'normal', 'tangent', 'vertexColor', 'uv0', 'uv1']
+const materialShadowUnit = 5
+
 const materialVertex = `#version 300 es
   in vec3 position;
   in vec3 normal;
@@ -66,6 +69,20 @@ const materialFragment = `#version 300 es
   uniform mat3 uvMatrix[5];
   uniform int maps;
   uniform int secondSet;
+
+  #ifdef WORLD_LIGHTS
+  precision highp sampler2DArrayShadow;
+  uniform vec3 ambient;
+  uniform int lightCount;
+  uniform vec4 lightOrigin[16];
+  uniform vec4 lightBeam[16];
+  uniform vec4 lightColor[16];
+  uniform vec2 lightCone[16];
+  uniform sampler2DArrayShadow shadowMap;
+  uniform mat4 shadowMatrix[8];
+  uniform float shadowStep[8];
+  uniform float shadowPixel;
+  #endif
 
   out vec4 pixel;
 
@@ -161,6 +178,86 @@ const materialFragment = `#version 300 es
     return vec2(-1.04, 1.04) * a + r.zw;
   }
 
+  #ifdef WORLD_LIGHTS
+  float layerVisibility(int layer, vec3 offset) {
+    mat4 projection = shadowMatrix[layer];
+    vec4 clip = projection * vec4(world, 1.0);
+    if (clip.w <= 0.0) return 1.0;
+
+    // Perspective texels grow in world units with distance from the light.
+    clip += projection * vec4(offset * (shadowStep[layer] * clip.w), 0.0);
+    if (clip.w <= 0.0) return 1.0;
+    vec3 p = clip.xyz / clip.w * .5 + .5;
+    if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
+
+    float sum = 0.0;
+    for (int y = -1; y <= 1; ++y) {
+      for (int x = -1; x <= 1; ++x) {
+        vec2 uv = p.xy + vec2(float(x), float(y)) * shadowPixel * .8;
+        float weight = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
+        sum += weight * textureGrad(shadowMap, vec4(uv, float(layer), p.z), vec2(0.0), vec2(0.0));
+      }
+    }
+    return sum / 16.0;
+  }
+
+  float shadowVisibility(int layer, bool pointLight, vec3 l, vec3 n) {
+    vec3 surface = unitOr(facing, n);
+    float cosine = dot(surface, l);
+    if (cosine < 0.0) surface = -surface;
+    vec3 offset = surface * (.85 * sqrt(max(0.0, 1.0 - cosine * cosine)));
+    if (!pointLight) return layerVisibility(layer, offset);
+
+    // Blend only in the narrow overlap between faces, including at cube corners.
+    vec3 ray = -l;
+    vec3 size = abs(ray);
+    float largest = max(size.x, max(size.y, size.z));
+    vec3 weights = smoothstep(vec3(1.0 - 4.0 * shadowPixel), vec3(1.0), size / largest);
+    float sum = 0.0;
+    if (weights.x > 0.0) sum += weights.x * layerVisibility(layer + (ray.x > 0.0 ? 0 : 1), offset);
+    if (weights.y > 0.0) sum += weights.y * layerVisibility(layer + (ray.y > 0.0 ? 2 : 3), offset);
+    if (weights.z > 0.0) sum += weights.z * layerVisibility(layer + (ray.z > 0.0 ? 4 : 5), offset);
+    return sum / (weights.x + weights.y + weights.z);
+  }
+
+  vec3 worldDirect(vec3 n, vec3 v, vec3 diffuse, vec3 f0, float rough, vec3 regain) {
+    vec3 direct = vec3(0.0);
+    for (int i = 0; i < 16; ++i) {
+      if (i >= lightCount) break;
+      vec4 origin = lightOrigin[i];
+      vec4 beam = lightBeam[i];
+      vec4 power = lightColor[i];
+      vec3 l = -beam.xyz;
+      float amount = 1.0;
+
+      if (origin.w > 0.0) {
+        vec3 delta = origin.xyz - world;
+        float square = dot(delta, delta);
+        if (square <= 1e-30) continue;
+        float distance = sqrt(square);
+        l = delta / distance;
+        amount = 1.0 / max(square, .0001);
+        if (beam.w > 0.0) {
+          if (distance >= beam.w) continue;
+          float ratio = distance / beam.w;
+          amount *= 1.0 - ratio * ratio * ratio * ratio;
+        }
+        if (origin.w == 2.0) {
+          float cosine = dot(-l, beam.xyz);
+          vec2 cone = lightCone[i];
+          if (cosine < cone.x) continue;
+          if (cone.y > cone.x) amount *= smoothstep(cone.x, cone.y, cosine);
+        }
+      }
+
+      if (dot(n, l) <= 0.0 || amount <= 0.0) continue;
+      if (power.w >= 0.0) amount *= shadowVisibility(int(power.w), origin.w == 1.0, l, n);
+      direct += reflectedLight(n, v, l, power.rgb * amount, diffuse, f0, rough, regain);
+    }
+    return direct;
+  }
+  #endif
+
   vec3 shade(vec3 base, vec3 n, float metal, float rough, float ao) {
     vec3 v = unitOr(viewer.xyz - world * viewer.w, studio[2]);
     float nv = clamp(dot(n, v), 0.0, 1.0);
@@ -169,11 +266,19 @@ const materialFragment = `#version 300 es
     vec2 split = environmentBRDF(nv, rough);
     // A rough surface also reflects light that bounced in it more than once. Without this, rough metal is too dark.
     vec3 regain = 1.0 + f0 * (1.0 / max(split.x + split.y, .1) - 1.0);
+    #ifdef WORLD_LIGHTS
+    vec3 direct = worldDirect(n, v, diffuse, f0, rough, regain);
+    vec3 specular = max(f0 * split.x + split.y, vec3(0.0)) * regain;
+    vec3 reflected = surroundings(reflect(-v, n), rough);
+    vec3 indirect = ambient * (diffuse * (1.0 - f0) + reflected * specular * (metal / .3));
+    return direct + ao * indirect;
+    #else
     vec3 direct = reflectedLight(n, v, light, vec3(.7), diffuse, f0, rough, regain);
     vec3 specular = max(f0 * split.x + split.y, vec3(0.0)) * regain;
     vec3 reflected = surroundings(reflect(-v, n), rough);
     vec3 indirect = .3 * diffuse * (1.0 - f0) + reflected * specular;
     return direct + ao * indirect;
+    #endif
   }
 
   void main() {
@@ -226,6 +331,7 @@ const materialTextureStores = new WeakMap()
 function materialTextureStore(gl) {
   if (materialTextureStores.has(gl)) return materialTextureStores.get(gl)
   const pictures = new WeakMap()
+  const transforms = new WeakMap()
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE)
   const filter = gl.getExtension('EXT_texture_filter_anisotropic')
   const anisotropy = filter ? Math.min(8, gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1
@@ -292,45 +398,6 @@ function materialTextureStore(gl) {
     return variants.get(key)
   }
 
-  const store = { white, texture }
-  materialTextureStores.set(gl, store)
-  return store
-}
-
-function createMaterialDrawing(gl) {
-  const program = gl.createProgram()
-  for (const [type, source] of [[gl.VERTEX_SHADER, materialVertex], [gl.FRAGMENT_SHADER, materialFragment]]) {
-    const shader = gl.createShader(type)
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
-    gl.attachShader(program, shader)
-    gl.deleteShader(shader)
-  }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
-  gl.useProgram(program)
-
-  const names = [
-    'camera', 'model', 'turn', 'color', 'baseFactor', 'emission', 'metallic', 'roughness',
-    'normalScale', 'occlusionStrength', 'cutoff', 'blend', 'plain', 'lit', 'hasTangent',
-    'light', 'viewer', 'studio', 'maps', 'secondSet'
-  ]
-  const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]))
-  const fields = [
-    'baseColorTexture', 'metallicRoughnessTexture', 'normalTexture', 'occlusionTexture', 'emissiveTexture'
-  ]
-  const samplers = ['baseMap', 'surfaceMap', 'normalMap', 'occlusionMap', 'emissionMap']
-  const matrices = samplers.map((name, i) => {
-    gl.uniform1i(gl.getUniformLocation(program, name), i)
-    return gl.getUniformLocation(program, `uvMatrix[${i}]`)
-  })
-  const store = materialTextureStore(gl)
-  const transforms = new WeakMap()
-  const bound = new Array(fields.length)
-  const black = [0, 0, 0]
-  let textured = false
-
   function matrix(map) {
     if (!transforms.has(map)) {
       const { offset = [0, 0], scale = [1, 1], rotation = 0 } = map
@@ -343,6 +410,67 @@ function createMaterialDrawing(gl) {
       ]))
     }
     return transforms.get(map)
+  }
+
+  const store = { white, texture, matrix }
+  materialTextureStores.set(gl, store)
+  return store
+}
+
+function createMaterialProgram(gl, vertex, fragment, names) {
+  const program = gl.createProgram()
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type)
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+  }
+
+  // All passes share the same vertex arrays, even when some attributes are unused.
+  materialAttributes.forEach((name, i) => gl.bindAttribLocation(program, i, name))
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]))
+  return { program, uniforms }
+}
+
+function createMaterialDrawing(gl, worldLights = false) {
+  const names = [
+    'camera', 'model', 'turn', 'color', 'baseFactor', 'emission', 'metallic', 'roughness',
+    'normalScale', 'occlusionStrength', 'cutoff', 'blend', 'plain', 'lit', 'hasTangent',
+    'light', 'viewer', 'studio', 'maps', 'secondSet'
+  ]
+  let fragment = materialFragment
+  if (worldLights) {
+    fragment = fragment.replace('#version 300 es', '#version 300 es\n#define WORLD_LIGHTS')
+    names.push('ambient', 'lightCount', 'lightOrigin', 'lightBeam', 'lightColor', 'lightCone',
+      'shadowMap', 'shadowMatrix', 'shadowStep', 'shadowPixel')
+  }
+  const { program, uniforms } = createMaterialProgram(gl, materialVertex, fragment, names)
+  const fields = [
+    'baseColorTexture', 'metallicRoughnessTexture', 'normalTexture', 'occlusionTexture', 'emissiveTexture'
+  ]
+  const samplers = ['baseMap', 'surfaceMap', 'normalMap', 'occlusionMap', 'emissionMap']
+  const matrices = samplers.map((name, i) => {
+    gl.uniform1i(gl.getUniformLocation(program, name), i)
+    return gl.getUniformLocation(program, `uvMatrix[${i}]`)
+  })
+  const store = materialTextureStore(gl)
+  const bound = new Array(fields.length)
+  const black = [0, 0, 0]
+  let textured = false
+  let shadowTexture = null
+
+  const origins = worldLights && new Float32Array(16 * 4)
+  const beams = worldLights && new Float32Array(16 * 4)
+  const colors = worldLights && new Float32Array(16 * 4)
+  const cones = worldLights && new Float32Array(16 * 2)
+  if (worldLights) {
+    gl.uniform1i(uniforms.shadowMap, materialShadowUnit)
+    gl.uniformMatrix3fv(uniforms.studio, false, [1, 0, 0, 0, 1, 0, 0, 0, 1])
   }
 
   function clearMaps() {
@@ -361,19 +489,52 @@ function createMaterialDrawing(gl) {
   // Other programs can change any of the texture bindings.
   function resume() {
     gl.useProgram(program)
+    if (worldLights) {
+      gl.activeTexture(gl.TEXTURE0 + materialShadowUnit)
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, shadowTexture)
+    }
     bound.fill(null)
     textured = true
     clearMaps()
   }
 
-  function begin(camera, matrix, light) {
+  function sendLights({ ambient, lights }, shadows) {
+    for (let i = 0; i < lights.length; i++) {
+      const light = lights[i]
+      const j = 4 * i
+      origins.set(light.position, j)
+      origins[j + 3] = light.kind === 'sun' ? 0 : light.kind === 'point' ? 1 : 2
+      beams.set(light.direction, j)
+      beams[j + 3] = light.range
+      colors.set(light.color, j)
+      colors[j + 3] = light.layer
+      cones[2 * i] = light.outer
+      cones[2 * i + 1] = light.inner
+    }
+    gl.uniform3fv(uniforms.ambient, ambient)
+    gl.uniform1i(uniforms.lightCount, lights.length)
+    gl.uniform4fv(uniforms.lightOrigin, origins)
+    gl.uniform4fv(uniforms.lightBeam, beams)
+    gl.uniform4fv(uniforms.lightColor, colors)
+    gl.uniform2fv(uniforms.lightCone, cones)
+    gl.uniformMatrix4fv(uniforms.shadowMatrix, false, shadows.matrices)
+    gl.uniform1fv(uniforms.shadowStep, shadows.steps)
+    gl.uniform1f(uniforms.shadowPixel, shadows.pixel)
+  }
+
+  function begin(camera, matrix, light, shadows) {
+    if (worldLights) shadowTexture = shadows.texture
     resume()
     gl.uniformMatrix4fv(uniforms.camera, false, matrix)
-    gl.uniform3fv(uniforms.light, light)
     gl.uniform4f(uniforms.viewer, ...(camera.eye || camera.near), camera.eye ? 1 : 0)
-    gl.uniformMatrix3fv(uniforms.studio, false, [
-      ...camera.right, ...camera.up, ...camera.near
-    ])
+    if (worldLights) {
+      sendLights(light, shadows)
+    } else {
+      gl.uniform3fv(uniforms.light, light)
+      gl.uniformMatrix3fv(uniforms.studio, false, [
+        ...camera.right, ...camera.up, ...camera.near
+      ])
+    }
   }
 
   function bindMaps(material, images, lit, glowing) {
@@ -387,7 +548,7 @@ function createMaterialDrawing(gl) {
       let texture = store.white
       if (map) {
         texture = store.texture(images[map.image], i === 0 || i === 4, map.sampler)
-        gl.uniformMatrix3fv(matrices[i], false, matrix(map))
+        gl.uniformMatrix3fv(matrices[i], false, store.matrix(map))
         maps |= 1 << i
         if (map.texCoord === 1) second |= 1 << i
       }
@@ -410,7 +571,7 @@ function createMaterialDrawing(gl) {
   }
 
   function surface(material, part, images, lighting, fill) {
-    const lit = !!lighting && !material.unlit
+    const lit = (worldLights || !!lighting) && !material.unlit
     const glow = material.unlit ? black : material.emissiveFactor || black
     const strength = material.emissiveStrength ?? 1
     const glowing = strength > 0 && (glow[0] > 0 || glow[1] > 0 || glow[2] > 0)
