@@ -540,6 +540,7 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
 
   // Shows something that isn't in the scene yet where it would land, and returns its position.
   function showGuest(item, event) {
+    if (!draw) return null
     if (!frame) drawFrame()
     if (!frame) return null
     const camera = currentCamera()
@@ -557,10 +558,15 @@ function createSceneView(scene, { select, changed, finished, remove, depthChange
     queueDraw()
   }
 
+  // Before this picture goes, tells where the view is heading, in case it is still on its way there.
+  function keepView() {
+    if (placed) viewChanged?.({ ...view, ...glide, look: [...(travel?.look || view.look)], zoom: travel?.zoom || view.zoom, depth: targetDepth })
+  }
+
   function setWireframe(on) {
     wireframe = on
     queueDraw()
   }
 
-  return { root, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, resetView, startOver, setDepth, getDepth: () => targetDepth, isDragging: () => !!drag }
+  return { root, showGuest, hideGuest, focus: () => canvas.focus({ preventScroll: true }), setWireframe, refresh, showAll, resetView, startOver, keepView, setDepth, getDepth: () => targetDepth, isLost: () => !!draw?.isLost(), isDragging: () => !!drag }
 }

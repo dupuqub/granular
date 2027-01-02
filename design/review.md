@@ -17,7 +17,7 @@ The base is solid. Saving writes everything or nothing, a project that fails to 
 
 ## Fix next: wrong or confusing behavior
 
-7. **After about 16 scenes, Stage goes blank.** Tested. Chrome keeps about 16 WebGL pictures, and each opened scene holds one even after its tab closes. The oldest is lost and never comes back: the scene is white, and so is the log, so a failed save shows no reason. Free a scene's picture when its tab closes, rebuild a lost one, and show the log as plain text when it can't be drawn. The log is also blank in a browser without WebGL 2 (read).
+7. Fixed in v0.0.80. **After about 16 scenes, Stage goes blank.** Tested. Chrome keeps about 16 WebGL pictures, and each opened scene holds one even after its tab closes. The oldest is lost and never comes back: the scene is white, and so is the log, so a failed save shows no reason. Free a scene's picture when its tab closes, rebuild a lost one, and show the log as plain text when it can't be drawn. The log is also blank in a browser without WebGL 2 (read).
 8. **Escape in the color picker can lose a placed Actor's color.** Tested. A main box is gray and a placed one is red. Choose red for the main one, then press Escape. Both end up gray. Following the main Actor again should wait until the picker closes.
 9. **Dropping within 5 pixels outside an edge puts the new Actor inside the old one.** Tested in 2D. The edge counts as touched, but has no side to rest on. `placementAt` in camera.js and `restingPosition` in arrows.js.
 10. **A capsule can show one height and have another.** Tested. A placed capsule has its own height of 0.5, and the main radius becomes 0.5. Vision says 0.5 and Stage draws 1. `fitSizes` only looks at the Actor that was edited.

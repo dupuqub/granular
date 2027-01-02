@@ -440,6 +440,8 @@ function createRenderer(canvas) {
     gl.enable(gl.DEPTH_TEST)
     gl.useProgram(studio.program)
   }
+  // The browser takes pictures back when there are too many. A lost one never draws again, so its owner makes another.
+  draw.isLost = () => gl.isContextLost()
   draw.textWidth = (text, size) => flatDrawing().widthOf(text, size)
   return draw
 }

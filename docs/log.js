@@ -63,8 +63,8 @@ function createLogView() {
   root.tabIndex = 0
   root.setAttribute('aria-label', 'Loading log')
   root.innerHTML = '<canvas role="img"></canvas><div></div>'
-  const [canvas, rest] = root.children
-  const draw = createRenderer(canvas)
+  let [canvas, rest] = root.children
+  let draw = createRenderer(canvas)
   const ink = '#f0f2ed'
   const muted = '#abb4bf'
   const line = '#30363e'
@@ -153,9 +153,28 @@ function createLogView() {
     return { marks, height: y + margin, end }
   }
 
+  // What the lines say, for screen readers, and for everyone when there is no picture.
+  function words() {
+    return log.lines.map(item =>
+      [clock(item.time), item.text ?? `${item.name} ${stateOf(item)}`, item.reason].filter(Boolean).join(' ')).join('\n')
+  }
+
   function show() {
     queued = false
-    if (!draw || !log || !root.clientWidth) return
+    if (!log || !root.clientWidth) return
+    if (draw?.isLost()) {
+      const fresh = canvas.cloneNode()
+      canvas.replaceWith(fresh)
+      canvas = fresh
+      draw = createRenderer(canvas)
+    }
+    root.classList.toggle('plain', !draw)
+    rest.textContent = draw ? '' : words()
+    if (!draw) {
+      rest.style.height = ''
+      if (following) root.scrollTop = root.scrollHeight
+      return
+    }
     const height = root.clientHeight
     const page = layOut(root.clientWidth)
     rest.style.height = Math.max(0, page.height - height) + 'px'
@@ -164,9 +183,7 @@ function createLogView() {
     draw.page(page.marks
       .map(mark => ({ ...mark, y: mark.y - top }))
       .filter(mark => mark.y > -rowHeight && mark.y < height + rowHeight))
-    // The picture's text, for screen readers.
-    canvas.setAttribute('aria-label', log.lines.map(item =>
-      [clock(item.time), item.text ?? `${item.name} ${stateOf(item)}`, item.reason].filter(Boolean).join(' ')).join('\n'))
+    canvas.setAttribute('aria-label', words())
   }
 
   function refresh() {
@@ -180,6 +197,7 @@ function createLogView() {
     root.addEventListener(type, () => { following = false }, { passive: true })
   }
   root.addEventListener('scroll', refresh)
+  root.addEventListener('webglcontextlost', refresh, true)
   new ResizeObserver(refresh).observe(root)
   document.fonts.load('13px "JetBrains Mono"').then(refresh)
 

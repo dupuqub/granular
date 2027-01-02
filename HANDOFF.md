@@ -286,7 +286,8 @@ Granular reads glTF 2.x in one .glb file: y up, front +z, the shape's own left +
 - Opening a placed Actor opens its scene. A main Actor shows its model with its rotation and scale, without arrows.
 - Each WebGL picture keeps its own copy of the textures it draws. A 2048×2048 texture takes about 22 MB of graphics memory in each.
 - Clicking a cut-out part hits its whole surface, holes included.
-- Each scene that was opened keeps one WebGL picture, even after its tab closes, until the scene or the project goes. Assets has two, however many boxes it shows. An open main Actor has one, freed when its tab closes. The log has one. Chrome keeps about 16 and drops the oldest, which then shows nothing.
+- Chrome keeps about 16 WebGL pictures and drops the oldest, which then shows nothing. So only the 6 scenes and main Actors shown last keep one (`drawn` in workspace.js). The others are drawn again when they show, from the same place. Closing a tab frees its picture. Assets has two, however many boxes it shows, and the log has one.
+- A picture that the browser drops anyway is made again when it shows. Without WebGL 2 the log is plain text.
 
 ## Known problems
 

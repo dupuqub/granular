@@ -331,21 +331,50 @@ function refreshStage() {
 function showInStage(item) {
   const editor = find('#editor')
   const piece = pieces.get(item)
+  const lost = piece.view?.isLost?.() ? piece.view : null
+  if (lost) freeView(item)
   piece.view ||= item.actors
     ? createSceneView(item, { select: inspect, changed: actorChanged, finished: actorFinished, remove: removeActor, depthChanged: showDimensions, lastView: sceneViews.get(item), viewChanged: view => rememberSceneView(item, view) })
-    : item.id ? createActorView(item)
+    : item.id ? createActorView(item, piece)
     : createAssetsView({ choose: inspect, changed: assetsChanged, depthChanged: showDimensions })
+  const model = lost?.shown?.()
+  if (model) piece.view.open(model)
   if (piece.view.root.parentNode !== editor) editor.replaceChildren(piece.view.root)
   refreshStage()
+  if (item === logItem || item === assets) return
+  const index = drawn.indexOf(item)
+  if (index >= 0) drawn.splice(index, 1)
+  drawn.push(item)
+  while (drawn.length > mostDrawn) {
+    pieces.get(drawn[0]).view.keepView()
+    freeView(drawn[0])
+  }
 }
 
+// Browsers limit how many WebGL pictures exist at once, and drop the oldest without asking.
+// So only the scenes and main Actors shown last keep theirs. The others are drawn again, from the same place, when they show.
+const mostDrawn = 6
+const drawn = []
+function freeView(item) {
+  const index = drawn.indexOf(item)
+  if (index >= 0) drawn.splice(index, 1)
+  const piece = pieces.get(item)
+  if (!piece?.view) return
+  freePictures(piece.view)
+  piece.view = null
+}
+
+// A picture can also be lost while it shows, such as when the graphics card restarts.
+find('#editor').addEventListener('webglcontextlost', event => {
+  if (active && active !== logItem && pieces.get(active).view?.root.contains(event.target)) activate(active)
+}, true)
+
 // A main Actor alone, with its starting values. Its place is up to each scene, so it has no arrows here.
-function createActorView(actor) {
-  const view = createSceneView({ actors: [actor] }, { select() {}, changed() {}, depthChanged: showDimensions, depth: 1, lit: true })
+function createActorView(actor, piece) {
+  const view = createSceneView({ actors: [actor] }, { select() {}, changed() {}, depthChanged: showDimensions, depth: 1, lit: true, lastView: piece.lastView, viewChanged: last => { piece.lastView = last } })
   return { ...view, refresh: () => view.refresh(null) }
 }
 
-// Browsers limit how many WebGL pictures exist at once.
 function freePictures(view) {
   for (const canvas of view.root.querySelectorAll('canvas')) {
     const gl = canvas.getContext('webgl2')
@@ -418,8 +447,8 @@ function removeActor(actor) {
 
 function forgetItem(item) {
   if (opened.includes(item)) closeTab(item)
-  const { row, view } = pieces.get(item)
-  if (view) freePictures(view)
+  freeView(item)
+  const { row } = pieces.get(item)
   row.remove()
   pieces.delete(item)
 }
@@ -905,9 +934,7 @@ function giveUp() {
 function clearProject() {
   if (viewsWaiting) writeSceneViews()
   // Closed tabs included.
-  for (const [item, { view }] of pieces) {
-    if (view && item !== logItem) freePictures(view)
-  }
+  for (const item of pieces.keys()) if (item !== logItem) freeView(item)
   const logPiece = pieces.get(logItem)
   selected = null
   opened.splice(0, Infinity, ...opened.filter(item => item === logItem))
@@ -1144,9 +1171,9 @@ function closeTab(item) {
   opened.splice(index, 1)
   pieces.get(item).tab.remove()
   pieces.get(item).tab = null
-  if (item.id) { // Each open main Actor has pictures of its own.
-    freePictures(pieces.get(item).view)
-    pieces.get(item).view = null
+  if (item !== logItem && item !== assets) {
+    pieces.get(item).view.keepView()
+    freeView(item)
   }
   if (active === item) activate(opened[index] || opened[index - 1] || null)
 }
