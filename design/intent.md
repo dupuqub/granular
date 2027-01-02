@@ -89,6 +89,15 @@ Why: pictures per second belong to the screen, and change with the computer and 
 
 The cost is a slower game on a slow computer, and that is the choice.
 
+### The same start and the same keys give the same game
+
+Decided, and built.
+
+- Nothing inside a step may read the clock, the pictures per second, `Math.random`, or whether a file has arrived. What comes from outside, such as the keys, is recorded as part of the step that reads it.
+- Chance always comes from a seed. The seed and how far its sequence has come are values of the game, so going back a step brings them back too. Nothing uses chance yet.
+- `node tests/same-game.js` plays recorded keys twice, goes back and plays them again, and compares every value of every step.
+- Between different computers: + - * / and the rounding after each change are exact in the JavaScript standard, so they give the same everywhere. `Math.sin`, `Math.cos` and others like them may differ between browsers. Today only drawing uses them. A block that needs one needs Granular's own version. This comes from the standard, and was only run on Chrome and Node, which share an engine.
+
 ### General blocks only
 
 Decided, and built that way.
@@ -145,7 +154,7 @@ Proposed:
 - **Decided, built:** blocks and boxes never cover each other. Pushing goes sideways for blocks, because their height is their order.
 - **Decided, built:** while a game plays through its camera, the mouse and the keys are the game's. Only Editor and Game change who is looking.
 - **Decided, built:** a game can pause and go on one step at a time, showing what ran and through which exit. It always stays on a finished step.
-- **To talk about:** going back a step needs a copy of what changed in each step, for as many steps as it should reach. It is cheap now, when a game is only its Actors' values, and everything a game gets later, such as new Actors or chance, has to be in the copy too. Stopping between two blocks needs the step to be able to wait halfway, and the picture would then show a moment that no finished step has.
+- **Decided, built:** a paused game can go back a step, again and again, for ten seconds. Going on repeats the keys each step had, until the author holds others or continues. Every step keeps its keys and the Actors' values. Whatever a game gets later, such as new Actors or chance, has to be kept with them.
 - **Decided, built:** logic opens under the picture or in a tab of its own. Stage never has a scrollbar, and lists have one thin kind everywhere.
 - **Decided, built:** a camera is an Actor, like a light, so blocks move it and following someone is no feature of its own. Stage only asks whether the author looks as the editor or as the game. Which camera a game uses is for logic to change later. Now it is the first one placed.
 - **Planned, not built:** families and inheritance. A Goblin could be an Enemy and a Minion at once, get variables from both, and a path could start with a family. `sourcesOf` in references.js is the one place that says who an Actor gets values from, as a list, and `isOf` in logic.js says whether a name in a path means an Actor. Decided: an Actor can't get the same variable name twice. Joining a family that would bring one is blocked, with an offer to rename it right there, and the blocks that use it follow the new name. Still to decide: how picked Goblins count when a path after them says Enemies.
@@ -154,7 +163,7 @@ Proposed:
 ### Later, all proposed
 
 - Stopping at a wall is a block of its own after Add, because Add only changes a number and goes through walls. That shows when it happens, and lets the author choose.
-- Pause, go one step at a time, and see which block changed something.
+- See which block changed something in a step.
 - Waits count steps, as amounts do.
 - After the pill that moves, which is built, the next pieces are that it stops at a box, jumps, and rides a moving box.
 

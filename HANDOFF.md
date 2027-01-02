@@ -6,7 +6,7 @@ This file says what works today and where the code is. What is decided, open and
 
 ## Where things stand
 
-As of v0.0.98, on 2 January 2027.
+As of v0.0.99, on 2 January 2027.
 
 **Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Play and Stop, with logic as named boxes that hold four kinds of block: While held, Add, Set and If. Variables that the author adds to Actors. Each scene's Step lists the boxes it runs, in order.
 
@@ -38,6 +38,7 @@ As of v0.0.98, on 2 January 2027.
 | [text.js](docs/text.js) | Text and boxes drawn with WebGL, for any use |
 | [logic.js](docs/logic.js) | Game logic as plain data: the kinds of box and block, the order they run in, one step, and the checks when opening. Knows nothing about the page |
 | [play.js](docs/play.js) | Play: a game's own Actors, its 60 steps a second, and its keys |
+| [same-game.js](tests/same-game.js) | Checks that the same keys give the same game. Run it with Node after any change to a block or to Play |
 | [path-field.js](docs/path-field.js) | The field of a path such as Hero.position.x, with its lists |
 | [logic-view.js](docs/logic-view.js) | Logic in Stage: the scene's Step, and the project's boxes, blocks, lines and their fields |
 | [references.js](docs/references.js) | Which values are a reference's own, which come from its main object, and when one follows again |
@@ -230,7 +231,8 @@ When a newer version is online, the one in the header breathes and says, for exa
 18. In Actors, + offers Camera. Drag it into the scene: it stays above what it lands on and looks at the middle of everything. Selected, it shows the edges of what it sees, and a small picture in the corner. Its lever works as a light's does, and the picture follows. The camera stays level, so pulled over the top it turns around instead of ending upside down. Moving the camera keeps its direction. In Vision, Flat changes between perspective, with FOV, and a flat picture, with its Height in meters.
 19. Editor and Game, beside 2D and 3D, choose between your view and what the camera sees, while editing and while playing. Turning, moving or zooming in Game goes on in Editor from there, and the camera stays. Play starts in Game, where the mouse and the keys belong to the game and nothing moves the view, and Stop goes back to what you saw before. With several cameras, the first one placed is the game's.
 20. To follow Hero, make a box named Camera and drag it to the end of Step, with Set Camera.position.x to Hero.position.x, then the same for z, then Add 6 to Camera.position.z. At the start of Step it would always be one step late.
-21. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
+21. Pause with F8. F9 goes back a step and F10 goes on, and holding either one repeats it. Values, Stage, the blocks that light up and the number are all from that step. After going back the number says 7 / 12: the next steps only repeat the keys they had, up to 12. Hold other keys and the 12 is crossed out, because the next step starts something new from 7. Continue does too. It goes back ten seconds at most. Change a block after going back, and the same keys show what it would have done.
+22. Delete Hero from the scene. The path turns red, and the block does nothing. Delete the main Hero too and it says ?.position.x. Ctrl Z brings both back.
 
 ## Project folder
 

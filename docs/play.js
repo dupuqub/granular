@@ -1,8 +1,13 @@
 // Runs a scene's logic in steps. A game never changes the project: it has Actors of its own, and Stop throws them away.
 // The project says how many steps there are in a second. When the computer is late the game slows down, and never skips.
 // A picture shows one step, or as many as it takes when the project asks for more than 60.
-// Paused, it stays on a finished step, and goes on one step at a time.
-let playing = null // { scene, actors, step, ran, wrong, paused, and the work of pause and next }
+// Paused, it stays on a finished step, and goes on or back one step at a time.
+//
+// The same start, blocks and keys on the same steps give the same game. So nothing in a step may read the clock, the pictures
+// per second, Math.random, or whether a file has arrived. Anything of that kind has to be kept with the step, as the keys are.
+// Chance, when there is any, comes from a seed, which is one of the game's values. tests/same-game.js checks this.
+let playing = null // { scene, actors, step, ran, wrong, paused, canGoBack, lastStep, repeats, and the work of pause, next and back }
+const longestPast = 10 // Seconds.
 
 // Keys by where they are on the keyboard, such as KeyD. One that was pressed and let go between two steps still counts for one.
 const heldKeys = new Set()
@@ -15,8 +20,9 @@ function startGame(scene, shown) {
     return { placedId: actor.placedId, main: actor.main, file, shape, values: valuesOf(actor) }
   })
   let last = new Map() // What ran in the last step.
+  const touched = new Set() // The Actors that it changed.
   let lastWrong = new Map() // The blocks that couldn't do their work in it, and why.
-  const game = playing = { scene, actors, step: 0, ran: last, wrong: lastWrong, paused: false, pause, next }
+  const game = playing = { scene, actors, step: 0, ran: last, wrong: lastWrong, paused: false, pause, next, back }
   heldKeys.clear()
   tappedKeys.clear()
 
@@ -44,29 +50,78 @@ function startGame(scene, shown) {
       const tidied = Number(result.toPrecision(14))
       return [actor, !Number.isFinite(tidied) ? now : canBeNegative(key) ? tidied : Math.max(0, tidied)]
     })
-    for (const [{ values }, result] of changes) if (typeof result === typeof values[key]) values[key] = result
+    for (const [actor, result] of changes) {
+      if (typeof result !== typeof actor.values[key]) continue
+      if (!touched.has(actor)) actor.values = { ...actor.values } // The step before keeps its own.
+      touched.add(actor)
+      actor.values[key] = result
+    }
   }
 
   const world = { keys: null, change, read, meant }
-  function takeStep() {
-    world.keys = new Set([...heldKeys, ...tappedKeys])
-    tappedKeys.clear()
+  // Every step is kept with the keys it had, for ten seconds. Values that didn't change are shared, so this stays small.
+  const keep = (keys = []) => ({ step: game.step, keys, values: actors.map(actor => actor.values), ran: last, wrong: lastWrong })
+  const steps = [keep()]
+  let at = 0 // The one that shows. Those after it are still there to repeat.
+  function takeStep(keys) {
+    world.keys = new Set(keys)
+    touched.clear()
     lastWrong = new Map()
     last = runLogicStep(boxesOf(scene), world)
     game.step += 1
+    steps[++at] = keep(keys)
+    if (steps.length > longestPast * project.stepsPerSecond + 1) {
+      steps.shift()
+      at -= 1
+    }
   }
-  function pause(paused) {
-    game.paused = paused
-    game.ran = last
-    game.wrong = lastWrong
+  // The keys of the next step: those that are held, in an order that is always the same.
+  const keysNow = () => [...new Set([...heldKeys, ...tappedKeys])].sort()
+  // The next step happened already, and no other keys are held, so it would only happen again.
+  function repeats() {
+    const keys = keysNow()
+    return at < steps.length - 1 && (!keys.length || String(keys) === String(steps[at + 1].keys))
+  }
+  function takeNewStep() {
+    steps.length = at + 1
+    const keys = keysNow()
+    tappedKeys.clear()
+    takeStep(keys)
+  }
+  const tell = () => Object.assign(game, { ran: last, wrong: lastWrong, canGoBack: at > 0, lastStep: steps.at(-1).step, repeats: repeats() })
+  function show() {
+    tell()
     shown()
   }
-  // Exactly one step, with the keys that are held now. In a game that runs, it stops on the step it is at.
+  // Going on after going back is a new game from there, and what came after is gone.
+  function pause(paused) {
+    game.paused = paused
+    if (!paused) steps.length = at + 1
+    show()
+  }
+  // Exactly one step, the same as it was or with the keys that are held now. In a game that runs, it stops on the step it is at.
   function next() {
     if (!game.paused) return pause(true)
-    takeStep()
-    pause(true)
+    if (repeats()) {
+      tappedKeys.clear()
+      takeStep(steps[at + 1].keys)
+    } else takeNewStep()
+    show()
   }
+  function back() {
+    if (!game.paused) return pause(true)
+    if (!at) return
+    at -= 1
+    const { step, values, ran, wrong } = steps[at]
+    actors.forEach((actor, i) => { actor.values = values[i] })
+    game.step = step
+    last = ran
+    lastWrong = wrong
+    tappedKeys.clear()
+    show()
+  }
+  game.keysChanged = () => { if (game.paused && at < steps.length - 1 && game.repeats !== repeats()) show() }
+  tell()
 
   let due = performance.now()
   function frame(now) {
@@ -84,13 +139,13 @@ function startGame(scene, shown) {
     while (count < most && now >= due - 2) { // Pictures are never exactly on time.
       due += 1000 / stepsPerSecond
       count += 1
-      takeStep()
+      takeNewStep()
       for (const [id, exits] of last) ran.set(id, [...ran.get(id) || [], ...exits])
       for (const [id, text] of lastWrong) wrong.set(id, text)
     }
     if (!count) return
     due = Math.max(due, now)
-    Object.assign(game, { ran, wrong })
+    Object.assign(game, { ran, wrong, canGoBack: true, lastStep: game.step })
     shown()
   }
   requestAnimationFrame(frame)
@@ -113,12 +168,16 @@ function gameKey(event) {
     if (!event.repeat) tappedKeys.add(event.code)
   }
   if (event.key === 'Tab') return
+  playing.keysChanged()
   event.preventDefault()
   event.stopImmediatePropagation()
 }
 window.addEventListener('keydown', gameKey, true)
 window.addEventListener('keyup', gameKey, true)
-window.addEventListener('blur', () => heldKeys.clear())
+window.addEventListener('blur', () => {
+  heldKeys.clear()
+  playing?.keysChanged()
+})
 
 const keySigns = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }
 function keyLabel(code) {

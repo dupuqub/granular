@@ -25,7 +25,10 @@
 .segments button { padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--muted); }
 .segments > * + * { border-left: 1px solid var(--line); }
 #step-number { min-width: 44px; padding: 0 7px; color: var(--muted); font-size: 11px; line-height: 20px; text-align: right; }
-.segments [aria-pressed=true] + #next-step + #step-number { color: var(--mint); }
+#pause[aria-pressed=true] ~ #step-number { color: var(--mint); }
+#step-number i { color: var(--muted); font-style: normal; text-decoration: line-through; }
+#step-number.repeats i { text-decoration: none; }
+#step-back:disabled { opacity: .35; }
 .segments button[aria-pressed=true] { background: #19322c; color: var(--mint); }
 #dimensions { margin-right: 10px; }
 #eyes { margin: 0 8px 0 0; }

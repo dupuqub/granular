@@ -485,7 +485,11 @@ function refreshStage() {
   if (logicOpen || active.logicOf) logic?.refresh(game?.ran, game?.wrong)
   if (game) {
     showLive?.()
-    stepNumber.textContent = game.step
+    // After going back, how far it had come is there too, for as long as the next step would only repeat it.
+    const more = element('i', game.lastStep > game.step ? ` / ${game.lastStep}` : '')
+    stepNumber.replaceChildren(String(game.step), more)
+    stepNumber.classList.toggle('repeats', game.repeats)
+    backButton.disabled = game.paused && !game.canGoBack
   }
   if (view.title) tab.firstChild.textContent = view.title()
 }
@@ -539,18 +543,25 @@ function createLogicTab({ logicOf: scene }) {
   const logic = logicFor(scene)
   return { root: logic.root, refresh: () => logic.showPlace(true), keepView() {}, focus: () => logic.root.focus({ preventScroll: true }) }
 }
-function openLogic(scene) {
+function logicTabOf(scene) {
   const piece = pieces.get(scene)
   if (!piece.logicTab) {
     piece.logicTab = { logicOf: scene, get name() { return `${scene.name} logic` } }
     pieces.set(piece.logicTab, {})
   }
-  openItem(piece.logicTab)
+  return piece.logicTab
 }
+const openLogic = scene => openItem(logicTabOf(scene))
+// Sending it to a tab leaves the author in the scene.
 function moveLogicView(scene) {
   const inTab = !!active.logicOf
   openLogicPanel(inTab)
-  if (!inTab) return openLogic(scene)
+  if (!inTab) {
+    addTab(logicTabOf(scene))
+    showLogic(scene)
+    refreshStage()
+    return pieces.get(scene).view.focus()
+  }
   openItem(scene) // First, so that a game goes on.
   closeTab(pieces.get(scene).logicTab)
 }
@@ -614,6 +625,7 @@ const playButton = find('#play')
 const logicButton = find('#show-logic')
 const pauseButton = find('#pause')
 const nextButton = find('#next-step')
+const backButton = find('#step-back')
 const stepNumber = find('#step-number')
 function play() {
   const scene = sceneOf(active)
@@ -653,7 +665,7 @@ function showPlaying() {
   playButton.querySelector('use').setAttribute('href', playing ? '#stop' : '#start')
   for (const zone of ['#project', '#vision']) find(zone).inert = !!playing
   find('#vision').classList.toggle('live', !!playing)
-  for (const part of [pauseButton, nextButton, stepNumber]) part.hidden = !playing
+  for (const part of [pauseButton, backButton, nextButton, stepNumber]) part.hidden = !playing
   const pauseLabel = playing?.paused ? 'Continue' : 'Pause'
   pauseButton.title = `${pauseLabel} (F8)`
   pauseButton.setAttribute('aria-label', pauseLabel)
@@ -667,17 +679,22 @@ function nextStep() {
   playing.next()
   showPlaying()
 }
+function stepBack() {
+  playing.back()
+  showPlaying()
+}
 pauseButton.onclick = pauseGame
+backButton.onclick = stepBack
 nextButton.onclick = nextStep
 // The keyboard stays with the game, so a key can be held while these are clicked.
-for (const button of [pauseButton, nextButton]) button.onpointerdown = event => event.preventDefault()
-// Function keys are never the game's. Holding the one for steps goes on, step after step.
+for (const button of [pauseButton, backButton, nextButton]) button.onpointerdown = event => event.preventDefault()
+// Function keys are never the game's. Holding one for steps goes on, step after step.
 window.addEventListener('keydown', event => {
-  const work = { F8: pauseGame, F10: nextStep }[event.key]
+  const work = { F8: pauseGame, F9: stepBack, F10: nextStep }[event.key]
   if (!work || !playing || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || find('dialog[open]')) return
   event.preventDefault()
   event.stopImmediatePropagation()
-  if (!event.repeat || work === nextStep) work()
+  if (!event.repeat || work !== pauseGame) work()
 }, true)
 playButton.onclick = () => playing ? stop() : play()
 logicButton.onclick = () => {
@@ -1448,7 +1465,7 @@ function closeTab(item) {
   pieces.get(item).tab.remove()
   pieces.get(item).tab = null
   if (item !== logItem && item !== assets) {
-    pieces.get(item).view.keepView()
+    pieces.get(item).view?.keepView() // A tab that was never in front has none.
     freeView(item)
   }
   if (active === item) activate(opened[index] || opened[index - 1] || null)
@@ -1468,23 +1485,25 @@ function openItem(item) {
     return
   }
   showZone('stage')
-  if (!opened.includes(item)) {
-    opened.push(item)
-    pieces.get(item).tab = document.createElement('div')
-    const title = element('button', item.name)
-    title.onclick = () => activate(item)
-    const close = element('button', '×')
-    close.setAttribute('aria-label', 'Close ' + item.name)
-    close.onclick = () => item === logItem && loading ? giveUp() : closeTab(item)
-    giveMenu(pieces.get(item).tab, () => [...item.actors ? [['Open logic', () => openLogic(item)]] : [], ['Close', close.onclick]])
-    pieces.get(item).tab.append(title, close)
-    makeDraggable(pieces.get(item).tab, title, {
-      allowed: () => !loading,
-      done: tabs => opened.sort((a, b) => tabs.indexOf(pieces.get(a).tab) - tabs.indexOf(pieces.get(b).tab))
-    })
-    find('#tabs').append(pieces.get(item).tab)
-  }
+  addTab(item)
   activate(item)
+}
+function addTab(item) {
+  if (opened.includes(item)) return
+  opened.push(item)
+  pieces.get(item).tab = document.createElement('div')
+  const title = element('button', item.name)
+  title.onclick = () => activate(item)
+  const close = element('button', '×')
+  close.setAttribute('aria-label', 'Close ' + item.name)
+  close.onclick = () => item === logItem && loading ? giveUp() : closeTab(item)
+  giveMenu(pieces.get(item).tab, () => [...item.actors ? [['Open logic', () => openLogic(item)]] : [], ['Close', close.onclick]])
+  pieces.get(item).tab.append(title, close)
+  makeDraggable(pieces.get(item).tab, title, {
+    allowed: () => !loading,
+    done: tabs => opened.sort((a, b) => tabs.indexOf(pieces.get(a).tab) - tabs.indexOf(pieces.get(b).tab))
+  })
+  find('#tabs').append(pieces.get(item).tab)
 }
 
 function openModels() {
