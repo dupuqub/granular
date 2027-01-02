@@ -1,0 +1,78 @@
+// Exercise the demo through the real loader, key handlers and replay.
+const fs = require('node:fs')
+const vm = require('node:vm')
+const assert = require('node:assert/strict')
+const read = file => fs.readFileSync(__dirname + '/../docs/' + file, 'utf8')
+const code = ['storage','shape','primitives','lights','cameras','project','references','math','logic','play','history']
+  .map(name => read(name + '.js')).join('\n')
+const demo = read('playground.html').split('<script>')[1].split('</script>')[0]
+const handlers = {}
+const window = {addEventListener(name, fn) { handlers[name] = fn }}
+const document = {querySelector() { return {} }}
+const run = `
+;(async () => {
+  const project = await loadProject(folderOf(playground()), {run:(p,fn)=>fn(()=>{}),expect(){}})
+  globalThis.project = project
+  projectItems = project.items
+  const scene = project.items.find(i => i.actors)
+  const inputs = project.logic.find(b => b.name === 'Space')
+  const press = inputs.blocks.find(b => b.kind === 'pressed')
+  const release = inputs.blocks.find(b => b.kind === 'released')
+  startHistory()
+  project.logic = structuredClone(project.logic)
+  project.logic.find(b => b.name === 'Space').blocks[0].key = 'KeyZ'
+  recordStep(scene)
+  const binding = () => project.logic.find(b => b.name === 'Space').blocks[0].key
+  moveInHistory(-1)
+  assert.equal(binding(),'Space')
+  moveInHistory(1)
+  assert.equal(binding(),'KeyZ')
+  moveInHistory(-1)
+  const held = {id:999,kind:'held',key:'Space',x:0,y:240,next:[]}
+  inputs.blocks.push(held)
+  startGame(scene,()=>{})
+  playing.pause(true)
+  function key(type, repeat=false) {
+    handlers[type]({type,repeat,code:'Space',key:' ',target:{},preventDefault(){},stopImmediatePropagation(){}})
+  }
+  const down = () => key('keydown')
+  const up = () => key('keyup')
+  function step(flags, presses, releases, y) {
+    playing.next()
+    const hero = playing.actors[0].values
+    assert.equal([press,held,release].map(b => Number(playing.ran.has(b.id))).join(''),flags)
+    assert.equal(hero.presses,presses)
+    assert.equal(hero.releases,releases)
+    assert.equal(playing.actors[2].values['position.y'],y)
+    assert.equal(playing.wrong.size,0)
+  }
+  down()
+  step('110',1,0,3)
+  key('keydown',true)
+  step('010',1,0,3)
+  up()
+  step('001',1,1,1)
+  down()
+  up()
+  step('111',2,2,1)
+  up()
+  step('000',2,2,1)
+  for(let i=0;i<5;i++) playing.back()
+  step('110',1,0,3)
+  step('010',1,0,3)
+  step('001',1,1,1)
+  step('111',2,2,1)
+  playing.back()
+  down()
+  step('110',2,1,3)
+  assert.equal(playing.lastStep,playing.step)
+  handlers.blur()
+  step('001',2,2,1)
+  down()
+  up()
+  down()
+  step('111',3,3,1)
+  step('010',3,3,1)
+  console.log('ok    press, hold, repeat, release, tap, replay, branch, blur, bindings')
+})()`
+vm.runInNewContext(code+'\n'+demo+'\n'+run,{assert,fs,console,window,document,handlers,performance,TextEncoder,TextDecoder,structuredClone,requestAnimationFrame(){},find(){}})

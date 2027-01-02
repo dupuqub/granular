@@ -12,6 +12,12 @@ const longestPast = 10 // Seconds.
 // Keys by where they are on the keyboard, such as KeyD. One that was pressed and let go between two steps still counts for one.
 const heldKeys = new Set()
 const tappedKeys = new Set()
+const releasedKeys = new Set()
+
+function clearTransitions() {
+  tappedKeys.clear()
+  releasedKeys.clear()
+}
 
 function startGame(scene, shown) {
   // Each one holds every value it needs, so nothing in a game looks in the project.
@@ -24,7 +30,7 @@ function startGame(scene, shown) {
   let lastWrong = new Map() // The blocks that couldn't do their work in it, and why.
   const game = playing = { scene, actors, step: 0, ran: last, wrong: lastWrong, paused: false, pause, next, back }
   heldKeys.clear()
-  tappedKeys.clear()
+  clearTransitions()
 
   function read(value, me) {
     const wrong = text => { lastWrong.set(world.at, text) }
@@ -60,11 +66,13 @@ function startGame(scene, shown) {
 
   const world = { keys: null, change, read, meant }
   // Every step is kept with the keys it had, for ten seconds. Values that didn't change are shared, so this stays small.
-  const keep = (keys = []) => ({ step: game.step, keys, values: actors.map(actor => actor.values), ran: last, wrong: lastWrong })
+  const keep = keys => ({ step: game.step, keys, values: actors.map(actor => actor.values), ran: last, wrong: lastWrong })
   const steps = [keep()]
   let at = 0 // The one that shows. Those after it are still there to repeat.
   function takeStep(keys) {
-    world.keys = new Set(keys)
+    world.keys = new Set(keys.held)
+    world.pressed = new Set(keys.pressed)
+    world.released = new Set(keys.released)
     touched.clear()
     lastWrong = new Map()
     last = runLogicStep(boxesOf(scene), world)
@@ -75,17 +83,23 @@ function startGame(scene, shown) {
       at -= 1
     }
   }
-  // The keys of the next step: those that are held, in an order that is always the same.
-  const keysNow = () => [...new Set([...heldKeys, ...tappedKeys])].sort()
-  // The next step happened already, and no other keys are held, so it would only happen again.
+  // Record both edges even when a whole tap falls between two steps.
+  function keysNow() {
+    return {
+      held: [...new Set([...heldKeys, ...tappedKeys])].sort(),
+      pressed: [...tappedKeys].sort(),
+      released: [...releasedKeys].sort()
+    }
+  }
   function repeats() {
-    const keys = keysNow()
-    return at < steps.length - 1 && (!keys.length || String(keys) === String(steps[at + 1].keys))
+    if (at >= steps.length - 1) return false
+    if (!heldKeys.size && !tappedKeys.size && !releasedKeys.size) return true
+    return JSON.stringify(keysNow()) === JSON.stringify(steps[at + 1].keys)
   }
   function takeNewStep() {
     steps.length = at + 1
     const keys = keysNow()
-    tappedKeys.clear()
+    clearTransitions()
     takeStep(keys)
   }
   const tell = () => Object.assign(game, { ran: last, wrong: lastWrong, canGoBack: at > 0, lastStep: steps.at(-1).step, repeats: repeats() })
@@ -103,7 +117,7 @@ function startGame(scene, shown) {
   function next() {
     if (!game.paused) return pause(true)
     if (repeats()) {
-      tappedKeys.clear()
+      clearTransitions()
       takeStep(steps[at + 1].keys)
     } else takeNewStep()
     show()
@@ -117,7 +131,7 @@ function startGame(scene, shown) {
     game.step = step
     last = ran
     lastWrong = wrong
-    tappedKeys.clear()
+    clearTransitions()
     show()
   }
   game.keysChanged = () => { if (game.paused && at < steps.length - 1 && game.repeats !== repeats()) show() }
@@ -158,14 +172,17 @@ function stopGame() {
 // While a game runs the keys are the game's. Typing, a button reached with Tab, function keys and the browser's own combinations work as always.
 function gameKey(event) {
   if (!playing) return
-  if (event.type === 'keyup') heldKeys.delete(event.code)
+  if (event.type === 'keyup' && heldKeys.delete(event.code)) {
+    releasedKeys.add(event.code)
+    playing.keysChanged()
+  }
   const { target } = event
   if (target.matches?.('input, textarea, select') || find('dialog[open]')) return
   if (target.matches?.('button:focus-visible') && ['Enter', ' '].includes(event.key)) return
   if (event.ctrlKey && event.key !== 'Control' || event.metaKey || /^F\d+$/.test(event.key)) return
-  if (event.type === 'keydown' && event.code) {
+  if (event.type === 'keydown' && event.code && !event.repeat && !heldKeys.has(event.code)) {
     heldKeys.add(event.code)
-    if (!event.repeat) tappedKeys.add(event.code)
+    tappedKeys.add(event.code)
   }
   if (event.key === 'Tab') return
   playing.keysChanged()
@@ -175,6 +192,7 @@ function gameKey(event) {
 window.addEventListener('keydown', gameKey, true)
 window.addEventListener('keyup', gameKey, true)
 window.addEventListener('blur', () => {
+  if (playing) for (const key of heldKeys) releasedKeys.add(key)
   heldKeys.clear()
   playing?.keysChanged()
 })

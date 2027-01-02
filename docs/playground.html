@@ -1,14 +1,14 @@
-<!doctype html><meta charset="utf-8"><title>Granular · Astra playground</title>
+<!doctype html><meta charset="utf-8"><title>Granular · Astra inputs</title>
 <style>body{background:#14181e;color:#e1e7ed;font:16px/1.6 system-ui;margin:10vh auto;padding:24px;max-width:560px}button{background:#92e5be;color:#14271f;padding:12px;border:0;font:inherit;cursor:pointer}</style>
-<h1>Astra playground</h1>
-<p>Temporary recreation of playground 4. Open Room and choose Logic. Use the arrow keys to move. Hold A and S together to raise the ball, either to raise the cone, and neither to raise the pillar.</p>
+<h1>Astra inputs</h1>
+<p>Temporary recreation of playground 4. Open Room and choose Logic. Use the arrow keys to move. Hold A and S together to raise the ball, either to raise the cone, and neither to raise the pillar. Press Space to raise the tower once and release it to lower it. Inspect presses and releases on Hero.</p>
 <button>Create local copy and open lobby</button><p id="message"></p>
 <script src="storage.js"></script>
 <script>
 function playground() {
-  const name = 'Astra playground'
+  const name = 'Astra inputs'
   const mains = {
-    hero:{file:'capsule',color:'#7a5cff',variables:{goingX:0,goingZ:0}},
+    hero:{file:'capsule',color:'#7a5cff',variables:{goingX:0,goingZ:0,presses:0,releases:0}},
     floor:{file:'plane',color:'#8a9a86',size:{width:20,height:20},rotation:{x:-90}},
     tower:{file:'box',color:'#ee6439',size:{height:2}},
     step:{file:'box',color:'#ffc650',size:{width:2,height:.5}},
@@ -83,6 +83,13 @@ function playground() {
   const neither=block('not',336,252)
   either.next.push(neither.id)
   neither.next.push(lift(444,252,'pillar',2.8).id)
+  box('Space',864,360)
+  for (const [kind,counter,y,height] of [['pressed','presses',12,3],['released','releases',60,1]]) {
+    const input=block(kind,12,y,{key:'Space'})
+    const add=block('add',204,y,{target:path(counter),amount:1})
+    input.next.push(add.id)
+    add.next.push(lift(516,y,'tower',height).id)
+  }
   const records={
     'project.json':{format:5,name,firstScene:'room',scenes:['room'],actors:Object.keys(mains),models:[],nextId:13,stepsPerSecond:60},
     'scenes/room.json':{name:'Room',actors,step:{x:0,y:0,boxes:boxes.map(b=>b.id)}},
@@ -94,9 +101,9 @@ function playground() {
 document.querySelector('button').onclick=async function(){
   this.disabled=true
   try {
-    const id='astraplayground1'
+    const id='astrainputs1'
     if (!(await savedProjects()).some(p=>p.id===id)) {
-      if (!await saveFiles(id,'Astra playground',playground())) throw Error('Could not create the copy.')
+      if (!await saveFiles(id,'Astra inputs',playground())) throw Error('Could not create the copy.')
     }
     location.assign('./')
   } catch(error) {

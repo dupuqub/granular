@@ -238,7 +238,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     function label() {
       const { key, amount, target, test, value } = now()
       const aim = target ? sayPath(target) : chip('…')
-      if (block.kind === 'held') said.replaceChildren(chip(keyLabel(key)))
+      if ('key' in block) said.replaceChildren(chip(keyLabel(key)))
       if (block.kind === 'add') said.replaceChildren(...sayValue(amount, target), 'to', aim)
       if (block.kind === 'set') said.replaceChildren(aim, 'to', ...sayValue(value, target))
       if (block.kind === 'if') said.replaceChildren(aim, ...onlyTrue() ? [] : [tests[test].name, ...sayValue(value, target)])
@@ -275,7 +275,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
       second.lastChild.dataset.exit = 'nextFalse'
       node.append(second)
     }
-    if (open && block.kind === 'held') node.append(field('Key', keyField(block)))
+    if (open && 'key' in block) node.append(field('Key', keyField(block)))
     if (open && block.kind === 'add') node.append(valueField('Amount', 'amount'), targetField('To'))
     if (open && block.kind === 'set') node.append(targetField('Set'), valueField('To', 'value'))
     if (open && block.kind === 'if') {
@@ -764,7 +764,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
     const control = nodes.get(id).node.querySelector('input, button')
     if (!control) return root.focus({ preventScroll: true })
     control.focus({ preventScroll: true })
-    if (kind === 'held') control.click()
+    if ('key' in blockKinds[kind].start) control.click()
     else control.select()
   }
 

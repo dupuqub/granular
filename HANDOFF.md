@@ -8,9 +8,11 @@ This file says what works today and where the code is. What is decided, open and
 
 As of v0.0.111, on 2 January 2027.
 
-**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with four kinds of block: While held, Add, Set and If. Variables on main Actors and on single placed ones, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
+**Works:** making, saving and deleting projects in the browser. Importing .glb models with their textures and materials. Making Actors from a primitive, a light, a camera, a model or nothing. Placing, moving, turning, sizing, coloring, locking, hiding and duplicating them in Scenes. Lights with shadows. Undo and redo. Game logic as named boxes, which each scene's Step runs in order, with Pressed, While held, Released, AND, OR, NOT, Add, Set and If. Variables on main Actors and on single placed ones, and calculations in any value. Play through the game's camera, pause, and single steps forward and back.
 
 **Doesn't exist yet:** collision, Pick, families, values of the Game or of a Scene, boxes that load, wait or run once, changing cameras during a game, chance, sound, images, and a game that runs outside the editor.
+
+**Astra input test:** Open playground.html and create Astra inputs. Select Hero in Room and play. Press Space to raise Tower and increment presses once. Holding does not increment it again. Release lowers Tower and increments releases. A tap between steps registers all three key conditions for one step. The Step order decides what happens last. Repeated events from the OS are ignored. Losing focus releases held keys. Back and Next replay the recorded transitions.
 
 **Next, and talked through before each piece:** [game logic](design/intent.md#game-logic). That section says what is decided, what is only proposed and what is built, with the reasons.
 

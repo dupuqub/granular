@@ -29,14 +29,18 @@ const testsFor = type => type === 'number' ? Object.keys(tests) : ['is', 'not']
 
 // Run gets what is picked so far, and returns it for each exit whose blocks run too: { next, nextFalse }. Nothing when the block
 // didn't do its work.
+function keyCondition(name, state) {
+  return { name, start: { key: null },
+    run: ({ key }, world, picked) => world[state].has(key) && { next: picked }
+  }
+}
 const blockKinds = {
   and: { name: 'AND', start: {}, gate: values => values.every(Boolean) },
   or: { name: 'OR', start: {}, gate: values => values.some(Boolean) },
   not: { name: 'NOT', start: {}, gate: values => !values[0] },
-  held: {
-    name: 'While held', start: { key: null },
-    run: ({ key }, world, picked) => world.keys.has(key) && { next: picked }
-  },
+  pressed: keyCondition('Pressed', 'pressed'),
+  held: keyCondition('While held', 'keys'),
+  released: keyCondition('Released', 'released'),
   add: {
     name: 'Add', start: { amount: 0, target: null },
     run({ amount, target }, world, picked) {
@@ -160,7 +164,7 @@ function runLogicStep(boxes, world) {
       const picked = inputs.length ? inputs[0]?.yes : {}
       if (!picked) continue
       const left = kind.run(block, world, picked)
-      if (!left && (block.kind !== 'held' || !block.key)) continue
+      if (!left && !block.key) continue
       const scope = { ...picked }
       if (block.kind === 'if' && block.target.main) {
         scope[block.target.main] = world.meant(block.target, picked)
