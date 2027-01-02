@@ -502,7 +502,7 @@ function createLogicView(scene, { picked: tellPicked, changed, pointed, move }) 
   // is moved there. Then what is on screen becomes what is kept.
   const idOf = item => item.id || 'step'
   const gap = 2 * logicCell // Enough to see a line between two blocks.
-  const stackGap = 2 * logicCell // Blocks with more empty room than this between them are not one column.
+  const stackGap = logicCell // Blocks with more empty room than this between them are not one column.
   const toGrid = value => toStep(value, logicCell)
   const blockRect = block => ({ id: block.id, ...spots.get(block.id) || block, width: held?.get(block.id)?.width ?? widths.get(block.id), height: heightOf(block) })
   function boxRect(box) {

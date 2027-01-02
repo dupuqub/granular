@@ -383,7 +383,7 @@ button.fact { display: block; text-align: left; color: var(--ink); background: #
 .logic-block.wrong { outline-color: #ff7b72; background: #2d1c1e; }
 .logic-line, .logic-line span { display: flex; gap: 7px; }
 .logic-line { height: 24px; padding: 3px 12px 3px 8px; white-space: nowrap; }
-.logic-line i { min-width: 8px; color: #737c87; font-size: 10px; font-style: normal; }
+.logic-line i { min-width: 2ch; /* Two digits, so what follows starts at one place. */ color: #737c87; font-size: 10px; font-style: normal; }
 .logic-line em { margin-left: auto; padding-left: 5px; color: var(--muted); font-size: 10px; font-style: normal; line-height: 18px; }
 .logic-line b { font-weight: 500; color: var(--mint); }
 .logic-line .logic-math { color: var(--ink); font: inherit; white-space: pre; }
