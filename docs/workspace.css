@@ -1,4 +1,5 @@
 #workspace {
+  isolation: isolate; /* So nothing in the bars can be drawn over the header's menus. */
   padding: 0;
   display: grid;
   grid-template-columns: var(--left, 236px) 5px minmax(0,1fr) 5px var(--right, 252px);
@@ -65,6 +66,7 @@
 #scene.none h2 { color: #737c87; }
 #remove { margin-left: auto; margin-right: -8px; padding: 0 8px; font-size: 15px; color: var(--mint); }
 #remove:disabled { color: #59616c; }
+#workspace:not(.has-project) #remove { display: none; }
 .receiving { outline: 2px solid var(--mint); outline-offset: -2px; }
 #choices { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 130px; max-width: 92vw; max-height: 75vh; overflow: auto; border: 1px solid #42655b; background: #10191c; color: var(--ink); }
 #choices button { width: 100%; padding: 5px 12px; font-size: 12px; }
